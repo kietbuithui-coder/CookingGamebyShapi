@@ -1965,3 +1965,28 @@ Nay `#menub` là phần tử riêng ở góc phải, CSS đặt nó dưới kh�
 - Đặt hàng nút ở 8,6em thì nó rơi vào giữa ô mục tiêu; ở 4,1em thì đè lên khối chỉ số; 4,6em thì vẫn còn 4 px
   chồng (khối chỉ số đáy 69 px). Đo bằng probe mới ra chỗ đúng: **5,2em** (màn dọc) và **right .35em** (màn ngang
   844 px, nơi ô mục tiêu rộng tới sát mép).
+
+## Lượt 76 — TRẢ LẠI GIAO DIỆN CŨ (bỏ dải thanh trên cùng)
+
+Người chơi gửi ảnh chụp bản chạy trên điện thoại (màn ngang 844×390) và dặn: *“mình không muốn cái thanh ở trên,
+trả lại như cũ”*. Ảnh cho thấy dải thanh đen chạy hết bề ngang phía trên, chứa tiền · ngày giờ · nút ☰, ăn mất một
+khoảng trời ngay trên đầu nhân vật.
+
+Quyết định: **gỡ hẳn** giao diện kiểu Android của lượt 73–75, không để nó thành tuỳ chọn. Lý do:
+- Người chơi đã nói rõ là không muốn, và trước đó cũng từng nói “sửa lại thanh menu cũ đi” — giữ hai kiểu chỉ làm
+  thêm hai chỗ phải sửa mỗi lần đổi HUD.
+- Dải thanh và bảy nút là hai cách mở cùng một bộ bảng; bỏ một cách là bớt hẳn một nguồn lỗi (lượt 75 mất cả lượt
+  chỉ vì cú chạm bị hai chỗ cùng bắt).
+
+Đã gỡ: `add('topbar')`, `add('drawer')`, `ANDROID_GRID`/`androidGrid()`, `applyAndroid()`, `paintAndroid()`,
+`closeDrawer`, toàn bộ khối `#ui.android` + `#drawer` trong CSS, công tắc “Giao diện” trong Cài đặt, và khoá
+`android` trong `Settings` (bản lưu cũ có khoá này thì `loadSettings` xoá đi).
+
+### Lỗi tự bắt khi gỡ
+- Hàng bảy nút có `z-index: 5` còn `#modal` không đặt z-index ⇒ **nút nằm TRÊN tấm nền của bảng**. Người chơi chạm
+  được vào nó lúc bảng đang mở, nhưng bộ bắt `[data-p]` cũ chỉ chạy khi `ctx.mode === 'play'` ⇒ lặng thinh. Probe
+  `menu76` bắt được: chạm Túi đồ lần hai (bảng đang mở) không đóng. Nay: đúng bảng đang mở thì đóng, bảng khác thì
+  chuyển sang — hàng nút thành thanh tab.
+- Bảng Cài đặt gần cỡ chữ: khối `<h4>Giao diện</h4>` nằm cùng dòng với ba khối khác; xoá bằng cách cắt theo dòng thì
+  phải kiểm dòng đó có kết thúc bằng `</div>` (lần đầu cắt sai làm mất cả bảng Tổng kết ngày — `tsc` báo ngay
+  `Cannot find name 'L'`).

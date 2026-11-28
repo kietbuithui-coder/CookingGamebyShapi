@@ -12,31 +12,32 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     expect(nums).toEqual(sorted);              // bản mới nhất ở trên cùng
     expect(new Set(nums).size).toBe(nums.length);
   });
-  it('bản mới nhất là bản vừa làm xong (lượt 75 — sửa menu trên điện thoại)', () => {
-    expect(CHANGELOG[0].v).toBe('Lượt 75');
-    expect(CHANGELOG[0].items.some((t) => /ngăn kéo|menu/i.test(t))).toBe(true);
-    expect(CHANGELOG[0].items.some((t) => /màn dọc|thanh chỉ số/i.test(t))).toBe(true);
-    // Bản lượt 74 (đàn em đi theo, băng đối thủ trả đũa) tụt xuống ngay dưới, vẫn giữ nguyên câu cũ.
-    expect(CHANGELOG[1].v).toBe('Lượt 74');
-    expect(CHANGELOG[1].items.some((t) => /đàn em/i.test(t))).toBe(true);
-    expect(CHANGELOG[1].items.some((t) => /trả đũa/i.test(t))).toBe(true);
-    expect(CHANGELOG[2].v).toBe('Lượt 73');
-    expect(CHANGELOG[2].items.some((t) => /đe doạ/i.test(t))).toBe(true);
-    expect(CHANGELOG[2].items.some((t) => /Android|ngăn kéo/i.test(t))).toBe(true);
-    expect(CHANGELOG[3].v).toBe('Lượt 72');
-    expect(CHANGELOG[3].items.some((t) => /rời băng/i.test(t))).toBe(true);
+  it('bản mới nhất là bản vừa làm xong (lượt 76 — bỏ dải thanh trên cùng)', () => {
+    expect(CHANGELOG[0].v).toBe('Lượt 76');
+    expect(CHANGELOG[0].items.some((t) => /thanh/i.test(t))).toBe(true);
+    expect(CHANGELOG[0].items.some((t) => /bảy nút|góc phải/i.test(t))).toBe(true);
+    // Bản lượt 75 (sửa menu điện thoại) tụt xuống ngay dưới, vẫn giữ nguyên câu cũ.
+    expect(CHANGELOG[1].v).toBe('Lượt 75');
+    expect(CHANGELOG[1].items.some((t) => /ngăn kéo/i.test(t))).toBe(true);
+    expect(CHANGELOG[2].v).toBe('Lượt 74');
+    expect(CHANGELOG[2].items.some((t) => /đàn em/i.test(t))).toBe(true);
+    expect(CHANGELOG[2].items.some((t) => /trả đũa/i.test(t))).toBe(true);
+    expect(CHANGELOG[3].v).toBe('Lượt 73');
+    expect(CHANGELOG[3].items.some((t) => /đe doạ/i.test(t))).toBe(true);
+    // Người chơi đã bảo bỏ dải thanh ⇒ nhật ký không được quảng cáo lại giao diện Android nữa.
+    expect(CHANGELOG.every((e) => e.items.every((t) => !/Giao diện gọn kiểu Android/i.test(t)))).toBe(true);
+    expect(CHANGELOG[4].v).toBe('Lượt 72');
+    expect(CHANGELOG[4].items.some((t) => /rời băng/i.test(t))).toBe(true);
     // Lượt 68: người chơi yêu cầu BỎ cơ chế tua đồng hồ ⇒ nhật ký không được nhắc lại nó nữa.
     expect(CHANGELOG[0].items.some((t) => /tua/i.test(t))).toBe(false);
     expect(CHANGELOG[0].tag).not.toMatch(/tua/i);
-    expect(CHANGELOG[4].v).toBe('Lượt 71');
-    expect(CHANGELOG[4].items.some((t) => /băng/i.test(t))).toBe(true);
-    expect(CHANGELOG[4].items.some((t) => /hàng cấm/i.test(t))).toBe(true);
-    expect(CHANGELOG[5].v).toBe('Lượt 70');
-    expect(CHANGELOG[5].items.some((t) => /góp ý/i.test(t))).toBe(true);
-    expect(CHANGELOG[6].v).toBe('Lượt 69');
-    expect(CHANGELOG[6].items.some((t) => /nước mía/i.test(t))).toBe(true);
-    expect(CHANGELOG[7].v).toBe('Lượt 67');
-    expect(CHANGELOG[7].items.some((t) => /menu ẩn|đi nhanh/i.test(t))).toBe(true);
+    expect(CHANGELOG[5].v).toBe('Lượt 71');
+    expect(CHANGELOG[5].items.some((t) => /băng/i.test(t))).toBe(true);
+    expect(CHANGELOG[5].items.some((t) => /hàng cấm/i.test(t))).toBe(true);
+    expect(CHANGELOG[6].v).toBe('Lượt 70');
+    expect(CHANGELOG[6].items.some((t) => /góp ý/i.test(t))).toBe(true);
+    expect(CHANGELOG[7].v).toBe('Lượt 69');
+    expect(CHANGELOG[7].items.some((t) => /nước mía/i.test(t))).toBe(true);
     expect(CHANGELOG[0].tag.length).toBeGreaterThan(5);
   });
   it('mỗi bản có tóm tắt và ít nhất 2 việc đã làm, câu chữ đủ dài để đọc hiểu', () => {

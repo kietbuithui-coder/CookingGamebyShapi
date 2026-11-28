@@ -89,7 +89,7 @@ Quy ước cột **“Sửa ở”**: `tệp:dòng` của lần rà gần nhất
 | Cảnh đánh 3D (ba nút, máu, camera) | `src/game/anim.ts` → `startFight()` / `fightPunch()` / `fightGuard()` / `fightBack()` | `AnimKind` = `'danh_nhau'`; khối `update` cùng tên |
 | Ba dáng người mới | `src/gfx/people.ts` → `Pose` + `Rig.update()` | `block` (đỡ), `stagger` (trúng đòn), `threat` (đe doạ); thêm dáng thì phải thêm cả nhánh trong `update` |
 | Mượn/trả rig người cho cảnh | `src/game/npc.ts` → `acquire()` / `release()` + `Rig.slot` | dùng hồ, **đừng `new Rig()`** mỗi ván (cấp phát hình học = giật hình trên máy yếu) |
-| Giao diện Android (thanh trên cùng, ngăn kéo) | `src/ui/ui.ts` → `#topbar`, `#drawer`, `applyAndroid()`, `ANDROID_GRID` + `src/ui/style.css` → khối `#ui.android` | bật/tắt ở `Settings.android` (`src/game/ctx.ts`, mặc định bật trên điện thoại) và Cài đặt › **Giao diện** |
+| ~~Giao diện Android (thanh trên cùng, ngăn kéo)~~ | **ĐÃ GỠ HẲN ở lượt 76** — xem mục 3f | người chơi dặn *“không muốn cái thanh ở trên, trả lại như cũ”*; đừng dựng lại |
 | Nút nào nằm trong ngăn kéo | `src/ui/ui.ts` → `ANDROID_GRID` | mỗi mục là `{ p, icon, label, tip }`; `need: 'threat' | 'phone'` để lọc theo tình trạng ván |
 | Đóng ngăn kéo | `UI.closeDrawer` (gọi trong `panel()` và `setHud(false)`) | ⚠ bộ hẹn 190 ms của lần đóng **phải được huỷ khi mở lại**, không là ngăn kéo tự giấu mình |
 
@@ -108,15 +108,19 @@ Quy ước cột **“Sửa ở”**: `tệp:dòng` của lần rà gần nhất
 | Dòng “Ngoài phố” trong app Sổ băng | `src/ui/phoneUI.ts` → `gangBody()` (`MAX_ROWS = 4`) | khung nắp gập chỉ có **110 px** cho danh sách (đo bằng probe): bốn dòng 28 px vừa khít. Thêm dòng thứ năm là phải cuộn; `tests/*` không canh được chuyện này — **phải soi ảnh probe** |
 | Cỡ dòng trong khung máy | `src/ui/style.css` → `.phonebox .plist .row`, `.phonebox .ph .gname` | đừng nới lại: nới là dòng cuối bị cắt như lượt 72 |
 
-## 3f. Menu ngăn kéo & thanh nút cũ trên điện thoại (lượt 75)
+## 3f. Hàng bảy nút nổi ở góc phải (lượt 75–76)
+
+**Lượt 76: giao diện kiểu Android đã BỎ HẲN** — không còn dải thanh trên cùng (`#topbar`), không còn ngăn kéo ☰
+(`#drawer`), không còn `ctx.set.android`. Người chơi dặn *“mình không muốn cái thanh ở trên, trả lại như cũ”*.
+Đừng dựng lại dải thanh trừ khi người chơi đòi lại.
 
 | Muốn đổi | Sửa ở | Ghi chú / bẫy |
 |---|---|---|
-| Chạm mục trong ngăn kéo ☰ mà bảng tự đóng | `src/ui/ui.ts` → `dgrid.onclick` + bộ bắt click chung (`R.addEventListener('click'…)`) | **Bẫy gốc**: nút ngăn kéo cũng mang `data-p`, cú chạm vừa mở bảng ở `dgrid.onclick` vừa nổi bọt lên bộ bắt chung ⇒ `panel()` chạy lần hai và rơi vào nhánh “bấm lại phím tắt thì đóng”. Bộ bắt chung phải `continue` khi `b.closest('#drawer')`, và `dgrid` phải `stopPropagation()` |
-| Vị trí hàng bảy nút cũ | `src/ui/style.css` → `#menub` (và luật trong `@media (orientation: portrait)`) | `#menub` đã tách khỏi `#hud-tr`; nó vẫn chứa một `.row` bên trong nên **luật phải là `#menub, #menub .row`** — chỉ đặt `#menub { display:flex }` là bảy nút xếp thành cột |
-| Màn dọc: hàng nút đè thanh chỉ số | `#menub { top: 4.6em }` trong khối portrait | khối chỉ số cao tới ~4,4em, ô mục tiêu bắt đầu 12,4em ⇒ chỗ đúng là 4,6–8,4em |
-| Cỡ nút trong ngăn kéo | `#drawer .dbtn` | `min-height: max(3.1em, 44px)` — đừng bỏ phần `44px` |
-| Tấm nền sau ngăn kéo | `#drawer .scrim` | có `backdrop-filter: blur(2px)`; máy yếu muốn tắt thì bỏ dòng này |
+| Chỗ đứng hàng bảy nút ở màn dọc | `src/ui/style.css` → `@media (orientation: portrait) { #menub { top: … } }` | khối chỉ số đáy ~4,9em, ô mục tiêu bắt đầu 12,4em ⇒ 5,2em. Đo bằng probe `menu76` (`deChiSo`, `deMucTieu` phải là `false`) |
+| Màn ngang 844 px: hàng nút chồng ô mục tiêu | `#menub { right: .35em }` trong `@media (max-width: 980px)` | ô mục tiêu rộng gần hết bề ngang |
+| Bảy nút xếp thành CỘT dọc | luật `#menub, #menub .row` | `#menub` chứa một `.row` bên trong; `.ib` là `display:grid` nên phải ép `display:flex` cho cả hai |
+| Chạm nút lúc bảng đang mở mà không có gì xảy ra | bộ bắt `[data-p]` trong `src/ui/ui.ts` (~dòng 143) | hàng nút có z-index 5, nằm TRÊN tấm nền `#modal` ⇒ người chơi chạm được. Phải xử lý: đúng bảng đang mở thì đóng, bảng khác thì đổi sang bảng đó |
+| Nút Đe doạ / Điện thoại hiện hay ẩn | `#menub` trong `ui.ts` (`id="phoneb"`, thêm nút threat nếu cần) | nút Điện thoại chỉ hiện khi đã có máy |
 
 ## 4. Hình khối 3D
 

@@ -242,40 +242,32 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 75', id: 'mx_menu_dien_thoai', tone: 'green',
-      label: '① Menu ngăn kéo ☰ trên điện thoại — chạm một lần là mở',
-      sub: 'Bật giao diện Android rồi tự tay chạm ☰ → Túi đồ → Sổ tay: bảng phải Ở LẠI (trước đây hiện ra rồi tự đóng vì cú chạm bị xử lý hai lần)',
+      since: 'Lượt 76', id: 'mx_bo_thanh_tren', tone: 'green',
+      label: '① Đã bỏ dải thanh trên cùng — bảy nút nổi trở lại như cũ',
+      sub: 'Người chơi dặn “không muốn cái thanh ở trên, trả lại như cũ”: thanh tiền · giờ · ☰ và ngăn kéo đã gỡ hẳn, màn hình chỉ còn bảy nút ở góc phải như trước lượt 73',
       run: () => {
-        ctx.set.android = true; saveSettings();
-        ctx.ui.applyAndroid?.();
+        ctx.ui.closePanel();
+        toast('Đã bỏ dải thanh trên cùng: bảy nút nổi ở góc phải trên như cũ, mọi máy đều vậy.', 'good', 'gear', true);
+      },
+    },
+    {
+      since: 'Lượt 76', id: 'mx_cham_bay_nut', tone: 'yellow',
+      label: '② Chạm thử: bảy nút nổi mở bảng ngay, ở yên',
+      sub: 'Mở Túi đồ rồi Sổ tay bằng chính hàng nút ở góc phải — bảng phải mở và Ở LẠI (lỗi “hiện ra rồi tự đóng” của lượt 75 không được tái phát khi gỡ ngăn kéo)',
+      run: () => {
+        ctx.ui.closePanel();
         if (!ctx.g.phone) ctx.g.phone = { id: 'napgap', battery: 100 };
-        ctx.ui.closePanel();
-        toast('Đã bật ngăn kéo ☰ — chạm ☰ rồi chạm Túi đồ: bảng phải mở và ở lại.', 'good', 'drawer', true);
+        setTimeout(() => ctx.ui.panel('bag'), 200);
+        toast('Chạm Túi đồ rồi Sổ tay: bảng mở ra và ở yên, chạm lại đúng nút đó thì đóng.', 'good', 'bag', true);
       },
     },
     {
-      since: 'Lượt 75', id: 'mx_menu_co_dien', tone: 'yellow',
-      label: '② Hàng bảy nút cũ trên màn dọc — không còn đè thanh chỉ số',
-      sub: 'Tắt Android để về bảy nút cổ điển: trên màn dọc, hàng nút nằm dưới khối chỉ số đói/khát/sức bền chứ không che lên',
+      since: 'Lượt 76', id: 'mx_hang_nut_man_doc', tone: 'yellow',
+      label: '③ Xoay dọc xem hàng bảy nút có đè thanh chỉ số không',
+      sub: 'Hàng nút cũ được canh lại ở lượt 75: màn dọc nó nằm dưới sáu thanh đói/khát/sức bền và trên ô mục tiêu — xoay máy dọc để tự thấy',
       run: () => {
-        ctx.set.android = false; saveSettings();
-        ctx.ui.applyAndroid?.();
         ctx.ui.closePanel();
-        toast('Đã về bảy nút cổ điển — xoay dọc để xem hàng nút nằm dưới sáu thanh chỉ số.', 'info', 'gear', true);
-      },
-    },
-    {
-      since: 'Lượt 75', id: 'mx_cham_thu', tone: 'red',
-      label: '③ Chạm thử nhanh: mở ngăn kéo rồi bấm mọi mục',
-      sub: 'Bật Android, dựng sẵn bậc 4 có điện thoại để ngăn kéo hiện đủ 8 mục — tự tay chạm từng mục xem cái nào còn đóng bảng ngay',
-      run: () => {
-        const gg = g();
-        ctx.set.android = true; saveSettings(); ctx.ui.applyAndroid?.();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = Math.max(gg.gang.tier ?? 0, 4); }
-        if (!gg.phone) gg.phone = { id: 'napgap', battery: 100 };
-        ctx.ui.closePanel();
-        toast('Chạm ☰: ngăn kéo có 8 mục. Mỗi mục chạm một lần là bảng phải mở và ở lại.', 'good', 'menu', true);
+        toast('Hàng bảy nút: màn dọc nằm dưới khối chỉ số, màn ngang sát mép phải. Xoay máy để xem.', 'info', 'map', true);
       },
     },
     {
@@ -350,16 +342,6 @@ function latestSteps(): DevStep[] {
         ctx.ui.closeDialog(); ctx.ui.closePanel();
         setTimeout(() => ctx.acts.openFight(FIGHTS[0]), 300);
         toast('Ba đứa đang bước ra từ trong hẻm…', 'bad', 'angry');
-      },
-    },
-    {
-      since: 'Lượt 73', id: 'mx_giao_dien_android', tone: 'green',
-      label: '③ Giao diện kiểu Android — thanh trên cùng + ngăn kéo',
-      sub: 'Bật kiểu giao diện mới: thanh trên cùng có giờ + tiền, và nút ☰ mở ngăn kéo chứa Túi đồ / Sổ tay / Bản đồ / Điện thoại / Cài đặt — HUD chỉ còn hai nút nổi (đấm, nhảy)',
-      run: () => {
-        ctx.set.android = true; saveSettings();
-        ctx.ui.applyAndroid?.();
-        toast('Đã bật giao diện Android: chạm ☰ ở góc phải trên để mở ngăn kéo.', 'good', 'gear', true);
       },
     },
     {
