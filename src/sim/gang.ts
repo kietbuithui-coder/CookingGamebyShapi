@@ -13,6 +13,7 @@ import { clamp, rnd } from '../core/util';
 import * as G from '../data/gang';
 import * as R from './rules';
 import { SPOTS } from '../world/layout';
+import { gangRespectDelta } from './gangMini';
 
 /** Người chơi đã vào băng chưa. */
 export const inGang = (g: Game) => (g.gang?.id ? true : false);
@@ -129,6 +130,19 @@ export function doJob(g: Game, id: string): { pay: number; respect: number; heat
     got = { ...j.reward };
   }
   return { pay, respect: j.respect, heat: j.heat, got };
+}
+
+/**
+ * Chấm xong một mini-game việc làm (lượt 78): cộng/trừ thẳng vào uy tín trong băng.
+ *
+ * Phần **tiền** cố ý không đi qua đây — `gangBonus()` ở `sim/gangMini.ts` lo tiền, `acts.gangHandPay` trả; hàm này
+ * chỉ lo thứ còn lại là **uy tín**, để đại ca không khen một đứa làm hỏng nửa ca.
+ */
+export function applyMiniResult(g: Game, good: number, total: number): number {
+  if (!g.gang || total <= 0) return 0;
+  const d = gangRespectDelta(good, total);
+  if (d) addRespect(g, d);
+  return d;
 }
 
 /** Cấm mang hàng cấm trong người — băng giữ hộ, không ai chở hàng cấm trong túi đi dạo. */

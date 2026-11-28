@@ -13,6 +13,7 @@ import { REGULARS } from '../data/people';
 import * as GANGSIM from '../sim/gang';
 import { advice, destOpen, nowText } from '../sim/advice';
 import { LANDMARK_BY_ID } from '../data/landmarks';
+import { hourOf } from '../sim/state';
 import { CHANGELOG } from '../data/changelog';
 import { FIGHTS, FIGHT_ESCALATE } from '../data/gang';
 import { DAYS_PER_MONTH } from '../data/gear';
@@ -241,6 +242,48 @@ function latestSteps(): DevStep[] {
   const v = CHANGELOG[0]?.v ?? '';
   const g = () => ctx.g;
   const all: DevStep[] = [
+    {
+      since: 'Lượt 78', id: 'mx_bang_canh_kho', tone: 'green',
+      label: '① Canh kho — đèn pin quét, bấm đúng lúc',
+      sub: 'Dựng ván bậc 2 đứng trước Hùng Sẹo: Sổ việc › “Làm: Canh kho” mở cảnh chơi thật — đèn quét qua lại, bấm SOI ĐÈN khi vòng sáng vào vùng vàng. Làm hỏng thì bị trừ vào tiền công',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.jobDay = -1; gg.st.energy = 100; }
+        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — mở sổ việc, chọn Canh kho.')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
+        const n = ctx.npcs.fixed.get('shark');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_bang_boc_hang', tone: 'yellow',
+      label: '② Bốc hàng — giữ nút cho thùng lên, nhả đúng vạch vàng',
+      sub: 'Dựng ván bậc 2: Sổ việc › “Làm: Bốc hàng” (việc chỉ mở 3–9 giờ sáng) — giữ nút BỐC rồi nhả khi thanh vào vạch vàng, buông sớm là thùng rơi',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.jobDay = -1; gg.st.energy = 100; }
+        // Cố ý KHÔNG đụng đồng hồ: từ lượt 68 menu thử nghiệm không được đổi giờ trong ván (test `devpoints` canh).
+        // Việc bốc hàng chỉ mở 3–9h nên ngoài giờ đó sổ việc sẽ ghi rõ lý do — đó là luật chơi thật, không phải lỗi.
+        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — mở sổ việc, chọn Bốc hàng (3–9h sáng).')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
+        if (hourOf(gg) < 3 || hourOf(gg) > 9) toast('Bốc hàng chỉ mở 3–9 giờ sáng — bây giờ sổ việc sẽ ghi lý do chưa làm được.', 'info', 'clock', true);
+        const n = ctx.npcs.fixed.get('shark');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_bang_cho_hang', tone: 'yellow',
+      label: '③ Chở hàng — né công an và ổ gà trên đường',
+      sub: 'Dựng ván bậc 2, Sổ việc › “Làm: Chở hàng”: mỗi chặng một chướng ngại, chọn ĐI THẲNG / NÉ TRÁI / NÉ PHẢI — chọn sai là bị để ý thêm',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.jobDay = -1; gg.st.energy = 100; }
+        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — mở sổ việc, chọn Chở hàng.')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
+        const n = ctx.npcs.fixed.get('shark');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
     {
       since: 'Lượt 77', id: 'mx_ma_chuyen_may', tone: 'green',
       label: '① Chuyển ván sang máy khác bằng mã 6 ký tự',

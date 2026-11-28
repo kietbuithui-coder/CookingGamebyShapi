@@ -230,6 +230,8 @@ async function boot() {
     w.__phone = PHONE_UI;
     w.__devSections = DEV.getDevSections;
     // Mở thẳng menu đại ca (kịch bản thử cần xem các mức dắt đàn em mà không phải đi tới chỗ đại ca).
+    // Lượt 78: mở thẳng sổ việc của băng (bỏ một bước bấm menu) để probe kiểm được ba mini-game.
+    w.__gangJobs = (id?: string) => GANG_TALK.jobMenu(ctx.acts as any, (id ?? ctx.g.gang?.id ?? 'hem') as GANG_DATA.GangId, undefined);
     w.__gangMenu = (id?: string) => GANG_TALK.gangMenu(ctx.acts as any, (id ?? ctx.g.gang?.id ?? 'hem') as GANG_DATA.GangId, undefined);
     w.__cam3 = (on?: boolean) => { if (on !== undefined) ctx.set.cam3 = on; else ctx.player.toggleView(); return ctx.set.cam3; };
     // Bảng tra biểu cảm: vẽ nguyên atlas mặt lên màn hình để chụp ảnh kiểm tra.

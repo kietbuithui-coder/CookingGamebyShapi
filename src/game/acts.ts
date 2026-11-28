@@ -35,6 +35,7 @@ import { LANDMARK_LIST } from '../data/landmarks';
 import { advice, pickAdvice, rememberAdvice } from '../sim/advice';
 import * as GANGTALK from './gangTalk';
 import * as GANGSIM from '../sim/gang';
+import { gangBonus, GANG_MINIS, type GangMiniId } from '../sim/gangMini';
 import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS } from '../data/gang';
 import { MB, MAT } from '../gfx/mb';
 import { ingModel } from '../gfx/props';
@@ -718,6 +719,33 @@ export class Acts {
     else if (bonus < 0) { R.spend(g, -bonus, 'other'); toast(`Đổ vãi mất ${money(-bonus)} tiền đất — bị trừ vào công. Canh tay lại nghen.`, 'warn', 'cash', true); }
     g.wd.siteCups = 0;
     ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
+  }
+  /**
+   * Ba mini-game việc làm của băng (lượt 78). Gọi từ sổ việc (`gangTalk.jobMenu`) **sau** khi `doJob` đã trả tiền
+   * công: tiền công là chuyện chắc chắn, còn **thưởng/phạt khéo tay** thì phải chơi mới có.
+   *
+   * `n` là đại ca đang đứng nói chuyện (có thể không có) — cảnh dựng trước sào huyệt để người chơi thấy đúng chỗ
+   * mình đang làm việc, không phải một màn hình chơi rời khỏi thế giới.
+   */
+  gangMini(id: GangMiniId, pay: number, n?: Npc | null) {
+    ctx.ui.closeDialog();
+    ctx.anim.startGangMini(id, (job, good, total) => this.gangHandPay(job, good, total, pay), n ?? null);
+  }
+  /**
+   * Chốt sổ một ca băng: `sim/gangMini.gangBonus` quy điểm ra tiền thưởng/phạt (cộng vào/cắt từ công đã nhận),
+   * `GG.applyMiniResult` lo phần uy tín trong băng — không có lượt nào vừa được thưởng vừa được khen.
+   */
+  gangHandPay(id: GangMiniId, good: number, total: number, pay: number) {
+    const g = this.g, bonus = gangBonus(good, total, pay);
+    if (bonus > 0) R.earn(g, bonus, 'side');
+    else if (bonus < 0) R.spend(g, -bonus, 'other');
+    const d = GANGSIM.applyMiniResult(g, good, total);
+    sfx(bonus >= 0 ? 'coin' : 'nope');
+    if (bonus > 0) toast(`Làm gọn tay: đại ca thưởng thêm ${money(bonus)} (${good}/${total} lượt).` + (d > 0 ? ` Uy tín trong băng +${d}.` : ''), 'good', 'cash', true);
+    else if (bonus < 0) toast(`Làm hỏng ${total - good}/${total} lượt — bị trừ ${money(-bonus)} vào công, coi như tiền hàng rơi.` + (d < 0 ? ` Uy tín trong băng ${d}.` : ''), 'warn', 'cash', true);
+    else toast(`Ca này hoà: ${good}/${total} lượt gọn — không thưởng, không phạt.`, 'info', 'cash', true);
+    ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
+    bus.emit('save', 'việc băng');
   }
   private siteShift(n: Npc) {
     const g = this.g;

@@ -19,6 +19,7 @@ chuỗi cửa hàng (chi nhánh thứ hai, người trông coi, sổ từng đi�
 |---|---|---|---|
 | ~~0~~ | ~~Bỏ dải thanh trên cùng, trả lại bảy nút nổi~~ — **XONG lượt 76** | người chơi gửi ảnh chụp rồi dặn “trả lại như cũ” | — |
 | ~~0b~~ | ~~Cơ chế lưu để đổi giữa các điện thoại~~ — **XONG lượt 77** (mã 6 ký tự + máy chủ giữ hộ; mã dài khi không có máy chủ) | người chơi chọn “mã ngắn + máy chủ giữ hộ” | còn thiếu: dựng `tools/save-server` ở đâu đó cho bản phát thật |
+| ~~0c~~ | ~~Mini-game cho hoạt động băng đảng~~ — **XONG lượt 78** (canh kho bấm đúng lúc, bốc hàng giữ nhịp, chở hàng né chướng ngại; tiền/uy tín theo tỉ lệ lượt đúng, bỏ ca vẫn bị tính) | người chơi bảo “chưa có mini-game cho hoạt động băng đảng” | — |
 | ~~1~~ | ~~Băng nhóm~~ — **XONG lượt 71 (bản cơ bản đầy đủ)** | Lỗ hổng nội dung lớn nhất: có sự kiện thu tiền bảo kê + chủ nợ Hùng Sẹo nhưng **không có lãnh địa, không đụng độ, không nhiệm vụ**. Đây là mạch người chơi còn thiếu hẳn | lớn (2–3 lượt) |
 | ~~2~~ | ~~Câu Ông Bảy cho sự kiện đang diễn ra~~ — **XONG lượt 70c** | `eventRule()` trong `sim/advice.ts`, 22 sự kiện có câu riêng, `tests/hobo.test.ts` thêm 6 bài | — |
 | ~~1b~~ | ~~Băng đảng phần còn thiếu + “con dao hai lưỡi”~~ — **XONG lượt 72** | đụng độ phe, đàn em, app Sổ băng, cảnh làm việc có giá, bốn cách rời băng | — |
