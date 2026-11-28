@@ -15,6 +15,7 @@ import { EXPR } from '../gfx/tex';
 import { toast } from '../core/bus';
 import { GREET_GAP, GREET_NEAR, crowdWeight, greetKind, routineFor, rushMul, voicePitch } from '../sim/life';
 import { applyCombatImpactToStats, combatHitSpec, HitTier } from '../sim/impact';
+import { crewOf, maxCrew } from '../sim/gang';
 
 export type NState = 'walk' | 'stand' | 'sit' | 'toStall' | 'queue' | 'fixed' | 'follow' | 'actor' | 'chase' | 'cop' | 'gone';
 export interface Npc {
@@ -78,6 +79,12 @@ export class Npcs {
   private rudeCd = 20; private paper: { m: THREE.Mesh; t: number; dur: number; from: THREE.Vector3; to: THREE.Vector3 }[] = [];
   private stuck = new WeakMap<Npc, { x: number; z: number; t: number; tries: number }>();
   group = new THREE.Group(); private pool: Rig[] = [];
+  /**
+   * ĐÀN EM ĐI THEO (lượt 74): bậc 5–6 dắt được 2–3 đứa. Trước lượt này con số `g.gang.crew` chỉ có tác dụng
+   * trong bảng tính (chia tiền, gánh phạt, bị để ý) — người chơi dặn “phải thấy đứa đi theo”. Nay mỗi đứa là
+   * một rig đi bám sau lưng 1,6–2,2 m, dáng đi tuỳ tốc độ, đứng lại thì đứng khoanh tay chờ.
+   */
+  crew: { rig: Rig; x: number; z: number; yaw: number; vel: number; pose: Pose; t: number; off: number; dist: number; look: Look }[] = [];
   constructor() {
     ctx.scene.add(this.group);
     for (const f of Object.values(FIXED)) {
@@ -95,6 +102,27 @@ export class Npcs {
       ox: this.R.range(-0.45, 0.45), oz: this.R.range(-0.45, 0.45), patience: 0, waited: 0, slot: -1, asked: false, served: false, barkT: this.R.range(2, 20), hidden: false, talkT: 0, greetT: this.R.range(1, 5) };
     rig.root.position.set(x, n.y, z); rig.root.rotation.y = yaw;
     this.list.push(n); return n;
+  }
+  /**
+   * Lấy một rig từ hồ để dựng cảnh (ván đánh nhau, lượt 73). Rig đánh dấu `slot` để `release()` biết trả về.
+   * Dùng hồ thay vì `new Rig()` để không cấp phát hình học mới cho mỗi ván — trên điện thoại yếu, mỗi lần
+   * cấp phát là một lần giật hình.
+   */
+  acquire(R: RNG): Rig {
+    const rig = this.pool.pop() ?? new Rig();
+    rig.slot = '';
+    this.group.add(rig.root);
+    rig.pose = 'idle'; rig.hold(null); rig.seated = false;
+    void R;
+    return rig;
+  }
+  /** Trả rig của cảnh về hồ. Chỉ nhận rig có `slot` — rig đang làm người đi đường thì không đụng tới. */
+  release(rig: Rig) {
+    if (!rig.slot) return;
+    rig.slot = '';
+    this.group.remove(rig.root);
+    rig.hold(null);
+    this.pool.push(rig);
   }
   remove(n: Npc) {
     const i = this.list.indexOf(n); if (i >= 0) this.list.splice(i, 1);
@@ -321,8 +349,75 @@ export class Npcs {
     n.pi = 0; n.kind = n.kind === 'actor' ? 'ped' : n.kind;
   }
 
+  /**
+   * ĐÀN EM ĐI THEO (lượt 74). Mỗi đứa bám một điểm lệch sau lưng người chơi; xa quá 9 m thì đi bộ về, gần hơn
+   * thì coi như tới. Đang đánh nhau hoặc trong cảnh 3D thì cho đứng yên ở rìa (không đánh nhau hộ — người chơi
+   * vẫn phải tự đấm), đang bị công an bắt/ngồi tù thì cho về hết.
+   */
+  private updateCrew(dt: number) {
+    const g = ctx.g, p = ctx.player;
+    const want = ctx.mode === 'menu' || g.jailUntil > 0 ? 0 : Math.min(crewOf(g), maxCrew(g));
+    const hideAll = ctx.mode === 'menu' || g.jailUntil > 0;
+    // dựng/thu rig theo đúng con số
+    while (this.crew.length > want) { const c = this.crew.pop()!; this.group.remove(c.rig.root); this.pool.push(c.rig); }
+    while (this.crew.length < want) {
+      // Chọn trong danh sách THẬT đã có dáng người (`ARCH_LIST`), đừng bịa id: bản đầu tôi gọi `ARCH['xeom']`
+      // — không có id đó, cả khung hình ném TypeError và đàn em biến mất (probe `tradua74` bắt được).
+      const R = this.R, a = R.pick(ARCH_LIST.filter((x) => ['giangho', 'congnhan', 'taixe', 'hangrong'].includes(x.id)));
+      const fem = R.chance(a.fem), rig = this.pool.pop() ?? new Rig();
+      rig.slot = ''; rig.setLook(lookFromArch(a, R, fem)); rig.pose = 'idle'; rig.hold(null); rig.seated = false;
+      this.group.add(rig.root);
+      // Ba chỗ đứng cố định quanh người chơi: sườn trái, sườn phải, sau lưng chếch trái — không đứa nào nằm
+      // giữa ống kính của góc nhìn thứ ba.
+      // Góc tính từ hướng người chơi ĐANG NHÌN: cộng π là ra sau lưng (phía camera), rồi lệch sang hai bên.
+      const SLOT = [{ off: Math.PI - 1.0, dist: 1.5 }, { off: Math.PI + 1.0, dist: 1.5 }, { off: Math.PI + 1.75, dist: 2.2 }];
+      const sl = SLOT[this.crew.length % SLOT.length];
+      const ang = p.yaw + sl.off, d = sl.dist;
+      const x = p.x + Math.sin(ang) * d, z = p.z + Math.cos(ang) * d;
+      rig.root.position.set(x, groundY(x, z), z);
+      this.crew.push({ rig, x, z, yaw: p.yaw, vel: 0, pose: 'idle', t: 0, off: sl.off, dist: sl.dist, look: rig.look });
+    }
+    for (let i = 0; i < this.crew.length; i++) {
+      const c = this.crew[i], rig = c.rig;
+      rig.root.visible = !hideAll;
+      if (hideAll) continue;
+      // Đứng HAI BÊN sườn (một đứa sau lưng chếch sang trái) — bản đầu đặt cả ba ngay sau lưng nên ở góc nhìn
+      // thứ ba chúng chắn hết tầm nhìn: camera lùi 3 m thì ba cái đầu to đùng ngay trước ống kính.
+      const ang = p.yaw + c.off, d = c.dist;
+      const tx = p.x + Math.sin(ang) * d, tz = p.z + Math.cos(ang) * d;
+      const dx = tx - c.x, dz = tz - c.z, dist = Math.hypot(dx, dz);
+      c.t += dt;
+      if (dist > 0.35) {
+        // đi bộ (không chạy): đàn em đi bộ theo, người chơi chạy thì tụt lại rồi đuổi kịp sau
+        // Đi nhanh hơn tốc độ đi bộ của người chơi để đuổi kịp sau khi mình chạy; xa quá 8 m thì chạy theo.
+        const sp = Math.min(dist, (dist > 5 ? 4.6 : Math.max(2.4, p.speed * 0.95 + 0.6)) * dt);
+        c.x += (dx / dist) * sp; c.z += (dz / dist) * sp;
+        c.vel = damp(c.vel, Math.min(p.speed * 0.95 + 0.4, 3.4), 8, dt);
+        c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 7);
+        c.pose = 'walk';
+      } else {
+        c.vel = damp(c.vel, 0, 9, dt); c.pose = 'idle';
+        // đứng chờ thì quay về phía người chơi, thỉnh thoảng đổi dáng
+        c.yaw += angDiff(c.yaw, Math.atan2(p.x - c.x, p.z - c.z)) * Math.min(1, dt * 3);
+        if (c.t > 6) { c.t = 0; rig.setExpr(rig.expr); }
+      }
+      // đang có cảnh 3D (đánh nhau) thì đàn em lùi ra rìa, đứng nhìn — không lẫn vào ván đánh
+      if (ctx.anim?.active) { c.pose = 'idle'; c.vel = 0; }
+      const gy = groundY(c.x, c.z);
+      rig.root.position.set(c.x, gy, c.z); rig.root.rotation.y = c.yaw;
+      rig.pose = c.pose;
+      rig.update(dt, c.vel, 0);
+      rig.shadow(QUALITY[ctx.set.quality].blob);
+    }
+  }
+  /** Số đàn em đang hiện trên phố (để bảng/app nói đúng). */
+  get crewOnStreet() { return this.crew.length; }
+
   update(dt: number) {
     const g = ctx.g, p = ctx.player, h = hourOf(g), R = this.R, q = QUALITY[ctx.set.quality], w = wx(g);
+    // Tối đa ba cái rig nên gọi thẳng mỗi khung hình (đừng gọi theo nhịp 0,1 s: dt của một khung thì đàn em
+    // bò chậm sáu lần — đã thử và thấy ngay trên ảnh chụp).
+    this.updateCrew(dt);
     // mật độ người theo giờ, thời tiết, sự kiện
     const d = districtAt(p.x, p.z), m = mods(g, d);
     const dens = clamp(hourCurve(h, d) * 0.85 * (0.35 + 0.65 * w.cust) * Math.min(m.traffic, 1.8), 0.06, 1.35);

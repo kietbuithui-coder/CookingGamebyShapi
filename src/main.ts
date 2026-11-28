@@ -12,6 +12,11 @@ import { Npcs, placeOpen } from './game/npc';
 import { StallSys } from './game/stall';
 import { ShopBrowse } from './game/shopbrowse';
 import * as Life from './sim/life';
+import * as GANG_DATA from './data/gang';
+import * as GANG_SIM from './sim/gang';
+import * as GANG_TALK from './game/gangTalk';
+import * as DEV from './game/devPoints';
+import * as PHONE_UI from './ui/phoneUI';
 import { Interact } from './game/interact';
 import { Acts } from './game/acts';
 import { Cook } from './cook/cook';
@@ -174,6 +179,14 @@ async function boot() {
     w.__open = (id: string) => placeOpen(id);
     // Bảng công thức, để kịch bản thử mở đúng món mà không phải dò trong thực đơn.
     w.__rec = RECIPES;
+    // Lượt 73: bảng ẩu đả, để kịch bản thử mở đúng ván “bị úp sọt” mà không phải dò trong hộp thoại.
+    w.__FIGHTS = GANG_DATA.FIGHTS;
+    w.__FIGHT_ESCALATE = GANG_DATA.FIGHT_ESCALATE;
+    w.__GS = GANG_SIM;
+    w.__phone = PHONE_UI;
+    w.__devSections = DEV.getDevSections;
+    // Mở thẳng menu đại ca (kịch bản thử cần xem các mức dắt đàn em mà không phải đi tới chỗ đại ca).
+    w.__gangMenu = (id?: string) => GANG_TALK.gangMenu(ctx.acts as any, (id ?? ctx.g.gang?.id ?? 'hem') as GANG_DATA.GangId, undefined);
     w.__cam3 = (on?: boolean) => { if (on !== undefined) ctx.set.cam3 = on; else ctx.player.toggleView(); return ctx.set.cam3; };
     // Bảng tra biểu cảm: vẽ nguyên atlas mặt lên màn hình để chụp ảnh kiểm tra.
     w.__faces = () => {
