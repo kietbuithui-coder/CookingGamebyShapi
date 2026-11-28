@@ -8,18 +8,13 @@ import ui from '../src/ui/ui.ts?raw';
 import { readFileSync } from 'node:fs';
 const css = readFileSync(new URL('../src/ui/style.css', import.meta.url), 'utf8');
 
-describe('ngăn kéo Android: chạm một lần là mở bảng, không tự đóng', () => {
-  it('bộ bắt click chung KHÔNG nhận cú chạm rơi ra từ ngăn kéo', () => {
-    // Nguyên nhân gốc: nút trong ngăn kéo cũng mang `data-p`, cú chạm vừa mở bảng qua `dgrid.onclick`, vừa nổi
-    // bọt lên bộ bắt `[data-p]` toàn #ui — `panel()` chạy lần hai và rơi vào nhánh “bấm lại phím tắt thì đóng”.
-    // Người chơi thấy bảng hiện ra rồi biến mất ngay.
-    expect(ui).toContain("b.closest('#drawer')");
-    expect(ui).toContain('e.stopPropagation();          // đừng để bộ bắt');
-  });
-
-  it('mở bảng từ ngăn kéo thì kiểm lại chế độ, và bấm đúng bảng đang mở thì đóng', () => {
-    expect(ui).toContain('if (ctx.mode !== \'play\') return;');
-    expect(ui).toContain('if (this.modalName === p) { this.closePanel(); return; }');
+describe('một nút chỉ một chỗ xử lý cú chạm', () => {
+  it('bộ bắt click chung KHÔNG còn nhắc tới ngăn kéo (ngăn kéo đã gỡ ở lượt 76)', () => {
+    // Lượt 75 từng dính lỗi hai chỗ cùng bắt cú chạm (`#drawer` + bộ bắt chung) ⇒ bảng mở ra rồi đóng ngay.
+    // Ngăn kéo đã gỡ hẳn, nên chỗ nguy hiểm ấy không còn — nhưng đừng dựng lại một bộ bắt `[data-p]` thứ hai.
+    expect(ui).not.toContain("b.closest('#drawer')");
+    expect(ui).toContain("const b = t.closest('[data-p]') as HTMLElement | null;");
+    expect((ui.match(/closest\('\[data-p\]'\)/g) ?? []).length).toBe(1);
   });
 });
 
@@ -47,9 +42,5 @@ describe('thanh menu cũ (bảy nút) trên màn dọc', () => {
   it('màn ngang hẹp: hàng nút sát mép phải để không chồng ô mục tiêu', () => {
     // Ô mục tiêu rộng gần hết bề ngang ở 844 px — đo được lệch 2 px khi hàng nút đứng ở right .6em.
     expect(css).toMatch(/@media \(max-width: 980px\)[\s\S]*?#menub \{ right: \.35em; \}/);
-  });
-
-  it('nút trong ngăn kéo cao tối thiểu 44 px để chạm', () => {
-    expect(css).toMatch(/#drawer \.dbtn \{[^}]*min-height: max\(3\.1em, 44px\)/);
   });
 });

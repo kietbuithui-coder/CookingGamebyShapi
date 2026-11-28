@@ -32,37 +32,6 @@ import * as PUI from './phoneUI';
 /** Các bảng người chơi mở bằng phím tắt — bấm lại đúng phím đó thì đóng (không áp cho bảng tự mở như tổng kết ngày). */
 const TABS_CLOSE = ['bag', 'book', 'map', 'phone', 'settings', 'feedback'];
 
-/**
- * NỘI DUNG NGĂN KÉO kiểu Android (lượt 73) — mỗi mục thay một nút nổi cũ.
- * `p` là mã bảng cho `UI.panel()`; riêng `threat` (đe doạ người lạ) và `stow` (cất gánh) là hành động,
- * `UI` xử lý riêng. Nút Đe doạ chỉ hiện khi bậc 4 trở lên — xem `androidGrid()`.
- */
-interface DrawerItem { p: string; icon: string; label: string; tip: string; tone?: string; need?: 'threat' | 'phone' }
-const ANDROID_GRID: { title: string; items: DrawerItem[] }[] = [
-  { title: 'Việc thường dùng', items: [
-    { p: 'bag', icon: 'bag', label: 'Túi đồ', tip: 'Nguyên liệu, món ăn, đồ nghề đang mang (Tab)' },
-    { p: 'book', icon: 'book', label: 'Sổ tay', tip: 'Công thức, sổ sách, nợ, khách quen (B)' },
-    { p: 'map', icon: 'map', label: 'Bản đồ', tip: 'Bản đồ thành phố — chạm một chỗ để ghim đường (M)' },
-    { p: 'phone', icon: 'phone', label: 'Điện thoại', tip: 'Pin, danh bạ, tin nhắn, radio (P)', need: 'phone' },
-  ] },
-  { title: 'Băng đảng', items: [
-    { p: 'threat', icon: 'threat', label: 'Đe doạ', tip: 'Đòi tiền / đồ của người gần nhất — bậc 4 trở lên', tone: 'red', need: 'threat' },
-  ] },
-  { title: 'Khác', items: [
-    { p: 'stow', icon: 'box', label: 'Cất gánh', tip: 'Cất quầy/gánh vào ba lô' },
-    { p: 'feedback', icon: 'note', label: 'Góp ý', tip: 'Gửi góp ý / báo lỗi cho người làm game (G)' },
-    { p: 'settings', icon: 'gear', label: 'Cài đặt', tip: 'Đồ hoạ, cỡ chữ, âm thanh, sắp xếp nút' },
-  ] },
-];
-/** Ngăn kéo đã lọc theo tình trạng ván: chỉ hiện Đe doạ khi bậc 4+, Điện thoại khi đã có máy. */
-export function androidGrid(): { title: string; items: DrawerItem[] }[] {
-  const g = ctx.g;
-  const inGang = !!g?.gang;
-  const rank = inGang && g ? rankOf(g).tier : 0;
-  const hasPhone = !!g && !!g.phone;
-  return ANDROID_GRID.map((sec) => ({ title: sec.title, items: sec.items.filter((it) => it.need === 'threat' ? inGang && rank >= 4 : it.need === 'phone' ? hasPhone : true) })).filter((s) => s.items.length);
-}
-
 const IC: Record<string, string> = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
   hot: '<circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/>',
@@ -130,16 +99,9 @@ export class UI {
     add('quest', '<div class="qh"><small>MỤC TIÊU</small><button class="qmin" id="qmin" data-tip="Thu gọn / mở lại ô mục tiêu">–</button></div><span></span>'); add('way', '', 'chip hide'); add('events'); add('cross'); add('focus'); add('stam', '<b></b>', 'hide');
     add('act', `<button class="alt hide"></button><button class="main dim">${ic('hand')}</button>`); add('runb', `<button class="run" data-tip="Chạy nhanh / đi bộ — chạm để bật tắt, hoặc giữ Shift trên máy tính"><i class="rl">ĐI</i>${ic('run')}</button>`);
     add('act2', `<button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button>`);
-    // ── Giao diện kiểu ANDROID (lượt 73) ─────────────────────────────────────────
-    // Thanh trên cùng: giờ · tiền · ☰. Bấm ☰ trượt ra ngăn kéo có đủ mục của bảy nút nổi cũ, cộng nút
-    // ĐE DOẠ (chỉ hiện khi bậc 4+). Cách này gọn hơn hẳn kiểu cũ — màn hình 390×844 của điện thoại dọc
-    // trước đây bị bảy nút chiếm gần nửa bề ngang.
-    add('topbar', `<button class="tb-l" id="tbmoney" data-tip="Tiền mặt đang có — chạm để mở sổ thu chi">0₫</button>
-      <span class="tb-c" id="tbtime"></span>
-      <button class="tb-r" id="tbburger" data-tip="Mở ngăn kéo: túi đồ, sổ tay, bản đồ, điện thoại, cài đặt">${ic('menu')}</button>`);
-    add('drawer', `<div class="scrim" id="dscrim"></div><div class="sheet" id="dsheet">
-      <div class="dh"><b>NGĂN KÉO</b><button class="x" id="dclose">${ic('x')}</button></div>
-      <div class="dg" id="dgrid"></div></div>`, 'hide');
+    // LƯỢT 76: giao diện kiểu Android (dải thanh trên cùng + ngăn kéo ☰, lượt 73–75) ĐÃ BỎ HẲN. Người chơi xem
+    // ảnh chụp bản trên điện thoại rồi dặn *“mình không muốn cái thanh ở trên, trả lại như cũ”* ⇒ chỉ còn bảy nút
+    // nổi ở góc phải (#menub) như kiểu cổ điển, ở mọi máy. Đừng dựng lại dải thanh trừ khi người chơi đòi lại.
     add('tip', '', 'tip hide');
     add('stick', '<i></i>', 'hide'); add('cart', '', 'chip hide'); add('stallchip', '', 'chip hide'); add('toasts');
     add('cook', `<button class="btn small red quit">${ic('x')} Bỏ dở</button><div class="top"><div class="title"></div><div class="steps"></div><div class="hint"></div><div class="prog hide"><div class="meter"><div class="z"></div><div class="v"></div></div><small></small></div></div><div class="heat hide"><small>LỬA</small><div class="meter"><div class="z"></div><div class="v"></div><div class="n"></div></div></div><div class="slider hide"><i>LỬA</i></div><div class="card hide"></div><div class="custom hide"></div><div class="btns"></div>`, 'hide');
@@ -176,16 +138,21 @@ export class UI {
       showTip(el);
     });
     window.addEventListener('pointerdown', (e) => { if (!tipTarget(e)) hideTip(); });
-    // LƯỢT 75 (lỗi người chơi báo “menu mới không chơi được trên điện thoại”): bộ bắt click chung này quét
-    // `[data-p]` trên CẢ #ui, mà nút trong ngăn kéo cũng mang `data-p`. Trên điện thoại, cú chạm vào nút ngăn
-    // kéo vừa mở bảng qua `dgrid.onclick`, vừa nổi bọt lên đây → `panel()` gọi lần hai với `modalName` đã bằng
-    // chính nó ⇒ rơi vào nhánh “bấm lại phím tắt thì ĐÓNG bảng”. Người chơi thấy: chạm Túi đồ, bảng hiện ra rồi
-    // biến mất ngay, menu như không ăn. Ngăn kéo tự xử lý cú chạm của nó ⇒ bỏ hẳn nó ra khỏi bộ bắt chung.
+    // Bộ bắt click chung cho MỌI nút mang `[data-p]` (bảy nút nổi + `#menu` ẩn). Một nút chỉ được một chỗ xử lý:
+    // lượt 75 từng dính lỗi hai chỗ cùng bắt (ngăn kéo + chỗ này) ⇒ bảng mở ra rồi đóng ngay.
     R.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const b = t.closest('[data-p]') as HTMLElement | null;
-      if (!b || b.closest('#drawer') || ctx.mode !== 'play') return;
-      ctx.sound.play('ui'); this.panel(b.dataset.p!);
+      if (!b) return;
+      const p = b.dataset.p!;
+      if (ctx.mode === 'play') { ctx.sound.play('ui'); this.panel(p); return; }
+      // LƯỢT 76: hàng nút nằm TRÊN tấm nền của bảng (z-index 5 so với #modal), nên người chơi vẫn chạm được vào
+      // nó khi bảng đang mở. Trước đây chỗ này lặng thinh vì `ctx.mode` đã là 'panel' ⇒ cảm giác “bấm nút chẳng
+      // ăn”. Nay chạm lại đúng nút đang mở thì đóng bảng, đúng như lời gợi ý của nút.
+      if (ctx.mode !== 'panel' || !TABS_CLOSE.includes(p)) return;
+      if (this.modalName === p) { this.closePanel(); return; }
+      // Bảng khác đang mở ⇒ hàng nút thành dãy chuyển qua lại giữa các bảng, như thanh tab.
+      ctx.sound.play('ui'); this.panel(p);
     });
     const main = E.act.querySelector('.main') as HTMLElement, alt = E.act.querySelector('.alt') as HTMLElement, run = E.runb.querySelector('.run') as HTMLElement;
     main.onclick = () => ctx.interact.trigger(); alt.onclick = () => ctx.interact.triggerAlt(); run.onclick = () => {
@@ -207,47 +174,6 @@ export class UI {
     };
     tapBtn(hitB, () => ctx.acts.punch());
     tapBtn(jumpB, () => ctx.acts.jump());
-    // ── Giao diện Android: thanh trên cùng + ngăn kéo (lượt 73) ──────────────────
-    const tbMoney = document.getElementById('tbmoney') as HTMLElement, tbTime = document.getElementById('tbtime') as HTMLElement;
-    const tbb = document.getElementById('tbburger') as HTMLElement;
-    tbMoney.onclick = () => { if (ctx.mode === 'play') this.panel('book'); };
-    // Nút ☰ mở ngăn kéo; mỗi mục là một nút thật, to bằng ngón tay (44 px) — kiểu Android.
-    const drawer = this.E.drawer, dsheet = document.getElementById('dsheet') as HTMLElement, dclose = document.getElementById('dclose') as HTMLElement;
-    const dgrid = document.getElementById('dgrid') as HTMLElement;
-    const dscrim = document.getElementById('dscrim') as HTMLElement;
-    // Lượt 73 (lỗi tự bắt bằng probe): `closeDrawer` hẹn 190 ms sau mới thêm lớp .hide để kịp chạy hiệu ứng
-    // trượt ra. Nếu người chơi bấm ☰ lại ngay trong 190 ms đó, bộ hẹn CŨ vẫn nổ và giấu ngăn kéo vừa mở
-    // (ảnh `a73-3` chụp đúng lúc này: ngăn kéo mở trong DOM nhưng màn hình trống, và toạ độ nút ra [0,0]).
-    // Nay giữ mã bộ hẹn và huỷ nó mỗi lần mở.
-    let hideT = 0;
-    const closeDrawer = () => { drawer.classList.remove('on'); clearTimeout(hideT); hideT = window.setTimeout(() => drawer.classList.add('hide'), 190); };
-    this.closeDrawer = closeDrawer;
-    dclose.onclick = closeDrawer; dscrim.onclick = closeDrawer;
-    const openDrawer = () => {
-      clearTimeout(hideT);
-      dgrid.innerHTML = androidGrid().map((g) => g.items.length ? `<div class="dsec">${g.title ? `<h4>${g.title}</h4>` : ''}<div class="drow">${g.items.map((it) => `<button class="dbtn${it.tone ? ' ' + it.tone : ''}" data-p="${it.p}" data-tip="${it.tip}">${ic(it.icon)}<span>${it.label}</span></button>`).join('')}</div></div>` : '').join('');
-      drawer.classList.remove('hide'); void drawer.offsetWidth; drawer.classList.add('on');
-      ctx.sound.play('ui');
-    };
-    tbb.onclick = openDrawer;
-    dgrid.onclick = (e) => {
-      const b = (e.target as HTMLElement).closest('[data-p]') as HTMLElement | null;
-      if (!b) return;
-      e.stopPropagation();          // đừng để bộ bắt `[data-p]` chung nhận lại cú chạm này (xem ghi chú ở trên)
-      const p = b.dataset.p!;
-      closeDrawer();
-      ctx.sound.play('ui');
-      if (p === 'threat') { setTimeout(() => ctx.acts.threat(), 210); return; }
-      if (p === 'stow') { ctx.stall.stow(); return; }
-      // 210 ms sau mới mở bảng (để ngăn kéo trượt ra hết) — đo lại chế độ lúc đó: người chơi có thể vừa bị
-      // hộp thoại khác chen ngang, và bấm vào bảng đang mở thì phải đóng chứ không mở lại.
-      setTimeout(() => {
-        if (ctx.mode !== 'play') return;
-        if (this.modalName === p) { this.closePanel(); return; }
-        this.panel(p);
-      }, 210);
-    };
-    this.applyAndroid();
     const qmin = document.getElementById('qmin')!;
     const toggleQuest = () => { this.questMin = !this.questMin; E.quest.classList.toggle('min', this.questMin); qmin.textContent = this.questMin ? '+' : '–'; };
     qmin.onclick = (e) => { e.stopPropagation(); toggleQuest(); };
@@ -314,31 +240,6 @@ export class UI {
       else if (ctx.mode === 'play' && k === 'v') this.switchView();
       else if (k === 'escape') { if (this.modalName) this.closePanel(); else if (ctx.mode === 'play') this.panel('settings'); }
     };
-  }
-  // ── Giao diện kiểu Android (lượt 73) ─────────────────────────────────────────
-  /**
-   * Bật/tắt giao diện Android. Bật thì: hiện thanh trên cùng (#topbar), giấu hàng bảy nút nổi (#menub) và
-   * gom chúng vào ngăn kéo (#drawer); giấu luôn chip chỉ số thời tiết để thanh trên cùng không bị chồng.
-   * Các nút còn lại (tương tác, chạy, đấm, nhảy, cần ảo) giữ nguyên — đó là phần chơi, không phải phần menu.
-   */
-  closeDrawer: () => void = () => {};
-  applyAndroid() {
-    const on = !!ctx.set?.android;
-    this.root.classList.toggle('android', on);
-    const tb = this.E.topbar, mb = this.E.menub;
-    // Trong cảnh (root có lớp .cooking) thì thanh trên cùng vẫn phải ẩn, dù vừa mới bật Android.
-    if (tb) tb.classList.toggle('hide', !on || this.root.classList.contains('cooking'));
-    if (mb) mb.classList.toggle('hide', on);
-    if (!on && this.E.drawer) { this.E.drawer.classList.add('hide'); this.E.drawer.classList.remove('on'); }
-  }
-  /** Vẽ lại thanh trên cùng: đồng hồ, tiền, và chip mức bị để ý (chỉ khi bị để ý). */
-  private paintAndroid(g: Game) {
-    const tb = this.E.topbar; if (!tb || tb.classList.contains('hide')) return;
-    const t = document.getElementById('tbtime'), m = document.getElementById('tbmoney');
-    if (t) t.innerHTML = `Ngày ${g.day + 1} · ${hhmm(g.min)}`;
-    if (m) m.textContent = money(g.cash);
-    const bur = document.getElementById('tbburger');
-    if (bur) bur.classList.toggle('alert', g.wanted >= 45);
   }
   /** Đổi góc nhìn thứ nhất / thứ ba (phím V hoặc nút trong Cài đặt). */
   switchView() {
@@ -446,7 +347,7 @@ export class UI {
     if (!arg && this.modalName === name && TABS_CLOSE.includes(name)) { this.closePanel(); return; }
     // Mở máy mới thật sự (không phải vẽ lại) thì mới đưa điện thoại về màn hình chính
     if (name === 'phone' && this.modalName !== 'phone') PUI.resetPhoneView();
-    this.modalArg = arg ?? null; if (ctx.anim?.active) ctx.anim.stop(); this.closeDialog(); this.closeDrawer(); this.modalName = name; ctx.mode = 'panel'; ctx.input.reset(); this.E.modal.classList.remove('hide'); openPanel(this, name); }
+    this.modalArg = arg ?? null; if (ctx.anim?.active) ctx.anim.stop(); this.closeDialog(); this.modalName = name; ctx.mode = 'panel'; ctx.input.reset(); this.E.modal.classList.remove('hide'); openPanel(this, name); }
   /** Vẽ lại bảng đang mở với tham số mới (giữ nguyên tên bảng). */
   reopenPanel(name: string, arg?: any) { if (this.modalName !== name) return this.panel(name, arg); this.modalArg = arg ?? null; openPanel(this, name); }
   closePanel() { if (!this.modalName) return; this.modalName = ''; this.modalArg = null; this.E.modal.classList.add('hide'); this.E.modal.innerHTML = ''; if (ctx.mode === 'panel' && !this.dlgOpen) ctx.mode = 'play'; ctx.stall.refresh(); }
@@ -484,10 +385,7 @@ export class UI {
   private setHud(on: boolean) {
     for (const k of ['hud-tl', 'hud-tr', 'quest', 'act', 'runb', 'act2', 'cross', 'focus', 'events', 'way', 'cart', 'stallchip']) this.E[k].style.display = on ? '' : 'none';
     if (!on) this.E['hud-tl'].style.display = '';
-    this.root.classList.toggle('cooking', !on); if (!on) this.closeDrawer();
-    // Vào cảnh (nấu ăn, mini-game, ván đánh nhau) thì thanh trên cùng cũng phải ẩn: nếu để nguyên, tiêu đề
-    // cảnh và dòng gợi ý nằm ngay dưới nó và bị thanh đè lên (ảnh probe `a73-7` của lượt 73 cho thấy rõ).
-    this.E.topbar?.classList.toggle('hide', !on || !ctx.set?.android);
+    this.root.classList.toggle('cooking', !on);
   }
   hud(on: boolean) { for (const k of ['hud-tl', 'hud-tr', 'quest', 'act', 'runb', 'act2', 'cross', 'focus', 'events', 'way', 'cart', 'stallchip', 'toasts', 'stam']) this.E[k].style.display = on ? '' : 'none'; }
 
@@ -513,8 +411,6 @@ export class UI {
     E.wx.innerHTML = `${ic(hourOf(g) > 18.6 || hourOf(g) < 5.4 ? (w.rain > 0 ? w.icon : 'moon') : w.icon)}${w.name}`;
     E.place.innerHTML = `${ic('pin')}${DISTRICT[districtAt(p.x, p.z)].name}`;
     if (g.cash !== this.lastCash) { this.lastCash = g.cash; E.money.innerHTML = `${ic('cash')}${money(g.cash)}`; }
-    // Thanh trên cùng của giao diện Android vẽ lại cùng nhịp với HUD (0,2 giây một lần).
-    this.paintAndroid(g);
     E.rep.innerHTML = `${ic('star')}${Math.round(g.rep)} · cấp ${level(g)}`;
     E.phoneb.classList.toggle('hide', !PH.hasPhone(g));
     if (PH.hasPhone(g)) E.phonedot.classList.toggle('hide', PH.unread(g) === 0);

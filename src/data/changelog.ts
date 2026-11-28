@@ -14,6 +14,16 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 76',
+    tag: 'Bỏ dải thanh trên cùng của giao diện Android — bảy nút nổi ở góc phải trở lại như cũ, ở mọi máy',
+    items: [
+      'Dải thanh đen chạy ngang trên cùng màn hình (tiền · ngày giờ · nút ☰) đã bỏ hẳn. Người chơi dặn “không muốn cái thanh ở trên, trả lại như cũ” — dải thanh chiếm một khoảng trời ngay trên đầu và đè lên khung cảnh.',
+      'Bảy nút nổi (Góp ý, Túi đồ, Sổ tay, Điện thoại, Bản đồ, Cài đặt, Cất gánh) hiện lại ở góc phải trên đúng như trước, trên cả điện thoại lẫn máy tính — không còn chia hai kiểu giao diện nữa.',
+      'Ngăn kéo trượt ra và công tắc “Giao diện” trong Cài đặt cũng bỏ theo, cho khỏi còn hai chỗ điều khiển cùng một việc.',
+      'Máy nào từng bật kiểu Android thì lần mở tới bảy nút tự hiện lại; bố cục nút bạn tự kéo xếp vẫn giữ nguyên.',
+    ],
+  },
+  {
     v: 'Lượt 75',
     tag: 'Sửa menu trên điện thoại: chạm một lần là mở bảng (trước đây bảng hiện ra rồi tự đóng), và hàng nút cũ không còn đè lên thanh chỉ số ở màn dọc',
     items: [
@@ -47,8 +57,6 @@ export const CHANGELOG: LogEntry[] = [
       'Trong cảnh đánh nhau: hai tới ba đứa xông vào, mỗi đứa là một người dựng bằng hình 3D chứ không phải khối hộp. Ba nút ĐẤM / ĐỠ ĐÒN / LÙI RA — đấm trúng thì đứa đó loạng choạng rồi gục, đỡ thì chỉ mất nửa máu, lùi thì hồi nhẹ máu nhưng chúng dồn nhanh hơn. Hạ hết thì thắng; máu về 0 thì thua.',
       'Ba lựa chọn trước khi đánh, không có cửa miễn phí: đánh tới (thắng được 40–145 nghìn và uy tín trong băng, thua mất 20–26 máu và 6 uy tín phố), bỏ chạy (giữ máu nhưng băng coi là nhát, −8 uy tín), hoặc dàn xếp bằng tiền (150–300 nghìn, không mất máu mà băng cho là hèn).',
       'Ba dáng người mới cho cảnh đánh nhau: ĐỠ ĐÒN (co hai tay che mặt, hơi cúi), TRÚNG ĐÒN (bật ngửa, tay vung, chân loạng choạng) và ĐE DOẠ (chồm tới, một tay chỉ thẳng mặt). Người đấm cũng chồm người tới theo cú đấm chứ không đứng im như tượng.',
-      'Giao diện gọn kiểu Android, bật sẵn trên điện thoại: bảy nút nổi ở góc phải gom hết vào một ngăn kéo kéo ra từ mép phải (bấm ☰ ở góc trên), thanh trên cùng hiện tiền và giờ, mỗi nút trong ngăn kéo cao hơn 44 px cho dễ chạm. Điện thoại dọc 390 px trước đây bị bảy nút chiếm gần nửa bề ngang, giờ chỉ còn một nút ☰. Máy tính giữ kiểu cũ; đổi bằng Cài đặt › Giao diện.',
-      'Nút Đe doạ nằm trong ngăn kéo, chỉ hiện khi đã là thành viên bậc 4 trở lên — chưa đủ bậc thì không thấy nút, và bấm phím T cũng chỉ hiện lời nhắc.',
     ],
   },
   {
@@ -116,16 +124,6 @@ export const CHANGELOG: LogEntry[] = [
       'Bốn chỗ dựng sẵn mà trước chỉ để ngắm nay đều chạm được: cái tủ lạnh trong nhà trọ (đặt tủ, mở kho lạnh), bàn trà ngoài hè (ngồi nghỉ, nghe chuyện xóm), sàn nhảy của Bin (vô nhảy một bài) và tiệm quần áo (vào lựa đồ, nghe Cô Ngọc kể giá).',
       'Menu ẩn (bấm 8 lần “Cài đặt” rồi gõ mã) nay có nhóm đầu tên “Vừa thay đổi — Lượt 69”: bấm một mục là đứng đúng chỗ và mở sẵn bảng tương tác (xe mía, quán nước mía, chòi công trình, tủ lạnh nhà trọ), kèm một mục đọc con số thật của bản và một mục mở thẳng nhật ký này. Sang bản sau nhóm đó tự đổi theo bản mới, không phải dọn tay.',
       'Thuê nhà theo tháng: bốn chỗ trọ, căn hộ, nhà riêng và cửa hàng có thêm gói tháng 28 ngày, rẻ hơn đóng 4 tuần lẻ đúng 20 % — trọ 896.000₫, căn hộ 2.880.000₫, nhà riêng 4.480.000₫, cửa hàng 5.760.000₫. Đang ở gói tuần vẫn đổi sang gói tháng được, ngày đã trả không mất.',
-    ],
-  },
-  {
-    v: 'Lượt 67',
-    tag: 'Menu ẩn theo kịp game: 34 chỗ đi nhanh tới đúng người, đứng sát bên họ, dòng “bản mới nhất” đọc từ nhật ký',
-    items: [
-      'Bấm “Chạy” là đứng sát bên người đó (1,7 m) và quay mặt vào họ. Menu tự tìm chỗ trống quanh đó nên không đặt bạn vào trong cột cầu, quầy hay kệ như trước.',
-      'Thêm 21 chỗ đi nhanh còn thiếu: vựa đầu mối Tám Lúa, tạp hoá Cô Ba, quán cơm Bà Tư, nhà thuốc, ngân hàng, cầm đồ, tiệm hớt tóc, tiệm quần áo, nhà trọ, khách sạn, nhà nghỉ, bệnh viện, công an, quán trà đá, chú vá xe, cô hát rong, bé đánh giày, góc nhảy của Bin, chỗ đua xe đạp, quán net, quán cà phê.',
-      'Đi nhanh chỉ đổi chỗ đứng, không đổi giờ trong ngày: tới lúc nào thì gặp đúng chuyện lúc đó, y như tự đi bộ ra đó.',
-      'Dòng “bản mới nhất” trong menu ẩn đọc thẳng từ nhật ký phát triển, nên nó không còn đứng nguyên ở bản cũ bốn lượt liền; nút khoá cũng ghi đúng “8 lần” thay vì “7 lần”.',
     ],
   },
 ];
