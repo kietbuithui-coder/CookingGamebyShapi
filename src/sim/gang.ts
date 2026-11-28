@@ -414,6 +414,11 @@ export function resolveClash(g: Game, how: 'noi' | 'quay' | 'dung'): { health: n
   }
   // Đứng lại: ẩu đả. Không ai chết, nhưng mất sức khoẻ, bị để ý, và cả hai băng đều ghi tên.
   const hurt = 8 + rankOf(g).tier * 2;
+  // Lượt 74: đếm số lần “đứng lại”. Ba lần là bên kia thôi chặn lẻ tẻ — xem `repaidAt()`.
+  g.flags.clashDung = (g.flags.clashDung ?? 0) + 1;
+  // Ba lần đứng lại thì bên kia ghi tên vào sổ: từ đây `repaidAt()` có thể mở ván trả đũa. Cộng dồn tối đa 2
+  // vết — quá hai thì chỉ là “đánh nhau suốt ngày”, không còn là hậu quả của một lần đứng lại cụ thể.
+  if (g.flags.clashDung % 3 === 0) g.flags.retaliate = Math.min(2, (g.flags.retaliate ?? 0) + 1);
   g.st.health = clamp(g.st.health - hurt, 1, R.STAT_MAX);
   g.wanted = clamp(g.wanted + 12, 0, 100);
   g.rep = clamp(g.rep - 3, 0, 100);
@@ -491,6 +496,10 @@ export const hasLateDebt = (g: Game): boolean => g.debts.some((d) => d.lender !=
  */
 export function fightAt(g: Game): FightKind | null {
   if ((g.flags.gangFightDay ?? -99) === g.day) return null;
+  // Trả đũa của băng đối thủ (lượt 74): ba lần đứng lại thì họ kéo tới. Ưu tiên trước mọi kiểu khác vì đây là
+  // hậu quả trực tiếp của việc mình vừa làm, không phải chuyện ngẫu nhiên ngoài đường.
+  const revenge = repaidAt(g);
+  if (revenge) return revenge;
   // Bị úp sọt: đang ở địa bàn đối thủ, quan hệ đã xấu hẳn, bậc 3 trở lên.
   if (g.gang && rankOf(g).tier >= 3 && rivalRel(g) <= -20 && g.flags.sweepNow !== 1 && rnd.chance(0.3)) return FIGHTS[0];
   // Người nhà tới hỏi chuyện: đã đe doạ từ 3 lần trở lên.
@@ -502,6 +511,24 @@ export function fightAt(g: Game): FightKind | null {
   return null;
 }
 export const markFight = (g: Game) => { g.flags.gangFightDay = g.day; };
+
+/**
+ * BĂNG ĐỐI THỦ TRẢ ĐŨA (lượt 74).
+ *
+ * Đứng lại không nhường ba lần thì bên kia không còn chặn lẻ tẻ nữa — chúng kéo tới đông hơn và đợi mình ở
+ * địa bàn của chính mình. Mỗi lần trả đũa **xoá một vết** (`flags.retaliate`), nên nếu đánh nhau xong thì
+ * chuyện lắng xuống; trốn (bỏ chạy / dàn xếp) thì lần sau vẫn còn đó. Không mở khi đang bị công an sờ.
+ */
+export function repaidAt(g: Game): FightKind | null {
+  if (!g.gang) return null;
+  if ((g.flags.gangFightDay ?? -99) === g.day) return null;
+  if ((g.flags.retaliate ?? 0) <= 0) return null;
+  if (g.wanted >= 60 || g.jailUntil > 0) return null;
+  if (!rnd.chance(0.5)) return null;
+  return G.FIGHT_ESCALATE;
+}
+/** Băng đối thủ có đang chờ trả đũa không (câu thoại + app Sổ băng). */
+export const revengePending = (g: Game): number => g.flags.retaliate ?? 0;
 
 /** Kết quả một ván đánh. `win` do cảnh 3D quyết định (người chơi đấm trúng nhiều hơn). */
 export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_xep', win = false): { hp: number; rep: number; respect: number; cash: number; heat: number; mood: number; line: string } {
@@ -525,11 +552,12 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
     const spoils = 40000 + k.foes * 35000;
     R.earn(g, spoils, 'side');
     g.wanted = clamp(g.wanted + 9, 0, 100);
-    g.rep = clamp(g.rep - 2, 0, 100);
+    g.rep = clamp(g.rep - k.repWin, 0, 100);
     g.st.health = clamp(g.st.health - k.hit, 1, R.STAT_MAX);
     addRespect(g, k.respectWin);
     g.st.mood = clamp(g.st.mood + 3, 0, R.STAT_MAX);
-    return { hp: -k.hit, rep: -2, respect: k.respectWin, cash: spoils, heat: 9, mood: 3,
+    if (k.id === 'tra_dua') g.flags.retaliate = Math.max(0, (g.flags.retaliate ?? 0) - 1);
+    return { hp: -k.hit, rep: -k.repWin, respect: k.respectWin, cash: spoils, heat: 9, mood: 3,
       line: `Thắng. ${k.foes} đứa bỏ chạy, để lại ${Math.round(spoils / 1000)} nghìn trong túi rơi. Công an sẽ hỏi thăm.` };
   }
   const lost = k.loseHp;
@@ -537,6 +565,7 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
   g.wanted = clamp(g.wanted + 14, 0, 100);
   g.rep = clamp(g.rep - 6, 0, 100);
   addRespect(g, -2);
+  // Thua thì bên kia chưa hả — vết trả đũa còn nguyên, lần sau họ lại tới.
   g.st.mood = clamp(g.st.mood - 6, 0, R.STAT_MAX);
   return { hp: -lost, rep: -6, respect: -2, cash: 0, heat: 14, mood: -6,
     line: `Bị đánh gục. Máu −${lost}, uy tín phố −6 — may mà người đi đường can.` };

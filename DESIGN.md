@@ -1905,3 +1905,34 @@ Phần **chơi** (tương tác, chạy, đấm, nhảy, cần ảo) giữ nguyê
   nay mọi hộp thoại tự mở đều phải kiểm `!ctx.anim?.active`.
 - Thanh máu đối thủ tính theo **số đứa còn đứng** nên đấm hai phát vẫn 100 % ⇒ đổi sang tính theo tổng máu.
 - Đặt `player.rig.pose` trong cảnh đánh không có tác dụng: `player.update` ghi đè mỗi khung hình bằng `actPose`.
+
+## Lượt 74 — ĐÀN EM ĐI THEO · BĂNG ĐỐI THỦ TRẢ ĐŨA
+
+Hai mục cuối cùng của mạch băng đảng còn treo trong `TODO.md` từ lượt 72–73. Cả hai đều là chỗ **con số có mà
+người chơi không thấy**: `g.gang.crew` từ lượt 72 chỉ dùng để tính tiền và mức bị để ý, còn “băng đối thủ trả
+đũa” chỉ là một dòng ghi chú trong danh sách việc còn thiếu.
+
+### 1. Đàn em đi theo — bây giờ nhìn thấy được
+`Npcs.updateCrew()` giữ tối đa 3 rig (mượn từ hồ, không cấp phát mới) và đặt chúng vào **ba chỗ cố định** quanh
+người chơi: sườn trái 1,5 m, sườn phải 1,5 m, sau lưng chếch phải 2,2 m. Đi thì đi theo (xa quá 5 m thì chạy,
+không thì đi nhanh hơn người chơi một nhịp để đuổi kịp); dừng thì quay về phía mình và đứng chờ. Đang có cảnh
+3D thì họ đứng yên — **không đánh hộ**: ván đánh vẫn là việc của người chơi.
+
+Menu đại ca đổi từ hai lựa chọn (“dắt tối đa” / “cho về hết”) thành **từng mức 0…maxCrew**, mỗi nút ghi rõ cái
+giá: +25 % mức bị để ý mỗi đứa, chia 12 % tiền công mỗi đứa, nhưng bị bắt thì gánh 35 % tiền phạt mỗi đứa.
+
+### 2. Trả đũa — lựa chọn “đứng lại” bây giờ có hậu quả dài
+`resolveClash(…, 'dung')` đếm số lần vào `flags.clashDung`; cứ ba lần thì `flags.retaliate` +1 (trần 2). Mỗi lần
+chơi, `fightAt()` hỏi `repaidAt()` trước tiên: có vết, không đang bị công an để mắt gắt, không đang ở tù, thì
+50 % mở ván `tra_dua` — ba đứa, hai đứa cầm gậy, mất 28 máu nếu thua, +12 uy tín băng nếu thắng, và **vết vơi đi
+một**. Bỏ chạy hay dàn xếp thì vết còn nguyên: tiền không mua được sự yên.
+
+### Lỗi tự bắt trong lượt này
+- `ARCH['xeom']` không tồn tại ⇒ cả khung hình ném `TypeError`, đàn em biến mất ngay sau khi được dắt (probe bắt
+  được ngay bước đo `crewOnStreet`). Nay chọn trong `ARCH_LIST` đã lọc.
+- Đặt cả ba đàn em ngay sau lưng: ở góc nhìn thứ ba, camera lùi 3 m nên ba cái đầu chắn hết màn hình. Ảnh
+  `a74-2` cho thấy rõ — đổi sang hai bên sườn.
+- `FIGHT_ESCALATE` không nằm trong `FIGHTS` nên `startFight('tra_dua')` rơi về ván “bị úp sọt”; đo được `foes` 3
+  mà người chơi vẫn thấy câu thoại khác. Nay `startFight` tra riêng id này.
+- Câu thoại viết “bốn đứa” trong khi `foes: 3` — nay có test canh chữ khớp số.
+- Đàn em bò chậm vì gọi `updateCrew` theo nhịp 0,1 s nhưng truyền `dt` của một khung: chậm sáu lần.

@@ -432,7 +432,9 @@ export const threatJail = (times: number) => Math.min(12, 6 + Math.floor(Math.ma
  * dàn xếp được).
  */
 export interface FightKind {
-  id: 'up_sot' | 'doi_no' | 'chap_nhan' | 'bao_ke';
+  /** `tra_dua` = băng đối thủ kéo tới trả đũa sau ba lần mình đứng lại (lượt 74) — không nằm trong `FIGHTS`,
+   *  chỉ mở từ `repaidAt()` nên nó không lẫn vào lượt bốc ngẫu nhiên 4 kiểu thường. */
+  id: 'up_sot' | 'doi_no' | 'chap_nhan' | 'bao_ke' | 'tra_dua';
   name: string;
   /** Câu của kẻ gây sự. */
   line: string;
@@ -444,6 +446,8 @@ export interface FightKind {
   respectWin: number;
   /** Máu mất khi thua (đã tính cả `hit`). */
   loseHp: number;
+  /** Uy tín PHỐ bị trừ nếu thắng (dân chúng thấy mày đánh người giữa đường). */
+  repWin: number;
   /** Tiền dàn xếp (0 = không dàn xếp được). */
   settle: number;
   /** Một dòng gợi ý cho hộp thoại. */
@@ -453,25 +457,40 @@ export const FIGHTS: FightKind[] = [
   {
     id: 'up_sot', name: 'Bị úp sọt ở địa bàn lạ',
     line: 'Ba đứa từ trong hẻm bước ra, một đứa cầm cây gậy: “Đi một mình qua đây hả? Bữa nay mày ở lại đây chơi.”',
-    foes: 3, hit: 5, respectWin: 10, loseHp: 26, settle: 220000,
+    foes: 3, hit: 5, respectWin: 10, repWin: 2, loseHp: 26, settle: 220000,
     note: 'Bậc càng cao thì bên kia càng nể — nhưng cũng càng muốn thử mày.',
   },
   {
     id: 'doi_no', name: 'Giang hồ tới đòi nợ',
     line: 'Hai đứa đứng chắn cửa, một đứa gõ gậy xuống đất: “Nợ tới hạn rồi. Tiền đâu?”',
-    foes: 2, hit: 6, respectWin: 6, loseHp: 22, settle: 0,
+    foes: 2, hit: 6, respectWin: 6, repWin: 2, loseHp: 22, settle: 0,
     note: 'Không dàn xếp được với chủ nợ — chỉ có trả, đánh, hoặc chạy.',
   },
   {
     id: 'chap_nhan', name: 'Người nhà kéo tới hỏi chuyện',
     line: 'Một người đàn ông chỉ thẳng mặt: “Mày đe doạ em tao hôm trước hả? Ra đây nói chuyện.”',
-    foes: 2, hit: 5, respectWin: 5, loseHp: 20, settle: 150000,
+    foes: 2, hit: 5, respectWin: 5, repWin: 4, loseHp: 20, settle: 150000,
     note: 'Đe doạ nhiều thì người ta nhớ mặt — và có người nhà.',
   },
   {
     id: 'bao_ke', name: 'Băng khác tới phá quán',
     line: 'Ba đứa dựng xe trước quầy: “Quán này bán tốt ghê. Chưa nộp phí cho ai hết hả?”',
-    foes: 3, hit: 4, respectWin: 8, loseHp: 24, settle: 300000,
+    foes: 3, hit: 4, respectWin: 8, repWin: 0, loseHp: 24, settle: 300000,
     note: 'Đang bán tốt mà không có băng đỡ lưng thì ai cũng muốn ăn phần.',
   },
 ];
+
+/**
+ * TRẢ ĐŨA CỦA BĂNG ĐỐI THỦ (lượt 74).
+ *
+ * Ba lần chọn “đứng lại, không nhường” (`resolveClash` với `how: 'dung'`) thì băng bên kia thôi chặn lẻ tẻ —
+ * chúng kéo tới đông hơn, và đó là ván đánh chứ không phải một hộp thoại “mất máu, hết chuyện” như trước.
+ * Đây là câu trả lời cho chỗ hụt đã ghi trong `TODO.md`: “băng đối thủ trả đũa khi đứng lại nhiều lần”.
+ */
+export const FIGHT_ESCALATE: FightKind = {
+  id: 'tra_dua', name: 'Băng đối thủ kéo tới trả đũa',
+  // Câu chữ phải khớp `foes: 3` — cảnh 3D dựng đúng ba đứa; viết “bốn đứa” là hứa hão (tự bắt lúc soi ảnh probe).
+  line: 'Ba đứa, hai đứa cầm gậy, một đứa đá cái ghế nhựa ra giữa đường: “Lần trước mày đứng lại. Bữa nay tính sao?”',
+  foes: 3, hit: 7, respectWin: 12, repWin: 1, loseHp: 28, settle: 260000,
+  note: 'Ba lần đứng lại là bên kia nhớ mặt. Lần thứ tư thì họ tới đông hơn, và băng mình đứng ngoài xem.',
+};

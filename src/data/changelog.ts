@@ -14,6 +14,19 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 74',
+    tag: 'Đàn em đi theo thật trên phố (bậc 5–6) và băng đối thủ kéo tới trả đũa sau ba lần mình đứng lại không nhường',
+    items: [
+      'Đàn em giờ ĐI THEO THẬT: dắt 1–3 đứa thì thấy họ đi hai bên sườn, đứng chờ khi mình dừng, chạy theo khi mình chạy. Bật góc nhìn thứ ba (phím V) là thấy cả nhóm. Bậc 5 dắt được 2, bậc 6 dắt được 3 — dưới bậc 5 thì chưa có ai để dắt.',
+      'Menu đại ca giờ cho chọn từng mức: cho về hết, dắt 1, 2 hay 3 đứa, kèm bảng “được gì / mất gì” ngay trên nút — dắt càng đông thì bị để ý càng nhiều (+25 % mỗi đứa), chia tiền công càng nhiều (12 % mỗi đứa), nhưng bị công an bắt thì đàn em gánh 35 % tiền phạt mỗi đứa.',
+      'Băng đối thủ trả đũa: “đứng lại, không nhường” ở địa bàn bên kia ba lần thì họ thôi chặn lẻ tẻ — họ ghi tên mình vào sổ rồi kéo tới ba đứa, hai đứa cầm gậy. Đây là ván đánh có cảnh 3D chứ không phải một hộp thoại trừ máu.',
+      'Trả đũa có cách dứt: đánh thắng một ván thì vết vơi đi một; bỏ chạy hay dàn xếp bằng tiền thì vết còn nguyên, lần sau họ lại tới. Đang bị công an để mắt gắt hoặc đang ở tù thì họ chờ, không đánh lén.',
+      'App Sổ băng trên điện thoại thêm ba dòng: đang dắt mấy đàn em, bên kia đang chờ trả đũa mấy lần, và đã đe doạ người ta bao nhiêu lần.',
+      'Thắng ván trả đũa thì uy tín ngoài phố bị trừ theo đúng chuyện đang xảy ra: bị chặn ở địa bàn lạ (trừ 2) khác với đánh người nhà kẻ mình từng đe doạ (trừ 4); riêng đuổi băng tới phá quán thì dân đứng về phía mình, không trừ.',
+      'Menu ẩn có hai mục mới: dắt thẳng 3 đàn em ở chợ (bật sẵn góc nhìn thứ ba để thấy), và dựng sẵn vết trả đũa rồi mở ván.',
+    ],
+  },
+  {
     v: 'Lượt 73',
     tag: 'Đe doạ người lạ (bậc 4 trở lên) đổi tiền lấy mức bị để ý và nguy cơ bị báo công an; sự kiện đánh nhau có cảnh 3D đấm–đỡ–ngã; ba dáng người mới; giao diện gọn kiểu Android với thanh trên cùng và ngăn kéo ☰',
     items: [
@@ -116,17 +129,6 @@ export const CHANGELOG: LogEntry[] = [
       'Gọi điện: biết mặt ổng rồi thì số “Chú Ba xe ôm” nằm trong danh bạ; gọi là ổng chạy tới đúng chỗ bạn đứng sau 3 phút, hỏi đi đâu như ngoài đời. Mỗi ngày gọi hai lần, có cước như mọi cuộc gọi. Còn nợ tiền cơm thì ổng từ chối chở, khuya quá ổng về nhà.',
       'Bản tin radio/WAP nhắc Chú Ba đúng lúc ổng đang đứng dưới gầm cầu, đúng giá đang áp (mưa thì có phụ phí) — không còn câu bịa “đứng đầu hẻm”.',
       'Bản đồ có thêm đích “Chú Ba xe ôm”; menu ẩn thêm mục dịch chuyển nhanh tới chỗ ổng đứng.',
-    ],
-  },
-  {
-    v: 'Lượt 64',
-    tag: 'Sửa bàn phím mã PIN của menu ẩn: gõ được mọi số, có nút Xoá, mã 6 số khó đoán, sai nhiều thì khoá',
-    items: [
-      'Trước bản này bàn phím chỉ “nhận” số 7: game so từng số ngay khi gõ nên chữ số đầu tiên khác 7 là bị xoá lập tức, trông như bàn phím hỏng.',
-      'Nay gõ số nào cũng được, gõ đủ 6 số mới kiểm tra một lần — sai thì xoá sạch và báo “sai mã, thử lại”, không nói sai ở số nào.',
-      'Bàn phím có thêm nút “Xoá” (bỏ một số vừa gõ nhầm) và nút “C” (xoá hết), hai nút rộng rãi, bấm được trên màn hình thấp.',
-      'Mã đổi từ 7777 sang mã 6 số không lặp, khó đoán hơn nhiều; bấm 8 lần vào chữ “Cài đặt” mới hiện bàn phím.',
-      'Gõ sai 5 lần liên tiếp thì bàn phím khoá 30 giây — hết dò mã bằng cách bấm lần lượt.',
     ],
   },
 ];

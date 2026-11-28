@@ -14,7 +14,7 @@ import * as GANGSIM from '../sim/gang';
 import { advice, destOpen, nowText } from '../sim/advice';
 import { LANDMARK_BY_ID } from '../data/landmarks';
 import { CHANGELOG } from '../data/changelog';
-import { FIGHTS } from '../data/gang';
+import { FIGHTS, FIGHT_ESCALATE } from '../data/gang';
 import { DAYS_PER_MONTH } from '../data/gear';
 import { RECIPES } from '../data/recipes';
 import { money } from '../core/util';
@@ -241,6 +241,52 @@ function latestSteps(): DevStep[] {
   const v = CHANGELOG[0]?.v ?? '';
   const g = () => ctx.g;
   const all: DevStep[] = [
+    {
+      since: 'Lượt 74', id: 'mx_dan_em', tone: 'yellow',
+      label: '① Đàn em đi theo — bậc 6, ba đứa sau lưng',
+      sub: 'Dựng ván bậc 6 của băng Hẻm rồi dắt 3 đàn em: ba người thật đi theo hai bên sườn, bật góc nhìn thứ ba (V) là thấy; vào menu đại ca để đổi 0/1/2/3 đứa',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 900); gg.gang.tier = 6; }
+        GANGSIM.setCrew(gg, 3);
+        ctx.player.place(-52, 12, Math.PI);
+        ctx.set.cam3 = true;
+        ctx.acts.way = null;
+        ctx.ui.closePanel();
+        toast('Đã dắt 3 đàn em ở Chợ Xóm Chiều — bật góc nhìn thứ ba (V) là thấy họ đi theo.', 'good', 'skull', true);
+      },
+    },
+    {
+      since: 'Lượt 74', id: 'mx_tra_dua', tone: 'red',
+      label: '② Băng đối thủ kéo tới trả đũa',
+      sub: 'Đã ba lần “đứng lại không nhường” ở địa bàn bên kia: dựng sẵn vết trả đũa rồi mở ván — ba đứa cầm gậy, ba nút như cũ; thắng thì vết vơi đi một',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 900); gg.gang.tier = 6; }
+        gg.flags.retaliate = 2; gg.flags.gangFightDay = -1; gg.wanted = Math.min(gg.wanted, 20);
+        ctx.ui.closeDialog(); ctx.ui.closePanel();
+        setTimeout(() => ctx.acts.openFight(FIGHT_ESCALATE), 300);
+        toast('Bên kia đã ghi tên mày vào sổ — họ đang tới.', 'bad', 'skull', true);
+      },
+    },
+    {
+      since: 'Lượt 74', id: 'mx_so_bang', tone: 'green',
+      label: '③ Mở app Sổ băng: đàn em · trả đũa · số lần đe doạ',
+      sub: 'Bật sẵn ván bậc 6 có 2 đàn em, 2 vết trả đũa và 4 lần đe doạ, rồi mở app Sổ băng trên điện thoại: ba dòng mới đọc đúng số thật',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 900); gg.gang.tier = 6; gg.gang.threats = 4; }
+        if (!gg.phone) gg.phone = { id: 'napgap', battery: 100 };
+        gg.flags.retaliate = 2;
+        GANGSIM.setCrew(gg, 2);
+        PUI.phoneKey('open', 'gang');
+        ctx.ui.panel('phone');
+        toast('Mở Sổ băng — ba dòng mới ở cuối: Đi theo · Chờ trả đũa · Đã đe.', 'info', 'phone');
+      },
+    },
     {
       since: 'Lượt 73', id: 'mx_de_doa', tone: 'yellow',
       label: '① Đe doạ người lạ — bậc 4 mới có quyền',

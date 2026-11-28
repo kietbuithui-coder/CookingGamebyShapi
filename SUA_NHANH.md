@@ -93,6 +93,20 @@ Quy ước cột **“Sửa ở”**: `tệp:dòng` của lần rà gần nhất
 | Nút nào nằm trong ngăn kéo | `src/ui/ui.ts` → `ANDROID_GRID` | mỗi mục là `{ p, icon, label, tip }`; `need: 'threat' | 'phone'` để lọc theo tình trạng ván |
 | Đóng ngăn kéo | `UI.closeDrawer` (gọi trong `panel()` và `setHud(false)`) | ⚠ bộ hẹn 190 ms của lần đóng **phải được huỷ khi mở lại**, không là ngăn kéo tự giấu mình |
 
+## 3e. Đàn em đi theo · băng đối thủ trả đũa (lượt 74)
+
+| Muốn đổi | Sửa ở | Ghi chú / bẫy |
+|---|---|---|
+| Đàn em có đi theo thật | `src/game/npc.ts` → `Npcs.updateCrew()` (gọi trong `update`) | ba chỗ đứng cố định quanh người chơi (hai bên sườn + sau lưng chếch); **đừng đặt cả ba ngay sau lưng** — góc nhìn thứ ba sẽ bị ba cái đầu chắn kín |
+| Số đàn em dắt được | `src/sim/gang.ts` → `maxCrew()` / `setCrew()` | bậc 5 → 2, bậc 6 → 3; `g.gang.crew` vẫn là con số duy nhất, hình 3D chỉ đọc theo nó |
+| Tốc độ đàn em bám | `Npcs.updateCrew()` (`sp`, ngưỡng 5 m) | chậm quá thì đo bằng probe: sau 4 s đi 6 m, đứa xa nhất phải ≤ 3 m |
+| Chọn mức dắt trong menu | `src/game/gangTalk.ts` → `gangMenu()` (vòng `for k = 0…maxCrew`) | câu “được gì / mất gì” tính bằng `crewCoverAt`/`crewCutAt` trong cùng tệp — **sửa công thức thì sửa cả `sim/gang.ts`** |
+| Khi nào bên kia trả đũa | `src/sim/gang.ts` → `resolveClash()` (đếm `flags.clashDung`), `repaidAt()` | ba lần `dung` = một vết, trần 2 vết; `repaidAt` chặn khi `wanted ≥ 60` hoặc đang ở tù |
+| Bảng ván trả đũa | `src/data/gang.ts` → `FIGHT_ESCALATE` | **nằm ngoài `FIGHTS`** (không được bốc ngẫu nhiên); `anim.startFight` tra riêng id `tra_dua` |
+| Vết trả đũa vơi đi | `resolveFight()` nhánh thắng (`k.id === 'tra_dua'`) | chỉ thắng mới vơi; bỏ chạy / dàn xếp thì còn nguyên |
+| Uy tín phố bị trừ khi thắng | `src/data/gang.ts` → `FightKind.repWin` | mỗi kiểu một số: đánh người nhà kẻ bị đe doạ nặng nhất (4), phá quán thì 0 |
+| Ba dòng mới trong app Sổ băng | `src/ui/phoneUI.ts` → `gangBody()` | máy nhỏ ~16 em — thêm dòng thì bớt dòng khác, đừng thêm thanh |
+
 ## 4. Hình khối 3D
 
 | Muốn đổi | Sửa ở | Bẫy |
@@ -137,7 +151,7 @@ mục nào trùng neo**; `latestSteps()` không được gán `g.min` (đi nhanh
 | Việc | Lệnh |
 |---|---|
 | Soát kiểu | `npx tsc --noEmit` |
-| Toàn bộ luật chơi | `npx vitest run` (~15 s, 797 bài / 64 tệp) |
+| Toàn bộ luật chơi | `npx vitest run` (~17 s, 809 bài / 65 tệp) |
 | Dựng bản chơi được (ghi vào `docs/`) | `npm run build:pages` — **probe đọc `docs/`, sửa nguồn mà không build là probe ra bản cũ** |
 | Chụp ảnh / bấm chuột thật trong game | `cd tools/probe && node play.mjs steps/<tên>.mjs` → ảnh ở `tools/probe/out/<tên>/` |
 | Soát hình học (mặt trùng phẳng, biển bị che) | `steps/audit.mjs` |

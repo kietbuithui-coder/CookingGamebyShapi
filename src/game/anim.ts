@@ -7,7 +7,7 @@ import { Npc, cupProp } from './npc';
 import { ARCH } from '../data/people';
 import { lookFromArch, Rig } from '../gfx/people';
 import { RNG } from '../core/util';
-import { FIGHTS } from '../data/gang';
+import { FIGHTS, FIGHT_ESCALATE } from '../data/gang';
 import { clamp } from '../core/util';
 import { toast } from '../core/bus';
 import { STAT_MAX } from '../sim/state';
@@ -1787,7 +1787,8 @@ export class AnimSystem {
    * đỡ co tay — không có khối nào đứng im như tượng.
    */
   startFight(kindId: string, onDone: (win: boolean) => void) {
-    const k = FIGHTS.find((x) => x.id === kindId) ?? FIGHTS[0];
+    // Trả đũa (`tra_dua`) không nằm trong `FIGHTS` vì nó không được bốc ngẫu nhiên — chỉ `repaidAt()` mở.
+    const k = FIGHTS.find((x) => x.id === kindId) ?? (kindId === FIGHT_ESCALATE.id ? FIGHT_ESCALATE : FIGHTS[0]);
     const p = ctx.player, g = ctx.g;
     // Đứng nguyên chỗ, quay camera sang ngang nhìn cả hai bên — chỗ đánh là chỗ người chơi đang đứng.
     const px = p.x, pz = p.z, py = groundY(px, pz);

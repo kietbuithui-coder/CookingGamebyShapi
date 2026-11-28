@@ -39,6 +39,10 @@ const OPEN: Record<G.GangId, { none: string; member: string; other: string }> = 
  * Màn hình chính của một đại ca. Nội dung thay đổi theo: chưa theo băng / đang theo băng này / đang theo băng
  * kia — đúng ba tình huống người chơi có thể gặp, không có màn hình nào nói chuyện “chung chung”.
  */
+/** Cùng công thức với `crewCover`/`crewCut` trong `sim/gang` nhưng tính cho một con số bất kỳ (menu xem trước). */
+const crewCoverAt = (k: number) => Math.min(0.7, k * 0.35);
+const crewCutAt = (k: number) => Math.min(0.3, k * 0.12);
+
 export function gangMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   const g = host.g, def = G.GANGS[gangId], mine = GG.gangOf(g), bye: Opt = { t: 'Thôi, con đi.' };
   const open = OPEN[gangId];
@@ -111,11 +115,17 @@ export function gangMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   // Đàn em (bậc 5+) — dắt theo thì có tiền hơn nhưng bị để ý gấp rưỡi.
   if (GG.maxCrew(g) > 0) {
     const crew = GG.crewOf(g);
-    opts.push({
-      t: crew > 0 ? `Đang dắt ${crew} đàn em — cho về bớt` : `Dắt đàn em theo (tối đa ${GG.maxCrew(g)})`,
-      sub: crew > 0 ? `Bị bắt thì đàn em gánh ${Math.round(GG.crewCover(g) * 100)}% tiền phạt, mà bị để ý +${Math.round((GG.crewHeatMul(g) - 1) * 100)}%` : 'Đi đông thì oai, mà công an cũng nhìn theo cả nhóm',
-      fn: () => { const c = GG.setCrew(g, crew > 0 ? 0 : GG.maxCrew(g)); toast(c > 0 ? `Dắt ${c} đàn em theo.` : 'Cho đàn em về hết.', 'info', 'skull'); gangMenu(host, gangId, n); },
-    });
+    // Lượt 74: chọn từng mức dắt 0…tối đa (trước chỉ có “tối đa” hoặc “0”). Đàn em giờ ĐI THEO THẬT trên phố
+    // (`Npcs.updateCrew`), nên dắt hai đứa khác hẳn dắt ba đứa — người chơi phải chọn được con số.
+    const max = GG.maxCrew(g);
+    for (let k = 0; k <= max; k++) {
+      if (k === crew) continue;
+      opts.push({
+        t: k === 0 ? 'Cho đàn em về hết' : `Dắt ${k} đàn em đi theo`,
+        sub: k === 0 ? 'Đi một mình thì đỡ bị để ý' : `Bị bắt thì đàn em gánh ${Math.round(crewCoverAt(k) * 100)}% tiền phạt, mà bị để ý +${Math.round(k * 25)}% · chia ${Math.round(crewCutAt(k) * 100)}% tiền công`,
+        fn: () => { const c = GG.setCrew(g, k); toast(c > 0 ? `Dắt ${c} đàn em theo — họ đi sau lưng.` : 'Cho đàn em về hết.', 'info', 'skull'); gangMenu(host, gangId, n); },
+      });
+    }
   }
   // Bốn cách rời băng, cách nào cũng có giá (lượt 72) — thay nút “rửa tay” miễn phí của lượt 71.
   opts.push({

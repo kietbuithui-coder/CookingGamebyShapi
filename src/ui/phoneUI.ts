@@ -253,6 +253,11 @@ function gangBody(g: Game): string {
     ['Uy tín', `${Math.round(g.gang.respect)}${next ? ` · còn ${next.need}` : ''} · khách −${fear}%`],
     ['Cái giá', `${rent > 0 ? `chỗ +${money(rent)} · ` : ''}CA +${d.heat}/ngày`],
   ];
+  // Lượt 74: người đi theo + chuyện băng đối thủ đang chờ trả đũa.
+  const crew = GG.crewOf(g), rev = GG.revengePending(g), thr = GG.threatsOf(g);
+  if (crew > 0) rows.push(['Đi theo', `${crew} đàn em · gánh ${Math.round(GG.crewCover(g) * 100)}% phạt`]);
+  if (rev > 0) rows.push(['Chờ trả đũa', `${rev} lần — bên kia ghi tên`]);
+  if (thr > 0) rows.push(['Đã đe', `${thr} lần · khách −${Math.round(GG.threatFear(g) * 100)}%`]);
   // Kho chỉ hiện khi có hàng — máy nhỏ (cục gạch/nắp gập) không đủ chỗ cho một dòng luôn trống.
   if (Object.keys(stock).length) rows.push(['Kho', esc(stockLine)]);
   // Không vẽ thanh tiến trình ở đây: màn hình máy chỉ cao ~16 em, thêm thanh là dòng cuối bị cắt mất
