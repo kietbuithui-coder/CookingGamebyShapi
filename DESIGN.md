@@ -1936,3 +1936,7 @@ một**. Bỏ chạy hay dàn xếp thì vết còn nguyên: tiền không mua �
   mà người chơi vẫn thấy câu thoại khác. Nay `startFight` tra riêng id này.
 - Câu thoại viết “bốn đứa” trong khi `foes: 3` — nay có test canh chữ khớp số.
 - Đàn em bò chậm vì gọi `updateCrew` theo nhịp 0,1 s nhưng truyền `dt` của một khung: chậm sáu lần.
+- Dòng “Ngoài phố” mới trong app Sổ băng làm dòng thứ tư của khung nắp gập bị cắt (khung chỉ có 110 px cho danh
+  sách). Nay tên băng là một dòng nhỏ, dòng trong khung chật hơn, và danh sách cuộn được nếu vẫn thiếu chỗ.
+- Bài test “đe doạ ra tiền” của lượt 73 đỏ ngẫu nhiên ~12 % số lần chạy: `threaten()` gieo xúc xắc “bị báo”
+  bằng `Math.random()` ⇒ bài test phải ghim xúc xắc, không thì tiền phạt rơi đúng vào lần chạy đó.

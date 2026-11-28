@@ -253,17 +253,31 @@ function gangBody(g: Game): string {
     ['Uy tín', `${Math.round(g.gang.respect)}${next ? ` · còn ${next.need}` : ''} · khách −${fear}%`],
     ['Cái giá', `${rent > 0 ? `chỗ +${money(rent)} · ` : ''}CA +${d.heat}/ngày`],
   ];
-  // Lượt 74: người đi theo + chuyện băng đối thủ đang chờ trả đũa.
+  // Lượt 74: người đi theo + chuyện băng đối thủ đang chờ trả đũa + số lần đã đe doạ. Máy nhỏ chỉ đủ **bốn
+  // dòng** (đo bằng probe: màn `ph napgap` cao 152 px, mỗi dòng ~31 px), nên ba chuyện này gộp vào MỘT dòng —
+  // thêm ba dòng riêng là dòng cuối bị cắt mất (đúng lỗi đã dính ở lượt 72 khi viết dài).
   const crew = GG.crewOf(g), rev = GG.revengePending(g), thr = GG.threatsOf(g);
-  if (crew > 0) rows.push(['Đi theo', `${crew} đàn em · gánh ${Math.round(GG.crewCover(g) * 100)}% phạt`]);
-  if (rev > 0) rows.push(['Chờ trả đũa', `${rev} lần — bên kia ghi tên`]);
-  if (thr > 0) rows.push(['Đã đe', `${thr} lần · khách −${Math.round(GG.threatFear(g) * 100)}%`]);
+  // Viết ngắn tới mức KHÔNG xuống dòng: dòng thứ tư mà xuống hai hàng là tràn khỏi khung máy (ảnh probe chỉ ra).
+  const bits: string[] = [];
+  if (crew > 0) bits.push(`${crew} đàn em`);
+  if (rev > 0) bits.push(`trả đũa ${rev}`);
+  if (thr > 0) bits.push(`đe ${thr}`);
+  if (bits.length) rows.push(['Ngoài phố', bits.join(' · ')]);
   // Kho chỉ hiện khi có hàng — máy nhỏ (cục gạch/nắp gập) không đủ chỗ cho một dòng luôn trống.
   if (Object.keys(stock).length) rows.push(['Kho', esc(stockLine)]);
   // Không vẽ thanh tiến trình ở đây: màn hình máy chỉ cao ~16 em, thêm thanh là dòng cuối bị cắt mất
   // (ảnh probe cho thấy đúng như vậy). Số “còn X uy tín” trong dòng Uy tín đã nói đủ.
-  return `<p><b>${esc(def.name)}</b></p>
-    <div class="plist">${rows.map(([k, v]) => `<div class="row"><span class="g"><b>${k}</b><s>${v}</s></span></div>`).join('')}</div>`;
+  //
+  // Lượt 74: máy nắp gập chỉ đủ **bốn dòng** (đo bằng probe `tmp82`: khung màn 156 px, mỗi dòng ~31 px). Dòng
+  // thứ năm bị trượt khỏi khung và không có cách nào cuộn tới ⇒ cắt bớt, ưu tiên dòng ở trên. Danh sách trong
+  // app giờ cuộn được (`.phonebox .plist`), nhưng ưu tiên vẫn là **vừa khung**: người chơi không phải vuốt để
+  // đọc bốn con số chính.
+  const MAX_ROWS = 4;
+  // Tên băng nằm trong MỘT dòng chữ nhỏ, không phải đoạn `<p>` mặc định: đo bằng probe `tmp82`, khung nắp gập
+  // chỉ có 110 px cho danh sách (bốn dòng 32 px = 128 px) nên dòng thứ tư bị cắt mất đáy. Bỏ lề của `<p>` và hạ
+  // cỡ chữ là đủ chỗ cho cả bốn dòng.
+  return `<p class="gname"><b>${esc(def.name)}</b></p>
+    <div class="plist">${rows.slice(0, MAX_ROWS).map(([k, v]) => `<div class="row"><span class="g"><b>${k}</b><s>${v}</s></span></div>`).join('')}</div>`;
 }
 const FEAT = (f: PhoneFeat) => ({ ledger: 'Sổ thu chi', contacts: 'Danh bạ', sms: 'Tin nhắn', radio: 'Radio FM', music: 'Nghe nhạc', wap: 'Lướt web' } as Record<PhoneFeat, string>)[f];
 

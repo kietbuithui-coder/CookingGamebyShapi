@@ -347,6 +347,14 @@ input[type=range] { width: 100%; accent-color: var(--red); pointer-events: auto;
 .plist .row .g { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; } .plist .row .g b { display: block; } .plist .row .g s { display: block; text-decoration: none; opacity: .78; font-size: .92em; }
 .plist .row .go { font-size: 1.3em; font-weight: 800; opacity: .55; }
 .plist .row.off { opacity: .45; }
+/* Máy nhỏ phải tự cuộn được: khung máy giới hạn chiều cao (nắp gập 156 px, cục gạch thấp hơn) mà danh sách dài
+   ra là mấy dòng cuối bị CẮT mất, không cách nào xem — app Sổ băng có bốn dòng là chạm đáy. Chỉ cuộn DỌC, giữ
+   `pan-y` để vuốt không bị ăn vào việc xoay máy. */
+.phonebox .plist { max-height: 100%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+/* Dòng trong khung máy phải CHẬT hơn dòng ngoài: khung nắp gập chỉ cao 156 px, bốn dòng cỡ cũ (34 px) là dòng
+   thứ tư bị cắt. Đo lại bằng probe `tmp82`: 140 → 268 px là vùng thấy được, bốn dòng 28 px vừa khít. */
+.phonebox .plist .row { padding: .1em .35em; line-height: 1.2; }
+.phonebox .ph .gname { margin: 0; padding: .1em .45em .15em; font-size: .82em; line-height: 1.2; }
 .pfoot { font-size: .68em; padding: .25em .45em .35em; opacity: .8; }
 .pdead { margin: .3em .45em; padding: .3em .45em; background: rgba(160, 30, 24, .12); border-radius: .35em; font-size: .82em; font-weight: 700; }
 .ptitle { display: flex; align-items: center; gap: .35em; font-weight: 800; font-size: .85em; padding: .25em .45em .1em; }

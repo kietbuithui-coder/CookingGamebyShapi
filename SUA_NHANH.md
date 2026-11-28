@@ -105,7 +105,8 @@ Quy ước cột **“Sửa ở”**: `tệp:dòng` của lần rà gần nhất
 | Bảng ván trả đũa | `src/data/gang.ts` → `FIGHT_ESCALATE` | **nằm ngoài `FIGHTS`** (không được bốc ngẫu nhiên); `anim.startFight` tra riêng id `tra_dua` |
 | Vết trả đũa vơi đi | `resolveFight()` nhánh thắng (`k.id === 'tra_dua'`) | chỉ thắng mới vơi; bỏ chạy / dàn xếp thì còn nguyên |
 | Uy tín phố bị trừ khi thắng | `src/data/gang.ts` → `FightKind.repWin` | mỗi kiểu một số: đánh người nhà kẻ bị đe doạ nặng nhất (4), phá quán thì 0 |
-| Ba dòng mới trong app Sổ băng | `src/ui/phoneUI.ts` → `gangBody()` | máy nhỏ ~16 em — thêm dòng thì bớt dòng khác, đừng thêm thanh |
+| Dòng “Ngoài phố” trong app Sổ băng | `src/ui/phoneUI.ts` → `gangBody()` (`MAX_ROWS = 4`) | khung nắp gập chỉ có **110 px** cho danh sách (đo bằng probe): bốn dòng 28 px vừa khít. Thêm dòng thứ năm là phải cuộn; `tests/*` không canh được chuyện này — **phải soi ảnh probe** |
+| Cỡ dòng trong khung máy | `src/ui/style.css` → `.phonebox .plist .row`, `.phonebox .ph .gname` | đừng nới lại: nới là dòng cuối bị cắt như lượt 72 |
 
 ## 4. Hình khối 3D
 

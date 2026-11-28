@@ -49,7 +49,12 @@ describe('đe doạ người lạ — chỉ bậc 4 trở lên', () => {
   it('bậc 4: đe doạ ra tiền thật, nhưng tăng mức bị để ý, tụt uy tín phố, và đếm số lần', () => {
     const g = withGang(4, 400);
     g.cash = 1000000; g.wanted = 10; g.rep = 50;
+    // `threaten` gieo bằng `Math.random()` (12 % bị báo) ⇒ bài này phải GHIM xúc xắc, nếu không cứ ~8 lần chạy
+    // là một lần đỏ: bị báo thì tiền phạt 800 nghìn lớn hơn tiền vừa đe, `g.cash` tụt và bài đỏ oan.
+    const realRandom = Math.random;
+    Math.random = () => 0.99;
     const r = GG.threaten(g, 'xin_de')!;
+    Math.random = realRandom;
     expect(r).not.toBeNull();
     expect(g.cash).toBeGreaterThan(1000000);      // tiền vào túi (có thể trừ phạt nếu bị báo)
     expect(r.cash).toBeGreaterThanOrEqual(30000);
