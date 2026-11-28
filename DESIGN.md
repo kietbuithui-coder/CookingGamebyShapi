@@ -1962,5 +1962,6 @@ Nay `#menub` là phần tử riêng ở góc phải, CSS đặt nó dưới kh�
 ### Lỗi tự bắt khi sửa
 - Tách `#menub` ra khỏi `#hud-tr` nhưng quên rằng bên trong nó vẫn là `.row`: bảy nút lập tức xếp thành **cột dọc**
   (ảnh `tmp88`). Luật CSS phải nhắm cả `#menub .row`.
-- Đặt hàng nút ở 8,6em thì nó rơi vào giữa ô mục tiêu; ở 4,1em thì đè lên khối chỉ số. Đo bằng probe mới ra chỗ
-  đúng: 4,6em.
+- Đặt hàng nút ở 8,6em thì nó rơi vào giữa ô mục tiêu; ở 4,1em thì đè lên khối chỉ số; 4,6em thì vẫn còn 4 px
+  chồng (khối chỉ số đáy 69 px). Đo bằng probe mới ra chỗ đúng: **5,2em** (màn dọc) và **right .35em** (màn ngang
+  844 px, nơi ô mục tiêu rộng tới sát mép).

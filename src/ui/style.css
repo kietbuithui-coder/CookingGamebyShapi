@@ -285,6 +285,9 @@ input[type=range] { width: 100%; accent-color: var(--red); pointer-events: auto;
   .ib { width: 2.15em; height: 2.15em; min-width: 38px; min-height: 38px; border-radius: .68em; border-bottom-width: 3px; }
   .ib svg.ic { width: 1.28em; height: 1.28em; }
   #menub { gap: .26em; }
+  /* Ô mục tiêu ở màn ngang rộng tới sát mép phải của hàng nút (đo được lệch 2 px — probe `menu75` báo `deMucTieu`).
+     Đẩy hàng nút sát mép thêm một chút là hết chồng. */
+  #menub { right: .35em; }
   #quest { font-size: .8em; padding: .18em .6em; max-width: min(54vw, 24em); }
   #way { top: 4.4em; } #events { top: 8.6em; font-size: max(.78em, 11px); max-width: 94vw; justify-content: flex-start; left: .6em; right: .6em; transform: none; }
   /* Màn ngang thấp: khi ô mục tiêu đã tụt xuống .qlow thì chip hướng đi / sự kiện cũng theo xuống. */
@@ -304,9 +307,9 @@ input[type=range] { width: 100%; accent-color: var(--red); pointer-events: auto;
   #hud-tl .row { max-width: 100%; }
   /* màn dọc: sáu chỉ số xếp 2 hàng 3 cột cho khỏi chui xuống dưới hàng nút menu */
   #stats { grid-template-columns: repeat(3, auto); gap: .18em .5em; }
-  /* Màn dọc: khối chỉ số cao tới ~4,4em, ô mục tiêu bắt đầu ở 12,4em ⇒ hàng nút chen giữa, trong khoảng 4,6–8,4em.
-     (Đặt ở 8,6em thì nút rơi vào giữa ô mục tiêu; đặt ở 4,1em thì đè lên chính khối chỉ số — cả hai đã thử.) */
-  #menub { top: 4.6em; }
+  /* Màn dọc: khối chỉ số cao tới ~4,9em (đo được đáy 69 px với cỡ chữ 14 px), ô mục tiêu bắt đầu ở 12,4em.
+     Hàng nút phải nằm gọn trong khoảng 5,1–8,4em; đo lại bằng probe `menu75` (`deChiSo` phải là false). */
+  #menub { top: 5.2em; }
   /* Máy tính bật kiểu Android trên màn dọc thì thanh trên cùng chỉ có một hàng ⇒ HUD chỉ cần tụt xuống một chút;
      đặt lại vì khối Android ở cuối tệp ghi đè giá trị này. */
   #ui.android #hud-tl, #ui.android #hud-tr { top: 2.55em; }

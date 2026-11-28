@@ -40,7 +40,13 @@ describe('thanh menu cũ (bảy nút) trên màn dọc', () => {
   });
 
   it('màn dọc có chỗ riêng cho hàng nút: dưới khối chỉ số và trên ô mục tiêu', () => {
-    expect(css).toMatch(/@media \(orientation: portrait\)[\s\S]*?#menub \{ top: 4\.6em; \}/);
+    // Đo bằng probe `menu75`: khối chỉ số đáy 69 px (≈4,9em), ô mục tiêu bắt đầu 12,4em ⇒ 5,2em là chỗ đúng.
+    expect(css).toMatch(/@media \(orientation: portrait\)[\s\S]*?#menub \{ top: 5\.2em; \}/);
+  });
+
+  it('màn ngang hẹp: hàng nút sát mép phải để không chồng ô mục tiêu', () => {
+    // Ô mục tiêu rộng gần hết bề ngang ở 844 px — đo được lệch 2 px khi hàng nút đứng ở right .6em.
+    expect(css).toMatch(/@media \(max-width: 980px\)[\s\S]*?#menub \{ right: \.35em; \}/);
   });
 
   it('nút trong ngăn kéo cao tối thiểu 44 px để chạm', () => {
