@@ -122,7 +122,11 @@ export class UI {
     this.world = add('world');
     // ba chip giờ – thời tiết – chỗ đang đứng nằm chung một hàng cho gọn (hẹp quá thì tự xuống dòng)
     add('hud-tl', `<div class="row"><span class="chip" id="clock" data-tip="Giờ trong ngày — một ngày trong game dài khoảng 24 phút thật"></span><span class="chip" id="wx" data-tip="Thời tiết hôm nay"></span><span class="chip" id="place" data-tip="Bạn đang đứng ở khu nào"></span></div><div class="row"><span class="chip danger hide" id="jailclock" data-tip="Thời gian còn lại trong buồng tạm giữ"></span></div><div id="stats"></div>`);
-    add('hud-tr', `<div class="row"><span class="chip" id="rep"></span><span class="chip" id="money"></span></div><div class="row" id="menub"><button class="ib hide" id="stowb" title="Cất gánh vào ba lô">${ic('box')}</button><button class="ib" data-p="feedback" data-tip="Góp ý / báo lỗi — gửi cho người làm game, xem lại các góp ý đã gửi (G)">${ic('note')}<span class="dot hide" id="fbdot"></span></button><button class="ib" data-p="bag" data-tip="Túi đồ — nguyên liệu, món ăn, đồ nghề đang mang (Tab)">${ic('bag')}<span class="dot hide" id="bagdot"></span></button><button class="ib" data-p="book" data-tip="Sổ tay — công thức, sổ sách, nợ và khách quen (B)">${ic('book')}</button><button class="ib hide" id="phoneb" data-p="phone" data-tip="Điện thoại — pin, danh bạ, tin nhắn, radio (P)">${ic('phone')}<span class="dot hide" id="phonedot"></span></button><button class="ib" data-p="map" data-tip="Bản đồ thành phố — chạm một chỗ để ghim đường đi (M)">${ic('map')}</button><button class="ib" data-p="settings" data-tip="Cài đặt — đồ hoạ, cỡ chữ, âm thanh, sắp xếp nút">${ic('gear')}</button></div><div class="row"><span class="chip hide" id="wanted" data-tip="Mức bị để ý — càng cao công an càng hay gọi lại hỏi giấy tờ"></span><span class="chip hide" id="debt" data-tip="Tổng nợ và hạn trả gần nhất"></span><span class="chip" id="fps" data-tip="Khung hình mỗi giây và số lệnh vẽ"></span></div>`);
+    add('hud-tr', `<div class="row"><span class="chip" id="rep"></span><span class="chip" id="money"></span></div><div class="row"><span class="chip hide" id="wanted" data-tip="Mức bị để ý — càng cao công an càng hay gọi lại hỏi giấy tờ"></span><span class="chip hide" id="debt" data-tip="Tổng nợ và hạn trả gần nhất"></span><span class="chip" id="fps" data-tip="Khung hình mỗi giây và số lệnh vẽ"></span></div>`);
+    // Hàng bảy nút nằm RIÊNG, không lồng trong #hud-tr nữa (lượt 75): trên màn dọc khối đó xếp cột nên hàng nút
+    // đè lên chính các thanh chỉ số của mình (ảnh probe `tmp87`: chỉ số bị nút che). Giờ nó là phần tử riêng,
+    // CSS đặt ở góc phải dưới khối chỉ số.
+    add('menub', `<div class="row"><button class="ib hide" id="stowb" title="Cất gánh vào ba lô">${ic('box')}</button><button class="ib" data-p="feedback" data-tip="Góp ý / báo lỗi — gửi cho người làm game, xem lại các góp ý đã gửi (G)">${ic('note')}<span class="dot hide" id="fbdot"></span></button><button class="ib" data-p="bag" data-tip="Túi đồ — nguyên liệu, món ăn, đồ nghề đang mang (Tab)">${ic('bag')}<span class="dot hide" id="bagdot"></span></button><button class="ib" data-p="book" data-tip="Sổ tay — công thức, sổ sách, nợ và khách quen (B)">${ic('book')}</button><button class="ib hide" id="phoneb" data-p="phone" data-tip="Điện thoại — pin, danh bạ, tin nhắn, radio (P)">${ic('phone')}<span class="dot hide" id="phonedot"></span></button><button class="ib" data-p="map" data-tip="Bản đồ thành phố — chạm một chỗ để ghim đường đi (M)">${ic('map')}</button><button class="ib" data-p="settings" data-tip="Cài đặt — đồ hoạ, cỡ chữ, âm thanh, sắp xếp nút">${ic('gear')}</button></div>`);
     add('quest', '<div class="qh"><small>MỤC TIÊU</small><button class="qmin" id="qmin" data-tip="Thu gọn / mở lại ô mục tiêu">–</button></div><span></span>'); add('way', '', 'chip hide'); add('events'); add('cross'); add('focus'); add('stam', '<b></b>', 'hide');
     add('act', `<button class="alt hide"></button><button class="main dim">${ic('hand')}</button>`); add('runb', `<button class="run" data-tip="Chạy nhanh / đi bộ — chạm để bật tắt, hoặc giữ Shift trên máy tính"><i class="rl">ĐI</i>${ic('run')}</button>`);
     add('act2', `<button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button>`);
@@ -172,7 +176,17 @@ export class UI {
       showTip(el);
     });
     window.addEventListener('pointerdown', (e) => { if (!tipTarget(e)) hideTip(); });
-    R.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('[data-p]') as HTMLElement | null; if (b && ctx.mode === 'play') { ctx.sound.play('ui'); this.panel(b.dataset.p!); } });
+    // LƯỢT 75 (lỗi người chơi báo “menu mới không chơi được trên điện thoại”): bộ bắt click chung này quét
+    // `[data-p]` trên CẢ #ui, mà nút trong ngăn kéo cũng mang `data-p`. Trên điện thoại, cú chạm vào nút ngăn
+    // kéo vừa mở bảng qua `dgrid.onclick`, vừa nổi bọt lên đây → `panel()` gọi lần hai với `modalName` đã bằng
+    // chính nó ⇒ rơi vào nhánh “bấm lại phím tắt thì ĐÓNG bảng”. Người chơi thấy: chạm Túi đồ, bảng hiện ra rồi
+    // biến mất ngay, menu như không ăn. Ngăn kéo tự xử lý cú chạm của nó ⇒ bỏ hẳn nó ra khỏi bộ bắt chung.
+    R.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const b = t.closest('[data-p]') as HTMLElement | null;
+      if (!b || b.closest('#drawer') || ctx.mode !== 'play') return;
+      ctx.sound.play('ui'); this.panel(b.dataset.p!);
+    });
     const main = E.act.querySelector('.main') as HTMLElement, alt = E.act.querySelector('.alt') as HTMLElement, run = E.runb.querySelector('.run') as HTMLElement;
     main.onclick = () => ctx.interact.trigger(); alt.onclick = () => ctx.interact.triggerAlt(); run.onclick = () => {
       const inp = ctx.input; inp.runLock = !inp.runLock; run.classList.toggle('on', inp.runLock);
@@ -219,12 +233,19 @@ export class UI {
     dgrid.onclick = (e) => {
       const b = (e.target as HTMLElement).closest('[data-p]') as HTMLElement | null;
       if (!b) return;
+      e.stopPropagation();          // đừng để bộ bắt `[data-p]` chung nhận lại cú chạm này (xem ghi chú ở trên)
       const p = b.dataset.p!;
       closeDrawer();
       ctx.sound.play('ui');
       if (p === 'threat') { setTimeout(() => ctx.acts.threat(), 210); return; }
       if (p === 'stow') { ctx.stall.stow(); return; }
-      setTimeout(() => this.panel(p), 210);
+      // 210 ms sau mới mở bảng (để ngăn kéo trượt ra hết) — đo lại chế độ lúc đó: người chơi có thể vừa bị
+      // hộp thoại khác chen ngang, và bấm vào bảng đang mở thì phải đóng chứ không mở lại.
+      setTimeout(() => {
+        if (ctx.mode !== 'play') return;
+        if (this.modalName === p) { this.closePanel(); return; }
+        this.panel(p);
+      }, 210);
     };
     this.applyAndroid();
     const qmin = document.getElementById('qmin')!;

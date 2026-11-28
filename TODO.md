@@ -22,6 +22,7 @@ chuỗi cửa hàng (chi nhánh thứ hai, người trông coi, sổ từng đi�
 | ~~1b~~ | ~~Băng đảng phần còn thiếu + “con dao hai lưỡi”~~ — **XONG lượt 72** | đụng độ phe, đàn em, app Sổ băng, cảnh làm việc có giá, bốn cách rời băng | — |
 | ~~1c~~ | ~~Đe doạ người lạ · sự kiện đánh nhau · giao diện Android~~ — **XONG lượt 73** | ba mức đe doạ (bậc 4+), bốn kiểu ẩu đả có cảnh 3D, ba dáng người mới, ngăn kéo ☰ | — |
 | ~~1d~~ | ~~Đàn em 3D đi theo · băng đối thủ trả đũa~~ — **XONG lượt 74** | ba đứa đi hai bên sườn, chọn mức dắt 0–3, trả đũa sau ba lần đứng lại | — |
+| ~~1e~~ | ~~Sửa menu ngăn kéo trên điện thoại + thanh nút cũ ở màn dọc~~ — **XONG lượt 75** | chạm một lần là mở bảng; hàng bảy nút tách khỏi khối chỉ số | — |
 | 3 | **Bậc 7: nhiều chi nhánh + quản lý từ điện thoại** (§1) | Hiện đúng **1** chi nhánh; app điện thoại đã bật/tắt bán từ xa nhưng chưa quản chi nhánh | vừa |
 | 4 | **Nhắc nợ qua điện thoại** (§8) | Bảng “Nợ & khách quen” chỉ nhắc khi gặp mặt; gọi điện là chỗ tự nhiên nhất | nhỏ |
 | 5 | **Lưu đám mây** (§6) | Xoá dữ liệu trình duyệt là mất sạch bản lưu. Rủi ro thật với người chơi thật | vừa (cần quyết định: tài khoản? mã hoá?) |
