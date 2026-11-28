@@ -140,19 +140,13 @@ export class UI {
     window.addEventListener('pointerdown', (e) => { if (!tipTarget(e)) hideTip(); });
     // Bộ bắt click chung cho MỌI nút mang `[data-p]` (bảy nút nổi + `#menu` ẩn). Một nút chỉ được một chỗ xử lý:
     // lượt 75 từng dính lỗi hai chỗ cùng bắt (ngăn kéo + chỗ này) ⇒ bảng mở ra rồi đóng ngay.
+    // LƯỢT 77: chỉ nhận khi đang chơi. Bảng mở thì #modal (z-index 7) phủ lên TRÊN hàng nút, nên cú chạm vào nút
+    // lúc đó không tới được đây — và cũng không nên: bảng cao như Cài đặt từng bị hàng nút che mất mấy dòng chữ.
     R.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const b = t.closest('[data-p]') as HTMLElement | null;
-      if (!b) return;
-      const p = b.dataset.p!;
-      if (ctx.mode === 'play') { ctx.sound.play('ui'); this.panel(p); return; }
-      // LƯỢT 76: hàng nút nằm TRÊN tấm nền của bảng (z-index 5 so với #modal), nên người chơi vẫn chạm được vào
-      // nó khi bảng đang mở. Trước đây chỗ này lặng thinh vì `ctx.mode` đã là 'panel' ⇒ cảm giác “bấm nút chẳng
-      // ăn”. Nay chạm lại đúng nút đang mở thì đóng bảng, đúng như lời gợi ý của nút.
-      if (ctx.mode !== 'panel' || !TABS_CLOSE.includes(p)) return;
-      if (this.modalName === p) { this.closePanel(); return; }
-      // Bảng khác đang mở ⇒ hàng nút thành dãy chuyển qua lại giữa các bảng, như thanh tab.
-      ctx.sound.play('ui'); this.panel(p);
+      if (!b || ctx.mode !== 'play') return;
+      ctx.sound.play('ui'); this.panel(b.dataset.p!);
     });
     const main = E.act.querySelector('.main') as HTMLElement, alt = E.act.querySelector('.alt') as HTMLElement, run = E.runb.querySelector('.run') as HTMLElement;
     main.onclick = () => ctx.interact.trigger(); alt.onclick = () => ctx.interact.triggerAlt(); run.onclick = () => {
@@ -387,7 +381,11 @@ export class UI {
     if (!on) this.E['hud-tl'].style.display = '';
     this.root.classList.toggle('cooking', !on);
   }
-  hud(on: boolean) { for (const k of ['hud-tl', 'hud-tr', 'quest', 'act', 'runb', 'act2', 'cross', 'focus', 'events', 'way', 'cart', 'stallchip', 'toasts', 'stam']) this.E[k].style.display = on ? '' : 'none'; }
+  hud(on: boolean) {
+    // `menub` cũng nằm trong danh sách: ở màn hình chính (menu) hàng bảy nút từng nổi lơ lửng ngay trên tiêu đề
+    // game và đè lên chữ (ảnh probe `a77-4` màn ngang). Vào ván rồi mới hiện.
+    for (const k of ['hud-tl', 'hud-tr', 'menub', 'quest', 'act', 'runb', 'act2', 'cross', 'focus', 'events', 'way', 'cart', 'stallchip', 'toasts', 'stam']) this.E[k].style.display = on ? '' : 'none';
+  }
 
   update(dt: number) {
     // Màn hình điện thoại: đếm ngược hoạt ảnh đang chạy để vẽ lại đúng lúc nó tắt hẳn.

@@ -242,6 +242,37 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 77', id: 'mx_ma_chuyen_may', tone: 'green',
+      label: '① Chuyển ván sang máy khác bằng mã 6 ký tự',
+      sub: 'Mở Cài đặt › Chuyển ván sang điện thoại khác: bấm Đẩy ván lên là ra mã như K6XCNX — sang máy kia nhập mã đó là vào đúng ván (đúng ngày, tiền, quầy). Có cả mã dài để chép tay khi không có máy chủ',
+      run: () => {
+        ctx.ui.closePanel();
+        setTimeout(() => ctx.ui.panel('settings'), 250);
+        toast('Cài đặt › Chuyển ván: Đẩy ván lên (mã 6 ký tự) hoặc Tạo mã dài.', 'good', 'download', true);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_chuyen_van_thu', tone: 'yellow',
+      label: '② Thử trọn vòng: đẩy ván rồi nhận lại chính nó',
+      sub: 'Đẩy ván hiện tại lên lấy mã, rồi mở ô “Nhận ván từ máy khác” của màn hình chính và nhập lại đúng mã đó — ván phải quay về đúng chỗ đang chơi',
+      run: () => {
+        ctx.save('thu chuyen may');
+        ctx.ui.closePanel();
+        setTimeout(() => ctx.ui.panel('settings'), 250);
+        toast('Bấm “Đẩy ván lên” lấy mã, rồi Cài đặt › Chuyển ván › gõ lại mã vào ô dưới để thử nhận.', 'info', 'download', true);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_bang_tren_hang_nut', tone: 'yellow',
+      label: '③ Bảng đang mở phải nằm TRÊN hàng bảy nút',
+      sub: 'Mở Cài đặt rồi nhìn phần đầu bảng: không còn hàng bảy nút đè lên chữ (đó là lỗi ảnh chụp a77-2 của lượt 77)',
+      run: () => {
+        ctx.ui.closePanel();
+        setTimeout(() => ctx.ui.panel('settings'), 250);
+        toast('Bảng mở thì bảng là trên cùng — hàng nút không đè lên chữ nữa.', 'info', 'gear', true);
+      },
+    },
+    {
       since: 'Lượt 76', id: 'mx_bo_thanh_tren', tone: 'green',
       label: '① Đã bỏ dải thanh trên cùng — bảy nút nổi trở lại như cũ',
       sub: 'Người chơi dặn “không muốn cái thanh ở trên, trả lại như cũ”: thanh tiền · giờ · ☰ và ngăn kéo đã gỡ hẳn, màn hình chỉ còn bảy nút ở góc phải như trước lượt 73',

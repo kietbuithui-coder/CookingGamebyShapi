@@ -14,6 +14,18 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 77',
+    tag: 'Chuyển ván sang điện thoại khác bằng một mã 6 ký tự: máy này đẩy lên, máy kia nhập mã là chơi tiếp',
+    items: [
+      'Đổi máy không còn phải chơi lại từ đầu: Cài đặt › “Chuyển ván sang điện thoại khác” có nút Đẩy ván lên — máy đưa ra một mã 6 ký tự như K6XCNX — rồi máy kia nhập mã đó là vào đúng ván: đúng ngày, đúng tiền, đúng quầy, đúng băng.',
+      'Điện thoại mới chưa có ván thì không vào được Cài đặt, nên màn hình chính có thêm nút “Nhận ván từ máy khác”: gõ mã vào đó là chơi luôn.',
+      'Mã bỏ những ký tự dễ đọc nhầm trên điện thoại (0 O 1 I L), gõ lẫn dấu cách hay chữ thường vẫn nhận. Mã sống 7 ngày và ai biết mã cũng lấy được ván — game nói thẳng câu đó ngay trên ô nhập, đừng đăng mã lên chỗ công khai.',
+      'Nhận ván khi máy đang chơi dở thì phải bấm hai lần mới ghi đè — nút đổi thành “Bấm lần nữa: GHI ĐÈ ván này” để không mất ván cũ vì lỡ tay.',
+      'Bản chơi trên web tĩnh không có máy chủ giữ mã, nên ở đó game tự chuyển sang mã dài: bấm “Tạo mã dài” là ra một khối chữ để chép qua tin nhắn, dán sang máy kia là xong. Không cần mạng cũng chuyển được ván.',
+      'Sửa luôn chỗ chữ bị che: bảng Cài đặt trước đây nằm dưới hàng bảy nút nên mấy dòng đầu bị nút đè lên. Nay bảng đang mở luôn nằm trên cùng, đóng bảng là hàng nút lại chạm được.',
+    ],
+  },
+  {
     v: 'Lượt 76',
     tag: 'Bỏ dải thanh trên cùng của giao diện Android — bảy nút nổi ở góc phải trở lại như cũ, ở mọi máy',
     items: [
@@ -109,21 +121,6 @@ export const CHANGELOG: LogEntry[] = [
       'Ghế nhựa trong thành phố vẽ lại cho ra cái ghế: mặt ngồi vuông có gờ, bốn chân thon — trước đây là một khối trụ bốn cạnh nên đứng xa nhìn cứ như cái thùng nhựa.',
       'Menu ẩn (bấm tám lần nút Cài đặt rồi nhập mã) có thêm mục cho đúng những thứ vừa sửa: đứng trong quán mía ngó bàn ghế và bảng giá, bày củ khoai với cây xúc xích ngay trước ống kính để soi hình mới, và mở thẳng ván bánh tráng trộn để xem topping bày trên đĩa.',
       'Góc máy trong hai ca làm được chỉnh lại: trước là camera đứng sau lưng hoặc lọt hẳn vào trong thùng xe, màn hình chỉ còn mặt kệ. Nay ca ép mía nhìn chéo qua vai thấy rõ trục ép, xô nước và tay mình; ca phụ hồ đứng lùi trong sân, thấy cả bàn ghi tên lẫn người đang xúc đất. Anh Sáu Lực cũng hết đứng chênh lên mặt bàn — chân đặt xuống đất sau quầy.',
-    ],
-  },
-  {
-    v: 'Lượt 69',
-    tag: 'Xe nước mía ở Chợ Xóm Chiều và quán Nước Mía 3K trên phố: ép tại chỗ, bán từng ly, học nghề, phụ một ca — thêm nghề phụ hồ, thuê nhà theo tháng',
-    items: [
-      'Xe nước mía dựng trong Chợ Xóm Chiều: thùng xanh, máy ép có trục và tay quay, xô nước, thùng đá, ly xếp sẵn, bó mía dựng góc, dù đỏ, tấm biển “NƯỚC MÍA 3.000₫”, hai ghế nhựa và bao bã mía. Cô Hai Mía đứng bán từ 6 giờ sáng tới 18 giờ 30.',
-      'Quán Nước Mía 3K mở ở mặt tiền Phố Trung Tâm, ngay cạnh quán cơm Bà Tư: máy ép quay hẳn ra phía khách, két nước, thùng đá, bó mía, hai bàn nhựa, quạt, đèn, cửa cuốn. Chú Tư Mía bán từ 7 giờ tới 21 giờ — đúng cái tên “Nước Mía 3K” vẫn nằm trong danh sách tiệm từ lâu.',
-      'Chạm vào xe hay quán đều mở cùng một thực đơn: ly 3.000₫, ly lớn 5.000₫ — uống tại chỗ thì có động tác khà một hơi, giải khát thật, và tính vào lượng nước mía bán được trong ngày.',
-      'Học được cách làm nước mía ở quán với 20.000₫: 1/8 cây mía và một chút đá ra một ly, sơ chế được 8 ly một mẻ. Món này không tự mở theo tay nghề — phải ra quán học mới biết, đúng ý “nghề ở ngoài đời”.',
-      'Xin phụ bán một ca 45 phút ở cả hai chỗ: công 14.000₫ cộng thêm theo uy tín, mỗi ngày tối đa 2 ca chia chung cho xe và quán.',
-      'Nghề mới: phụ hồ ở công trường Phố Trung Tâm. Cai công trình Anh Sáu Lực đứng ngay chỗ cái biển “công trình thi công” trước đây, có bàn ghi tên, sổ chấm công, ghế và bạt xanh. Một ca 90 phút trả 38.000–52.000₫, ngày nhận 3 ca, làm từ 7 giờ tới 16 giờ và khá hao sức.',
-      'Bốn chỗ dựng sẵn mà trước chỉ để ngắm nay đều chạm được: cái tủ lạnh trong nhà trọ (đặt tủ, mở kho lạnh), bàn trà ngoài hè (ngồi nghỉ, nghe chuyện xóm), sàn nhảy của Bin (vô nhảy một bài) và tiệm quần áo (vào lựa đồ, nghe Cô Ngọc kể giá).',
-      'Menu ẩn (bấm 8 lần “Cài đặt” rồi gõ mã) nay có nhóm đầu tên “Vừa thay đổi — Lượt 69”: bấm một mục là đứng đúng chỗ và mở sẵn bảng tương tác (xe mía, quán nước mía, chòi công trình, tủ lạnh nhà trọ), kèm một mục đọc con số thật của bản và một mục mở thẳng nhật ký này. Sang bản sau nhóm đó tự đổi theo bản mới, không phải dọn tay.',
-      'Thuê nhà theo tháng: bốn chỗ trọ, căn hộ, nhà riêng và cửa hàng có thêm gói tháng 28 ngày, rẻ hơn đóng 4 tuần lẻ đúng 20 % — trọ 896.000₫, căn hộ 2.880.000₫, nhà riêng 4.480.000₫, cửa hàng 5.760.000₫. Đang ở gói tuần vẫn đổi sang gói tháng được, ngày đã trả không mất.',
     ],
   },
 ];

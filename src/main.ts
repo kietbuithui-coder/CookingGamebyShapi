@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import './ui/fonts.css';
 import { ctx, QUALITY, MIN_PER_SEC, SAVE_KEY, loadSettings, saveSettings, baseFov, canFullscreen, toggleFullscreen } from './game/ctx';
+import { pullShort, unpackLong, looksLong, canShorten, checkServer } from './core/machuyen';
 import { fontsReady, faceAtlas, FACE_COLS, FACE_ROWS } from './gfx/tex';
 import { EXPR_NAMES } from './data/expr';
 import { buildCity } from './world/city';
@@ -98,21 +99,64 @@ async function boot() {
   const menu = () => {
     ctx.anim.stop();
     ctx.mode = 'menu'; ui.hud(false); ui.fade(false, 0.5);
-    const m = ui.menu(`<div class="box"><h1>Gánh Hàng<br>Đường Phố<small>Từ gầm cầu tới ông chủ quán — tự tay nấu, tự tay bán</small></h1><div class="btns">${hasSave() ? '<button class="btn yellow" data-m="cont">Chơi tiếp</button>' : ''}<button class="btn ${hasSave() ? '' : 'yellow'}" data-m="new">Chơi mới</button><button class="btn small" data-m="q">Đồ hoạ: ${QUALITY[ctx.set.quality].name}</button>${canFullscreen() ? '<button class="btn small" data-m="fs">Toàn màn hình</button>' : ''}</div><div class="note">Nên xoay ngang điện thoại · Game tự lưu trên máy này</div></div>`);
+    const m = ui.menu(`<div class="box"><h1>Gánh Hàng<br>Đường Phố<small>Từ gầm cầu tới ông chủ quán — tự tay nấu, tự tay bán</small></h1><div class="btns">${hasSave() ? '<button class="btn yellow" data-m="cont">Chơi tiếp</button>' : ''}<button class="btn ${hasSave() ? '' : 'yellow'}" data-m="new">Chơi mới</button><button class="btn small" data-m="pull">Nhận ván từ máy khác</button><button class="btn small" data-m="q">Đồ hoạ: ${QUALITY[ctx.set.quality].name}</button>${canFullscreen() ? '<button class="btn small" data-m="fs">Toàn màn hình</button>' : ''}</div><div class="note">Nên xoay ngang điện thoại · Game tự lưu trên máy này · Đổi máy: Cài đặt › Chuyển ván, hoặc bấm “Nhận ván từ máy khác”</div></div>`);
     m.onclick = (e) => {
       const b = (e.target as HTMLElement).closest('[data-m]') as HTMLElement | null; if (!b) return; ctx.sound.unlock(); ctx.sound.play('ui'); const k = b.dataset.m;
       if (k === 'cont') { try { const g = migrate(JSON.parse(localStorage.getItem(SAVE_KEY)!)); if (g) { start(g, false); return; } } catch { /* save hỏng */ } toast('Không đọc được bản lưu cũ.', 'bad'); }
       else if (k === 'new') m.innerHTML = `<div class="box"><h1 style="font-size:1.8em">Bạn muốn được gọi là…</h1><div class="btns"><button class="btn yellow" data-m="anh">Anh Hai</button><button class="btn yellow" data-m="chi">Chị Hai</button><button class="btn small" data-m="back">Quay lại</button></div>${hasSave() ? '<div class="note">Chơi mới sẽ ghi đè bản lưu hiện có.</div>' : ''}</div>`;
       else if (k === 'anh' || k === 'chi') ctx.newGame(k === 'anh' ? 'anh' : 'chị'); else if (k === 'back') menu();
+      // ── NHẬN VÁN TỪ MÁY KHÁC (lượt 77) ──
+      // Điện thoại mới chưa có ván nào ⇒ không vào Cài đặt được, nên ô nhập nằm ngay ở màn hình chính.
+      else if (k === 'pull') {
+        m.innerHTML = `<div class="box"><h1 style="font-size:1.7em">Nhận ván từ máy khác</h1>`
+          + `<p style="margin:.2em 0 .6em">Gõ mã 6 ký tự máy kia đưa (Cài đặt › Chuyển ván), hoặc dán mã dài nếu máy kia phải chép tay.</p>`
+          + `<input id="mpull" placeholder="Mã 6 ký tự hoặc mã dài…" maxlength="4000" style="width:100%;padding:.6em .7em;border:2px solid #2a1c12;border-radius:.6em;font-size:1em;font-family:inherit">`
+          + `<div class="btns" style="margin-top:.6em"><button class="btn yellow" data-m="pullgo">Nhận ván</button><button class="btn small" data-m="back">Quay lại</button></div>`
+          + `<div class="note" id="mpullmsg">${canShorten() ? 'Mã sống 7 ngày. Nhận xong là vào ván luôn.' : 'Bản này không có máy chủ giữ mã — hãy dùng mã dài (chép tay).'}</div></div>`;
+        const inp = m.querySelector('#mpull') as HTMLInputElement | null;
+        if (inp) setTimeout(() => inp.focus(), 60);
+      }
+      else if (k === 'pullgo') {
+        const inp = m.querySelector('#mpull') as HTMLInputElement | null;
+        const note = m.querySelector('#mpullmsg') as HTMLElement | null;
+        const raw = (inp?.value || '').trim();
+        const says = (t: string) => { if (note) { note.textContent = t; } };
+        if (!raw) { says('Chưa gõ mã nào.'); return; }
+        says('Đang lấy ván…');
+        const adopt = (text: string) => {
+          try { if (ctx.adoptSave?.(text)) return; } catch { /* chuỗi hỏng */ }
+          says('Nhận được dữ liệu nhưng không phải bản lưu của game này.');
+        };
+        if (looksLong(raw)) void unpackLong(raw).then((t) => (t ? adopt(t) : says('Mã dài bị hỏng giữa đường — nhờ máy kia tạo lại.')));
+        else void pullShort(raw).then((r) => adopt(r.text)).catch((e: Error) => says(e.message));
+      }
       else if (k === 'q') { ctx.set.quality = (ctx.set.quality + 1) % QUALITY.length; ctx.set.auto = false; ctx.applyQuality(); saveSettings(); b.textContent = 'Đồ hoạ: ' + QUALITY[ctx.set.quality].name; }
       else if (k === 'fs') void toggleFullscreen();
     };
   };
   ctx.toMenu = menu;
+  // ── CHUYỂN MÁY (lượt 77) ──
+  // Người chơi dặn “làm một cơ chế lưu đơn giản, đổi giữa các điện thoại”. Ba hàm dưới là chỗ duy nhất đụng tới
+  // bản lưu thô của ván, để bảng Cài đặt › Chuyển máy không phải tự ghép đường dẫn bộ nhớ.
+  /** Bản lưu dạng chữ để đẩy lên máy chủ giữ mã (hoặc đóng thành mã dài) — luôn lưu mới nhất trước. */
+  ctx.saveText = () => { ctx.save('chuyen may'); try { return localStorage.getItem(SAVE_KEY); } catch { return null; } };
+  /** Cài một bản lưu nhận từ máy khác: kiểm tra qua `migrate` rồi mới ghi đè, rồi vào ván luôn. */
+  ctx.adoptSave = (text: string) => {
+    const g = migrate(JSON.parse(text));
+    if (!g) return false;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(g)); } catch { return false; }
+    dirty = false; start(g, false); return true;
+  };
   ctx.resetSave = () => {
     try { localStorage.removeItem(SAVE_KEY); } catch { /* trình duyệt chặn bộ nhớ */ }
     dirty = false; menu(); toast('Đã xoá bản lưu trên máy này. Lần sau bấm "Chơi mới" là bắt đầu lại từ đầu.', 'good', 'bin');
   };
+  // Hỏi một lần xem bản đang chạy có máy chủ giữ mã hay không (bản phát trên GitHub Pages là trang tĩnh ⇒ không).
+  // Biết rồi thì bảng Chuyển máy chỉ hiện đúng cách dùng được, không mời người chơi bấm vào chỗ chắc chắn hỏng.
+  void checkServer().then((ok) => {
+    if (!ok && /[?&]debug/.test(location.search)) console.info('[chuyển máy] không có máy chủ giữ mã — dùng mã dài.');
+    if (ui.modalName === 'settings') ui.reopenPanel('settings');
+  });
   window.addEventListener('pointerdown', () => ctx.sound.unlock(), { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.save(); }); window.addEventListener('pagehide', () => ctx.save());
   let summary = false; bus.on('day', () => { summary = true; }); let bankrupt = false; bus.on('bankrupt', () => { bankrupt = true; });
