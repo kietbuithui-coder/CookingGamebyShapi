@@ -242,6 +242,43 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 75', id: 'mx_menu_dien_thoai', tone: 'green',
+      label: '① Menu ngăn kéo ☰ trên điện thoại — chạm một lần là mở',
+      sub: 'Bật giao diện Android rồi tự tay chạm ☰ → Túi đồ → Sổ tay: bảng phải Ở LẠI (trước đây hiện ra rồi tự đóng vì cú chạm bị xử lý hai lần)',
+      run: () => {
+        ctx.set.android = true; saveSettings();
+        ctx.ui.applyAndroid?.();
+        if (!ctx.g.phone) ctx.g.phone = { id: 'napgap', battery: 100 };
+        ctx.ui.closePanel();
+        toast('Đã bật ngăn kéo ☰ — chạm ☰ rồi chạm Túi đồ: bảng phải mở và ở lại.', 'good', 'drawer', true);
+      },
+    },
+    {
+      since: 'Lượt 75', id: 'mx_menu_co_dien', tone: 'yellow',
+      label: '② Hàng bảy nút cũ trên màn dọc — không còn đè thanh chỉ số',
+      sub: 'Tắt Android để về bảy nút cổ điển: trên màn dọc, hàng nút nằm dưới khối chỉ số đói/khát/sức bền chứ không che lên',
+      run: () => {
+        ctx.set.android = false; saveSettings();
+        ctx.ui.applyAndroid?.();
+        ctx.ui.closePanel();
+        toast('Đã về bảy nút cổ điển — xoay dọc để xem hàng nút nằm dưới sáu thanh chỉ số.', 'info', 'gear', true);
+      },
+    },
+    {
+      since: 'Lượt 75', id: 'mx_cham_thu', tone: 'red',
+      label: '③ Chạm thử nhanh: mở ngăn kéo rồi bấm mọi mục',
+      sub: 'Bật Android, dựng sẵn bậc 4 có điện thoại để ngăn kéo hiện đủ 8 mục — tự tay chạm từng mục xem cái nào còn đóng bảng ngay',
+      run: () => {
+        const gg = g();
+        ctx.set.android = true; saveSettings(); ctx.ui.applyAndroid?.();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = Math.max(gg.gang.tier ?? 0, 4); }
+        if (!gg.phone) gg.phone = { id: 'napgap', battery: 100 };
+        ctx.ui.closePanel();
+        toast('Chạm ☰: ngăn kéo có 8 mục. Mỗi mục chạm một lần là bảng phải mở và ở lại.', 'good', 'menu', true);
+      },
+    },
+    {
       since: 'Lượt 74', id: 'mx_dan_em', tone: 'yellow',
       label: '① Đàn em đi theo — bậc 6, ba đứa sau lưng',
       sub: 'Dựng ván bậc 6 của băng Hẻm rồi dắt 3 đàn em: ba người thật đi theo hai bên sườn, bật góc nhìn thứ ba (V) là thấy; vào menu đại ca để đổi 0/1/2/3 đứa',

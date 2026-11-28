@@ -108,6 +108,16 @@ Quy ước cột **“Sửa ở”**: `tệp:dòng` của lần rà gần nhất
 | Dòng “Ngoài phố” trong app Sổ băng | `src/ui/phoneUI.ts` → `gangBody()` (`MAX_ROWS = 4`) | khung nắp gập chỉ có **110 px** cho danh sách (đo bằng probe): bốn dòng 28 px vừa khít. Thêm dòng thứ năm là phải cuộn; `tests/*` không canh được chuyện này — **phải soi ảnh probe** |
 | Cỡ dòng trong khung máy | `src/ui/style.css` → `.phonebox .plist .row`, `.phonebox .ph .gname` | đừng nới lại: nới là dòng cuối bị cắt như lượt 72 |
 
+## 3f. Menu ngăn kéo & thanh nút cũ trên điện thoại (lượt 75)
+
+| Muốn đổi | Sửa ở | Ghi chú / bẫy |
+|---|---|---|
+| Chạm mục trong ngăn kéo ☰ mà bảng tự đóng | `src/ui/ui.ts` → `dgrid.onclick` + bộ bắt click chung (`R.addEventListener('click'…)`) | **Bẫy gốc**: nút ngăn kéo cũng mang `data-p`, cú chạm vừa mở bảng ở `dgrid.onclick` vừa nổi bọt lên bộ bắt chung ⇒ `panel()` chạy lần hai và rơi vào nhánh “bấm lại phím tắt thì đóng”. Bộ bắt chung phải `continue` khi `b.closest('#drawer')`, và `dgrid` phải `stopPropagation()` |
+| Vị trí hàng bảy nút cũ | `src/ui/style.css` → `#menub` (và luật trong `@media (orientation: portrait)`) | `#menub` đã tách khỏi `#hud-tr`; nó vẫn chứa một `.row` bên trong nên **luật phải là `#menub, #menub .row`** — chỉ đặt `#menub { display:flex }` là bảy nút xếp thành cột |
+| Màn dọc: hàng nút đè thanh chỉ số | `#menub { top: 4.6em }` trong khối portrait | khối chỉ số cao tới ~4,4em, ô mục tiêu bắt đầu 12,4em ⇒ chỗ đúng là 4,6–8,4em |
+| Cỡ nút trong ngăn kéo | `#drawer .dbtn` | `min-height: max(3.1em, 44px)` — đừng bỏ phần `44px` |
+| Tấm nền sau ngăn kéo | `#drawer .scrim` | có `backdrop-filter: blur(2px)`; máy yếu muốn tắt thì bỏ dòng này |
+
 ## 4. Hình khối 3D
 
 | Muốn đổi | Sửa ở | Bẫy |
@@ -152,7 +162,7 @@ mục nào trùng neo**; `latestSteps()` không được gán `g.min` (đi nhanh
 | Việc | Lệnh |
 |---|---|
 | Soát kiểu | `npx tsc --noEmit` |
-| Toàn bộ luật chơi | `npx vitest run` (~17 s, 809 bài / 65 tệp) |
+| Toàn bộ luật chơi | `npx vitest run` (~17 s, 815 bài / 66 tệp) |
 | Dựng bản chơi được (ghi vào `docs/`) | `npm run build:pages` — **probe đọc `docs/`, sửa nguồn mà không build là probe ra bản cũ** |
 | Chụp ảnh / bấm chuột thật trong game | `cd tools/probe && node play.mjs steps/<tên>.mjs` → ảnh ở `tools/probe/out/<tên>/` |
 | Soát hình học (mặt trùng phẳng, biển bị che) | `steps/audit.mjs` |

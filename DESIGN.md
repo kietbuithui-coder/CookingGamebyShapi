@@ -1940,3 +1940,28 @@ một**. Bỏ chạy hay dàn xếp thì vết còn nguyên: tiền không mua �
   sách). Nay tên băng là một dòng nhỏ, dòng trong khung chật hơn, và danh sách cuộn được nếu vẫn thiếu chỗ.
 - Bài test “đe doạ ra tiền” của lượt 73 đỏ ngẫu nhiên ~12 % số lần chạy: `threaten()` gieo xúc xắc “bị báo”
   bằng `Math.random()` ⇒ bài test phải ghim xúc xắc, không thì tiền phạt rơi đúng vào lần chạy đó.
+
+## Lượt 75 — SỬA MENU TRÊN ĐIỆN THOẠI
+
+Người chơi báo: *“menu mới không chơi được trên điện thoại”* và *“sửa lại thanh menu cũ đi”*.
+
+### 1. Chạm một lần là mở bảng — không còn “hiện ra rồi biến mất”
+Nút trong ngăn kéo ☰ mang `data-p`, mà `#ui` có một bộ bắt click chung cũng quét `[data-p]`. Cú chạm vì thế được
+xử lý **hai lần**: `dgrid.onclick` mở bảng, rồi sự kiện nổi bọt lên bộ bắt chung và gọi `panel()` lần nữa — mà
+`panel()` có luật “bấm lại đúng phím tắt thì đóng bảng”, nên nó đóng luôn cái vừa mở. Trên máy tính ít ai thấy vì
+người chơi quen bấm nút nổi ở góc (không đi qua ngăn kéo); trên điện thoại thì **mọi** mục đều đi qua ngăn kéo.
+
+Sửa hai lớp: bộ bắt chung bỏ qua mọi thứ nằm trong `#drawer`, và `dgrid` chặn nổi bọt. Thêm hai điều kiện cho
+chắc: lúc mở bảng (210 ms sau cú chạm) kiểm lại `ctx.mode === 'play'`, và nếu đúng bảng đó đang mở thì đóng.
+
+### 2. Thanh bảy nút cũ trên màn dọc
+`#menub` trước đây là **con của `#hud-tr`** — khối chứa tiền và sáu thanh chỉ số. Trên màn dọc khối đó xếp thành
+cột, nên hàng nút nằm đè lên chính các thanh đói/khát/sức bền của nó (ảnh `tmp87`: các thanh bị nút che mờ).
+Nay `#menub` là phần tử riêng ở góc phải, CSS đặt nó dưới khối chỉ số và trên ô mục tiêu.
+
+### Lỗi tự bắt khi sửa
+- Tách `#menub` ra khỏi `#hud-tr` nhưng quên rằng bên trong nó vẫn là `.row`: bảy nút lập tức xếp thành **cột dọc**
+  (ảnh `tmp88`). Luật CSS phải nhắm cả `#menub .row`.
+- Đặt hàng nút ở 8,6em thì nó rơi vào giữa ô mục tiêu; ở 4,1em thì đè lên khối chỉ số; 4,6em thì vẫn còn 4 px
+  chồng (khối chỉ số đáy 69 px). Đo bằng probe mới ra chỗ đúng: **5,2em** (màn dọc) và **right .35em** (màn ngang
+  844 px, nơi ô mục tiêu rộng tới sát mép).

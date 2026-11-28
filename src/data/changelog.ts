@@ -14,6 +14,16 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 75',
+    tag: 'Sửa menu trên điện thoại: chạm một lần là mở bảng (trước đây bảng hiện ra rồi tự đóng), và hàng nút cũ không còn đè lên thanh chỉ số ở màn dọc',
+    items: [
+      'Lỗi menu mới trên điện thoại: chạm “Túi đồ” hay “Sổ tay” trong ngăn kéo ☰ thì bảng hiện ra rồi biến mất ngay, như thể nút không ăn. Nguyên nhân: cú chạm được xử lý hai lần — lần đầu mở bảng, lần sau (cùng cú chạm) lại hiểu là “bấm lại phím tắt” nên đóng bảng vừa mở. Nay ngăn kéo tự xử lý cú chạm của nó.',
+      'Ngăn kéo còn kiểm lại tình trạng ván trước khi mở bảng: nếu có hộp thoại khác vừa chen ngang thì thôi, và bấm đúng bảng đang mở thì đóng lại — không mở chồng hai lần.',
+      'Thanh menu cũ (bảy nút góc phải) trên màn dọc: trước đây hàng nút nằm trong cùng khối với tiền và sáu thanh chỉ số, nên ở màn 390 px nó đè lên chính các thanh đói / khát / sức bền. Nay hàng nút đứng riêng, nằm dưới khối chỉ số và trên ô mục tiêu, vẫn một hàng ngang bảy nút.',
+      'Nút trong ngăn kéo cao tối thiểu 44 px (đúng chuẩn chạm ngón tay) và tấm nền phía sau mờ nhẹ để thấy rõ chữ trên nền phố.',
+    ],
+  },
+  {
     v: 'Lượt 74',
     tag: 'Đàn em đi theo thật trên phố (bậc 5–6) và băng đối thủ kéo tới trả đũa sau ba lần mình đứng lại không nhường',
     items: [
@@ -116,19 +126,6 @@ export const CHANGELOG: LogEntry[] = [
       'Thêm 21 chỗ đi nhanh còn thiếu: vựa đầu mối Tám Lúa, tạp hoá Cô Ba, quán cơm Bà Tư, nhà thuốc, ngân hàng, cầm đồ, tiệm hớt tóc, tiệm quần áo, nhà trọ, khách sạn, nhà nghỉ, bệnh viện, công an, quán trà đá, chú vá xe, cô hát rong, bé đánh giày, góc nhảy của Bin, chỗ đua xe đạp, quán net, quán cà phê.',
       'Đi nhanh chỉ đổi chỗ đứng, không đổi giờ trong ngày: tới lúc nào thì gặp đúng chuyện lúc đó, y như tự đi bộ ra đó.',
       'Dòng “bản mới nhất” trong menu ẩn đọc thẳng từ nhật ký phát triển, nên nó không còn đứng nguyên ở bản cũ bốn lượt liền; nút khoá cũng ghi đúng “8 lần” thay vì “7 lần”.',
-    ],
-  },
-  {
-    v: 'Lượt 66',
-    tag: 'Xe ôm Chú Ba: ổng đứng dưới gầm cầu, có xe thật — nhờ chở tới tận cửa, hoặc gọi điện là ổng chạy tới rước',
-    items: [
-      'Chú Ba xe ôm nay là người thật dưới gầm cầu (cạnh lều của bạn): áo sơ mi sờn, nón bảo hiểm, da ngăm vì chạy nắng, xe số dựng nghiêng bên cạnh, biển “XE ÔM CHÚ BA”, ghế nhựa ngồi chờ khách. Ổng đứng đó từ 5 giờ sáng tới 22 giờ 30.',
-      'Lại gần bấm nói chuyện là mở bảng chỗ đi: mỗi đích có giá, số mét, xe chạy mấy phút và đi bộ mất mấy phút — đi xe nhanh hơn đi bộ khoảng ba lần.',
-      'Giá theo quãng như bảng dán ngoài hẻm: trong xóm 3.000₫, sang phố bên 5.000₫, ra chợ hay ra bến 8.000₫. Trời mưa phụ phí 2.000₫; mang gánh hàng hay xe đẩy cũng phụ phí 2.000₫ vì nặng xe.',
-      'Thân với ổng thì ổng bớt 1.000–2.000₫ (bán cho ổng ăn trưa vài lần là thân). Chưa thân thì tính đủ, ổng không cho thiếu tiền xe.',
-      'Gọi điện: biết mặt ổng rồi thì số “Chú Ba xe ôm” nằm trong danh bạ; gọi là ổng chạy tới đúng chỗ bạn đứng sau 3 phút, hỏi đi đâu như ngoài đời. Mỗi ngày gọi hai lần, có cước như mọi cuộc gọi. Còn nợ tiền cơm thì ổng từ chối chở, khuya quá ổng về nhà.',
-      'Bản tin radio/WAP nhắc Chú Ba đúng lúc ổng đang đứng dưới gầm cầu, đúng giá đang áp (mưa thì có phụ phí) — không còn câu bịa “đứng đầu hẻm”.',
-      'Bản đồ có thêm đích “Chú Ba xe ôm”; menu ẩn thêm mục dịch chuyển nhanh tới chỗ ổng đứng.',
     ],
   },
 ];

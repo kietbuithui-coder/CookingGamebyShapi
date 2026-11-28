@@ -30,6 +30,13 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @keyframes pulse { 50% { opacity: .35; } }
 #hud-tr { right: .6em; top: .5em; display: flex; flex-direction: column; align-items: flex-end; gap: .3em; }
 #hud-tr { max-width: 64vw; }
+/* Hàng bảy nút NẰM NGOÀI #hud-tr (lượt 75): trước đây nó là con của khối chứa tiền + chỉ số nên trên màn dọc
+   (390 px) nó đè lên chính mấy thanh chỉ số của mình — ảnh probe `tmp87` cho thấy chỉ số bị nút che mờ. Giờ nó
+   tự đứng ở góc phải, dưới khối chỉ số, và lui xuống khi có thêm chip. */
+#menub { position: absolute; right: .6em; top: 4.1em; z-index: 5; pointer-events: auto; width: max-content; }
+/* Hàng nút nằm trong một `.row` (giữ nguyên lớp cũ để test/probe cũ vẫn tìm được) — hàng đó phải flex, không thì
+   mỗi nút là một khối và bảy nút xếp dọc thành cột (ảnh probe `tmp88` bắt đúng lỗi này, đã sửa lại). */
+#menub, #menub .row { display: flex; gap: .3em; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
 #hud-tr .row { display: flex; gap: .35em; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 #money { font-size: 1.25em; font-weight: 800; background: rgba(40, 26, 16, .78); color: #ffe38a; white-space: nowrap; max-width: 100%; }
 #money.bump { animation: bump .35s; } @keyframes bump { 40% { transform: scale(1.18); } }
@@ -278,6 +285,9 @@ input[type=range] { width: 100%; accent-color: var(--red); pointer-events: auto;
   .ib { width: 2.15em; height: 2.15em; min-width: 38px; min-height: 38px; border-radius: .68em; border-bottom-width: 3px; }
   .ib svg.ic { width: 1.28em; height: 1.28em; }
   #menub { gap: .26em; }
+  /* Ô mục tiêu ở màn ngang rộng tới sát mép phải của hàng nút (đo được lệch 2 px — probe `menu75` báo `deMucTieu`).
+     Đẩy hàng nút sát mép thêm một chút là hết chồng. */
+  #menub { right: .35em; }
   #quest { font-size: .8em; padding: .18em .6em; max-width: min(54vw, 24em); }
   #way { top: 4.4em; } #events { top: 8.6em; font-size: max(.78em, 11px); max-width: 94vw; justify-content: flex-start; left: .6em; right: .6em; transform: none; }
   /* Màn ngang thấp: khi ô mục tiêu đã tụt xuống .qlow thì chip hướng đi / sự kiện cũng theo xuống. */
@@ -297,6 +307,12 @@ input[type=range] { width: 100%; accent-color: var(--red); pointer-events: auto;
   #hud-tl .row { max-width: 100%; }
   /* màn dọc: sáu chỉ số xếp 2 hàng 3 cột cho khỏi chui xuống dưới hàng nút menu */
   #stats { grid-template-columns: repeat(3, auto); gap: .18em .5em; }
+  /* Màn dọc: khối chỉ số cao tới ~4,9em (đo được đáy 69 px với cỡ chữ 14 px), ô mục tiêu bắt đầu ở 12,4em.
+     Hàng nút phải nằm gọn trong khoảng 5,1–8,4em; đo lại bằng probe `menu75` (`deChiSo` phải là false). */
+  #menub { top: 5.2em; }
+  /* Máy tính bật kiểu Android trên màn dọc thì thanh trên cùng chỉ có một hàng ⇒ HUD chỉ cần tụt xuống một chút;
+     đặt lại vì khối Android ở cuối tệp ghi đè giá trị này. */
+  #ui.android #hud-tl, #ui.android #hud-tr { top: 2.55em; }
   .stat i { width: 2.3em; }
   #hud-tr .row:first-child { flex-direction: column-reverse; align-items: flex-end; }
   /* 9,5em tính theo cỡ chữ của chính ô này (0,8em ≈ 11 px) nên chỉ ra 107 px — chui xuống dưới hàng nút menu
@@ -600,7 +616,7 @@ svg.pg { width: 1.85em; height: 1.85em; fill: none; stroke: currentColor; stroke
 #ui.android #menub { display: none !important; }
 /* Ngăn kéo */
 #drawer { position: absolute; inset: 0; pointer-events: auto; z-index: 12; }
-#drawer .scrim { position: absolute; inset: 0; background: rgba(12, 8, 5, .55); opacity: 0; transition: opacity .18s; }
+#drawer .scrim { position: absolute; inset: 0; background: rgba(12, 8, 5, .62); opacity: 0; transition: opacity .18s; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
 #drawer.on .scrim { opacity: 1; }
 #drawer .sheet { position: absolute; right: 0; top: 0; bottom: 0; width: min(19em, 82vw); background: var(--paper); border-left: 3px solid var(--ink); box-shadow: -6px 0 22px rgba(0, 0, 0, .35); transform: translateX(103%); transition: transform .2s ease-out; display: flex; flex-direction: column; padding: max(.5em, env(safe-area-inset-top)) .7em 1em; overflow-y: auto; }
 #drawer.on .sheet { transform: translateX(0); }
@@ -610,7 +626,7 @@ svg.pg { width: 1.85em; height: 1.85em; fill: none; stroke: currentColor; stroke
 #drawer .dsec { margin-bottom: .55em; }
 #drawer .dsec h4 { margin: .2em 0 .35em; font-size: .8em; letter-spacing: .05em; color: var(--ink2); text-transform: uppercase; }
 #drawer .drow { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
-#drawer .dbtn { display: flex; align-items: center; gap: .45em; min-height: 3.1em; padding: .35em .55em; border-radius: .7em; background: var(--paper2); border: 2px solid var(--ink); border-bottom-width: 3px; font-weight: 700; font-size: .92em; text-align: left; color: var(--ink); }
+#drawer .dbtn { display: flex; align-items: center; gap: .45em; min-height: 3.1em; min-height: max(3.1em, 44px); min-width: 0; padding: .35em .55em; border-radius: .7em; background: var(--paper2); border: 2px solid var(--ink); border-bottom-width: 3px; font-weight: 700; font-size: .92em; text-align: left; color: var(--ink); }
 #drawer .dbtn:active { transform: translateY(2px); border-bottom-width: 2px; }
 #drawer .dbtn svg.ic { width: 1.5em; height: 1.5em; flex: none; }
 #drawer .dbtn span { line-height: 1.1; }
