@@ -50,6 +50,7 @@ export const LANDMARK_LIST: Landmark[] = [
   { id: 'police', name: 'Công an phường', anchor: 'v_police', always: true },
   { id: 'recover', name: 'Phòng hồi sức bệnh viện', anchor: 'giuong_benhvien', always: true },
   { id: 'wholesale', name: 'Vựa đầu mối Tám Lúa', anchor: 'v_wholesale' },
+  { id: 'ba_nam', name: 'Bà Năm Lửa (trước vựa đầu mối)', anchor: 'v_ba_nam', always: true },
   { id: 'temple', name: 'Chùa Phước An', anchor: 'v_temple', always: true },
   { id: 'wash_park', name: 'Nhà tắm công viên', anchor: 'wash_park', always: true },
   { id: 'shark', name: 'Hùng Sẹo (vay nóng)', anchor: 'v_shark' },

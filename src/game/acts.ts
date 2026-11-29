@@ -1090,7 +1090,7 @@ export class Acts {
     // Người bị đe: người đi đường gần nhất trong tầm 4 m, không phải trẻ con, không phải công an.
     let best: Npc | null = null, bd = 4 * 4;
     for (const n of ctx.npcs.list) {
-      if (n.hidden || n.kind === 'kid' || n.arch.id === 'congan') continue;
+      if (n.hidden || n.kind !== 'ped' || n.arch.id === 'congan') continue;
       const d = dist2(n.x, n.z, p.x, p.z); if (d < bd) { bd = d; best = n; }
     }
     if (!best) { toast('Không có ai gần đây để nói chuyện. Kiếm một người đứng gần (dưới 4 m).', 'info', 'chat'); return; }

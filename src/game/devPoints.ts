@@ -243,6 +243,27 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 78', id: 'mx_tran_lot_mobile', tone: 'yellow',
+      label: 'Thử nút trấn lột trên điện thoại',
+      sub: 'Dựng băng bậc 4, đứng gần tiệm Ba Tài; chạm nút TRẤN cạnh nút đấm. Chọn người gần trong 4 m, bảng hiện cả lợi ích và nguy cơ bị báo công an.',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 4); }
+        if (!standAt('v_equip', 1.7, 'Tìm người đi đường rồi chạm nút TRẤN cạnh nút đấm.')) toast('Không thấy tiệm Ba Tài.', 'warn');
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_ba_nam_cua_vua', tone: 'green',
+      label: 'Tìm Bà Năm Lửa trước cửa vựa',
+      sub: 'Đứng gần Bà Năm Lửa bên ngoài cửa vựa đầu mối, kể cả khi cửa cuốn vựa đã đóng; nói chuyện để xem băng Chợ Cá.',
+      run: () => {
+        if (!standAt('v_ba_nam', 1.7, 'Bà Năm Lửa đứng trước cửa vựa đầu mối.')) return toast('Không thấy Bà Năm Lửa.', 'warn');
+        const n = ctx.npcs.fixed.get('ba_nam');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
       since: 'Lượt 78', id: 'mx_vac_gao_gia', tone: 'green',
       label: 'Thử tiền vác gạo 5.000–8.000₫/bao',
       sub: 'Đứng cạnh cai bốc vác; nhận việc, giao bao tại sạp gạo để thấy tiền công từng bao. Công việc chỉ mở theo giờ thật trong ván.',

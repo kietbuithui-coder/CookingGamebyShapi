@@ -26,7 +26,7 @@ import { stallHint } from '../game/stall';
 import { openPanel } from './panels';
 import * as PH from '../sim/phone';
 import { applyLayout, editLayout } from './layout';
-import { rankOf } from '../sim/gang';
+import { rankOf, canThreat } from '../sim/gang';
 import * as PUI from './phoneUI';
 
 /** Các bảng người chơi mở bằng phím tắt — bấm lại đúng phím đó thì đóng (không áp cho bảng tự mở như tổng kết ngày). */
@@ -98,7 +98,7 @@ export class UI {
     add('menub', `<div class="row"><button class="ib hide" id="stowb" title="Cất gánh vào ba lô">${ic('box')}</button><button class="ib" data-p="feedback" data-tip="Góp ý / báo lỗi — gửi cho người làm game, xem lại các góp ý đã gửi (G)">${ic('note')}<span class="dot hide" id="fbdot"></span></button><button class="ib" data-p="bag" data-tip="Túi đồ — nguyên liệu, món ăn, đồ nghề đang mang (Tab)">${ic('bag')}<span class="dot hide" id="bagdot"></span></button><button class="ib" data-p="book" data-tip="Sổ tay — công thức, sổ sách, nợ và khách quen (B)">${ic('book')}</button><button class="ib hide" id="phoneb" data-p="phone" data-tip="Điện thoại — pin, danh bạ, tin nhắn, radio (P)">${ic('phone')}<span class="dot hide" id="phonedot"></span></button><button class="ib" data-p="map" data-tip="Bản đồ thành phố — chạm một chỗ để ghim đường đi (M)">${ic('map')}</button><button class="ib" data-p="settings" data-tip="Cài đặt — đồ hoạ, cỡ chữ, âm thanh, sắp xếp nút">${ic('gear')}</button></div>`);
     add('quest', '<div class="qh"><small>MỤC TIÊU</small><button class="qmin" id="qmin" data-tip="Thu gọn / mở lại ô mục tiêu">–</button></div><span></span>'); add('way', '', 'chip hide'); add('events'); add('cross'); add('focus'); add('stam', '<b></b>', 'hide');
     add('act', `<button class="alt hide"></button><button class="main dim">${ic('hand')}</button>`); add('runb', `<button class="run" data-tip="Chạy nhanh / đi bộ — chạm để bật tắt, hoặc giữ Shift trên máy tính"><i class="rl">ĐI</i>${ic('run')}</button>`);
-    add('act2', `<button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button>`);
+    add('act2', `<button class="threat hide" aria-label="Trấn lột" data-tip="Trấn lột người gần đây — có nguy cơ bị báo công an">${ic('threat')}<span>TRẤN</span></button><button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button>`);
     // LƯỢT 76: giao diện kiểu Android (dải thanh trên cùng + ngăn kéo ☰, lượt 73–75) ĐÃ BỎ HẲN. Người chơi xem
     // ảnh chụp bản trên điện thoại rồi dặn *“mình không muốn cái thanh ở trên, trả lại như cũ”* ⇒ chỉ còn bảy nút
     // nổi ở góc phải (#menub) như kiểu cổ điển, ở mọi máy. Đừng dựng lại dải thanh trừ khi người chơi đòi lại.
@@ -168,6 +168,7 @@ export class UI {
     };
     tapBtn(hitB, () => ctx.acts.punch());
     tapBtn(jumpB, () => ctx.acts.jump());
+    tapBtn(E.act2.querySelector('.threat') as HTMLElement, () => ctx.acts.threat());
     const qmin = document.getElementById('qmin')!;
     const toggleQuest = () => { this.questMin = !this.questMin; E.quest.classList.toggle('min', this.questMin); qmin.textContent = this.questMin ? '+' : '–'; };
     qmin.onclick = (e) => { e.stopPropagation(); toggleQuest(); };
@@ -399,6 +400,7 @@ export class UI {
     this.hudT -= dt; if (this.hudT > 0 || !ctx.g) return; this.hudT = 0.2;
     this.em = parseFloat(getComputedStyle(this.root).fontSize) || 14;
     const g = ctx.g, E = this.E, w = WEATHER[g.weather.now], p = ctx.player;
+    E.act2.querySelector('.threat')!.classList.toggle('hide', !canThreat(g));
     E.clock.innerHTML = `${ic('clock')}Ngày ${g.day + 1} · <b>${hhmm(g.min)}</b>`;
     const jailMins = Math.ceil(jailLeft(g));
     E.jailclock.classList.toggle('hide', jailMins <= 0);
