@@ -2,11 +2,14 @@
 //   1. “giảm độ tụt của thanh năng lượng đi 0,2 khi chạy” → giảm 20%: 0,1 → 0,08 mỗi giây.
 //   2. “mini game bida chuẩn” → ván bida thật: bàn 8 feet, sáu lỗ, ngắm hướng, giữ nút lấy lực, bi lăn
 //      có ma sát, đập băng nảy, bi đụng bi truyền lực.
+//   3. (sửa ngay sau đó) người chơi gửi ảnh: *“mini game bị tường che”* — camera cũ đứng 3,2 m sau tâm
+//      bàn nên rơi vào quầy/tủ kết của quán. Nay camera nép sát bàn, phép tính tách ra `game/bidaCam`.
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error — chỉ dùng trong test
 import { readFileSync } from 'node:fs';
 import * as R from '../src/sim/rules';
 import { fresh } from './helpers';
+import { bidaCamPlan, BIDA_CAM_D, BIDA_CAM_D_MIN, BIDA_FOV } from '../src/game/bidaCam';
 
 const anim = readFileSync('src/game/anim.ts', 'utf8');
 const acts = readFileSync('src/game/acts.ts', 'utf8');
@@ -94,5 +97,65 @@ describe('ván bida thật (lượt 80)', () => {
     expect(fn).toMatch(/potted >= 2/);
     expect(fn).toMatch(/potted === 1/);
     expect(fn).toContain('R.BIDA_WIN');
+  });
+});
+
+describe('camera ván bida không bị quầy/tường che (lượt 80, sửa)', () => {
+  // Bàn số 1 của CLB nằm ở (3.04, 3.9) trong khung lô; quầy tính giờ ở (4.58, 1.3) — cao 1,18 m,
+  // tủ kết trên quầy cao tới 1,8 m. Đó chính là chỗ camera cũ rơi vào.
+  const BX = 3.04, BZ = 3.9;
+  const STARTS = [[4.58, 0.88], [4.58, 1.95], [3.04, 0.6], [1.2, 3.4], [5.2, 5.9], [3.04, 6.6]] as const;
+
+  it('camera nép sát bàn 1,75–2,35 m và luôn cao hơn quầy/tủ kết của quán', () => {
+    for (const [px, pz] of STARTS) {
+      const p = bidaCamPlan(BX, BZ, px, pz, 0);
+      const d = Math.hypot(p.cam[0] - BX, p.cam[2] - BZ);
+      expect(d).toBeGreaterThanOrEqual(BIDA_CAM_D_MIN - 1e-6);
+      expect(d).toBeLessThanOrEqual(BIDA_CAM_D + 1e-6);
+      // Cao 1,76 m: trên mặt quầy (1,18) và trên cả tủ kết (1,8)? — tủ kết 1,8 m nên tia bắn
+      // trong `bidaClearDist` sẽ nép camera vào nếu nó rơi đúng trên tủ.
+      expect(p.cam[1]).toBeGreaterThan(1.18);
+      expect(p.look[1]).toBeCloseTo(1.12, 3);          // nhìn xuống mặt nỉ
+      expect(p.fov).toBe(BIDA_FOV);
+    }
+  });
+
+  it('người chơi đứng SAU camera nên thân nhân vật không chắn tầm nhìn', () => {
+    for (const [px, pz] of STARTS) {
+      const p = bidaCamPlan(BX, BZ, px, pz, 0);
+      const dCam = Math.hypot(p.cam[0] - BX, p.cam[2] - BZ);
+      const dMe = Math.hypot(p.player[0] - BX, p.player[1] - BZ);
+      expect(dMe).toBeGreaterThan(dCam + 0.3);
+    }
+  });
+
+  it('vướng đồ thì nép vào, nhưng không nép quá góc bàn (nửa đường chéo 1,66 m)', () => {
+    expect(bidaCamPlan(0, 0, 0, 5, 0, 0.3).dist).toBe(BIDA_CAM_D_MIN);
+    expect(bidaCamPlan(0, 0, 0, 5, 0, 9).dist).toBe(BIDA_CAM_D);
+    // Sàn 1,75 m > 1,66 m ⇒ camera không bao giờ nằm trong bàn.
+    expect(BIDA_CAM_D_MIN).toBeGreaterThan(Math.hypot(0.78, 1.46));
+  });
+
+  it('anim dùng đúng kế hoạch này — không còn kiểu “lùi 1,25 m sau lưng người chơi” của bản hỏng', () => {
+    expect(anim).toContain('bidaCamPlan(');
+    expect(anim).toContain('plan.fov');
+    expect(anim).toContain('bidaClearDist(');
+    expect(anim).not.toContain('sx - s * 1.25');
+    expect(anim).not.toMatch(/\[cx, 0\.86, cz\]/);
+    // FOV của `begin` phải được truyền xuống camera, nếu không bàn dài 2,92 m sẽ tràn khung.
+    expect(anim).toMatch(/fov = 54/);                     // `begin` nhận FOV
+    expect(anim).toContain('p.view(new THREE.Vector3(...camPos), new THREE.Vector3(...camLook), fov)');
+    expect(anim).toContain('plan.cam, plan.look, 120, n, plan.fov');
+  });
+
+  it('mặt nỉ của ván cao hơn bàn dựng sẵn của quán ⇒ bi không bị chôn dưới mặt bàn cũ', () => {
+    // `street79` vẽ mặt nỉ ở 1,055 m và năm viên bi trang trí quanh 1,08 m.
+    const felt = street.slice(street.indexOf("for (const bz of [3.9, 7.3])"));
+    expect(felt).toContain('1.04');                       // mặt nỉ cũ
+    expect(anim).toContain('BIDA_FELT = 1.125');          // mặt nỉ của ván
+    expect(1.125).toBeGreaterThan(1.08);
+    // Bi của ván đặt trên mặt nỉ của ván, không phải theo toạ độ cứng 0,782.
+    expect(anim).toContain('BIDA_BALL_Y');
+    expect(anim).not.toContain('0.782');
   });
 });

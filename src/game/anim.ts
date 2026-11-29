@@ -12,6 +12,7 @@ import { clamp } from '../core/util';
 import { toast } from '../core/bus';
 import { STAT_MAX } from '../sim/state';
 import { LOTS, groundY, toWorld } from '../world/layout';
+import { BIDA_CAM_D, BIDA_CAM_D_MIN, BIDA_CAM_Y, bidaCamPlan } from './bidaCam';
 /**
  * MINI-GAME ÉP MÍA (lượt 70) — hằng số để test và UI đọc chung một nguồn.
  * `MIA_CUPS`: một ca phải rót đủ bao nhiêu ly. `MIA_ZONE`: vùng xanh trên thanh lực (0..1) — bấm trong
@@ -240,7 +241,15 @@ export type AnimKind =
 
 /** Bàn bida 8 feet: nửa bề ngang 0,78 m, nửa bề dài 1,46 m, bi bán kính 2,8 cm. */
 const BIDA_HW = 0.78, BIDA_HL = 1.46, BIDA_R = 0.028;
-/** Sáu lỗ: bốn góc + hai lỗ giữa hai băng dài. */
+/**
+ * Cao độ mặt nỉ của bàn VẼ TRONG CẢNH (lượt 80, sửa). Bàn dựng sẵn của quán
+ * (`street79.buildBidaShop`) có mặt nỉ ở 1,055 m, còn cây cơ + năm viên bi trang trí nằm quanh 1,08 m.
+ * Bản đầu của lượt 80 vẽ bàn thật THẤP hơn (mặt nỉ 0,77 m) nên bi của ván bị chôn dưới mặt bàn cũ —
+ * người chơi chỉ thấy một tấm gỗ. Nay mặt nỉ của ván cao 1,125 m, đè lên và che hẳn bàn cũ.
+ */
+const BIDA_FELT = 1.125;
+/** Tâm bi nằm trên mặt nỉ đúng một bán kính nhưng hơi lún 1,2 cm cho khỏi hở chân. */
+const BIDA_BALL_Y = BIDA_FELT + 0.012;
 // Sáu lỗ đúng như bàn thật: bốn góc + hai lỗ giữa hai băng DÀI (không có lỗ giữa băng ngắn).
 const BIDA_POCKETS: [number, number][] = [
   [-BIDA_HW, BIDA_HL], [0, BIDA_HL], [BIDA_HW, BIDA_HL],
@@ -359,6 +368,7 @@ export class AnimSystem {
     camLook: [number, number, number],
     dur = 5.0,
     npc: Npc | null = null,
+    fov = 54,
   ) {
     if (this.active) this.stop();
     const p = ctx.player;
@@ -385,7 +395,7 @@ export class AnimSystem {
     p.actRigPos = { x: px, y: py, z: pz, yaw: pyaw, pitch: 0 };
     p.rig.seated = seated;
     p.rig.hold(held);
-    p.view(new THREE.Vector3(...camPos), new THREE.Vector3(...camLook), 54);
+    p.view(new THREE.Vector3(...camPos), new THREE.Vector3(...camLook), fov);
 
     ctx.ui.cookShow(title, steps, 0);
     ctx.ui.cookHint(hint);
@@ -1893,18 +1903,45 @@ export class AnimSystem {
    *
    * `done(potted, shots)` trả số bi vào lỗ để lớp game tính tiền.
    */
+  /**
+   * Bắn một tia ngang từ tâm bàn ra chỗ định đặt camera: quầy tính giờ, tủ kết, ghế chờ… nằm giữa
+   * thì nép camera vào (không gần hơn `BIDA_CAM_D_MIN`, vẫn ngoài góc bàn). Nhờ vậy ván bida dựng được
+   * ở bất cứ CLB nào mà không phải đo tay từng bàn.
+   */
+  private bidaClearDist(cx: number, cz: number, px: number, pz: number, fallbackYaw: number): number {
+    const plan = bidaCamPlan(cx, cz, px, pz, fallbackYaw);
+    const yaw = plan.yaw, s = Math.sin(yaw), c = Math.cos(yaw);
+    const from = new THREE.Vector3(cx, BIDA_CAM_Y, cz);
+    const ray = new THREE.Raycaster(from, new THREE.Vector3(-s, 0, -c), 0, BIDA_CAM_D);
+    const skip = new Set<THREE.Object3D>();
+    this.grp.traverse((o) => skip.add(o));                      // bàn của chính ván này
+    ctx.player.rig.root.traverse((o) => skip.add(o));            // thân người chơi
+    const hit = ray.intersectObjects(ctx.scene.children, true).find((h) => {
+      if (h.distance < 0.2 || skip.has(h.object) || skip.has(h.object.parent as THREE.Object3D)) return false;
+      // Bỏ qua đồ trong suốt (đèn quảng cáo, vòng đánh dấu nhiệm vụ, bóng đổ) — không phải tường.
+      const m = (h.object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      const one = Array.isArray(m) ? m[0] : m;
+      return !one || !one.transparent;
+    });
+    if (!hit) return BIDA_CAM_D;
+    return clamp(hit.distance - 0.3, BIDA_CAM_D_MIN, BIDA_CAM_D);
+  }
+
   startBida(cx: number, cz: number, n: Npc | null, done: (potted: number, shots: number) => void) {
     const p = ctx.player;
-    const yaw = Math.abs(cx - p.x) + Math.abs(cz - p.z) > 0.05 ? Math.atan2(cx - p.x, cz - p.z) : p.yaw;
-    const s = Math.sin(yaw), c = Math.cos(yaw);
-    const sx = cx - s * 1.95, sz = cz - c * 1.95;
+    // Lượt 80 (sửa): camera cũ đứng 3,2 m sau tâm bàn ⇒ rơi vào quầy/tủ kết của quán, cả khung hình
+    // chỉ còn một mảng tường. Nay nép camera sát bàn (2,35 m, có bắn tia nép tiếp nếu vướng) và để
+    // người chơi đứng SAU camera. Phép tính nằm ở `bidaCamPlan` để test được.
+    const plan = bidaCamPlan(cx, cz, p.x, p.z, p.yaw, this.bidaClearDist(cx, cz, p.x, p.z, p.yaw));
+    const yaw = plan.yaw, s = Math.sin(yaw), c = Math.cos(yaw);
+    const [sx, sz] = plan.player;
     this.begin(
       'bida',
       'CLB BIDA HẠNG NHẤT · VÁN 15.000₫',
       ['Ngắm hướng cơ', 'Giữ nút lấy lực', 'Buông cơ cho bi lăn'],
       'Xoay hướng bằng ◀ ▶, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Ba lượt, vào hai bi là ăn cược — bi cái rơi lỗ là mất lượt.',
       sx, p.y, sz, yaw, 'work', false, null,
-      [sx - s * 1.25, 1.74, sz - c * 1.25], [cx, 0.86, cz], 120, n,
+      plan.cam, plan.look, 120, n, plan.fov,
     );
     this.bidaC = { x: cx, z: cz, s, c };
     this.bidaShots = 3; this.bidaPotted = 0; this.bidaAim = 0; this.bidaAimDir = 0;
@@ -1912,16 +1949,18 @@ export class AnimSystem {
     this.bidaCue = { u: 0, v: -0.85, vu: 0, vv: 0 };
     this.bidaBalls = [];
     this.bidaDone = done;
-    // ── bàn: khung gỗ, nỉ xanh, sáu lỗ, bốn chân ──
+    // ── bàn: thân gỗ, nỉ xanh, sáu lỗ, băng ôm bốn phía (đè lên bàn dựng sẵn của quán) ──
     this.addMesh((m) => {
-      m.box(0, 0.69, 0, 1.74, 0.12, 3.02, 0x5a3a22, 0x7a5c40, 0.04);
-      m.box(0, 0.755, 0, 1.56, 0.03, 2.92, 0x1e7a44);
-      for (const [dx, dz, w2, d2] of [[0, BIDA_HL + 0.07, 1.74, 0.14], [0, -BIDA_HL - 0.07, 1.74, 0.14],
-        [BIDA_HW + 0.07, 0, 0.14, 2.92], [-BIDA_HW - 0.07, 0, 0.14, 2.92]] as const) {
-        m.box(dx, 0.795, dz, w2, 0.1, d2, 0x5a3a22, 0x7a5c40, 0.03);
+      // Thân bàn cao 0,81–1,11 m: nuốt luôn khung gỗ 1,5 × 2,3 m của bàn cũ, không còn hai bàn lệch nhau.
+      m.box(0, 0.96, 0, 1.70, 0.30, 2.98, 0x4a3120, 0x6a4c33, 0.03);
+      // Mặt nỉ đúng 1,56 × 2,92 m (bàn 8 feet).
+      m.box(0, BIDA_FELT - 0.015, 0, 1.56, 0.03, 2.92, 0x1e7a44);
+      // Băng nhô cao hơn mặt nỉ 3 cm — bi đập vào đây mới nảy (xem `bidaPhysics`).
+      for (const [dx, dz, w2, d2] of [[0, BIDA_HL + 0.09, 1.74, 0.18], [0, -BIDA_HL - 0.09, 1.74, 0.18],
+        [BIDA_HW + 0.09, 0, 0.18, 2.92], [-BIDA_HW - 0.09, 0, 0.18, 2.92]] as const) {
+        m.box(dx, BIDA_FELT - 0.02, dz, w2, 0.1, d2, 0x5a3a22, 0x7a5c40, 0.03);
       }
-      for (const [pu, pv] of BIDA_POCKETS) m.cyl(pu, 0.772, pv, 0.062, 0.02, 0x14161a, 8);
-      for (const [dx, dz] of [[-0.7, -1.3], [0.7, -1.3], [-0.7, 1.3], [0.7, 1.3]] as const) m.box(dx, 0.05, dz, 0.1, 0.64, 0.1, 0x4a2f1c);
+      for (const [pu, pv] of BIDA_POCKETS) m.cyl(pu, BIDA_FELT + 0.002, pv, 0.062, 0.02, 0x14161a, 8);
     }, cx, 0, cz, yaw);
     // ── bi: một cái trắng (bi cái) + ba bi màu ──
     this.bidaCueMesh = this.addMesh((m) => m.sph(0, 0, 0, BIDA_R, BIDA_R, BIDA_R, 0xf6f4ec, 8, 0xffffff), cx, 0, cz, 0);
@@ -1947,16 +1986,16 @@ export class AnimSystem {
     // toạ độ bàn (u ngang, v dọc) → toạ độ thế giới
     const at = (u: number, v: number): [number, number] => [cx + s * v + c * u, cz + c * v - s * u];
     const cue = this.bidaCue, [cwx, cwz] = at(cue.u, cue.v);
-    this.bidaCueMesh?.position.set(cwx, 0.782, cwz);
-    for (const b of this.bidaBalls) { const [wx, wz] = at(b.u, b.v); b.mesh.position.set(wx, 0.782, wz); }
+    this.bidaCueMesh?.position.set(cwx, BIDA_BALL_Y, cwz);
+    for (const b of this.bidaBalls) { const [wx, wz] = at(b.u, b.v); b.mesh.position.set(wx, BIDA_BALL_Y, wz); }
     // hướng ngắm đổi sang hệ thế giới để xoay cơ và đường ngắm
     const du = Math.sin(this.bidaAim), dv = Math.cos(this.bidaAim);
     const wdx = s * dv + c * du, wdz = c * dv - s * du, ry = Math.atan2(wdx, wdz);
-    this.bidaStick?.position.set(cwx - wdx * (0.62 + this.bidaPow * 0.22), 0.79, cwz - wdz * (0.62 + this.bidaPow * 0.22));
+    this.bidaStick?.position.set(cwx - wdx * (0.62 + this.bidaPow * 0.22), BIDA_BALL_Y + 0.008, cwz - wdz * (0.62 + this.bidaPow * 0.22));
     if (this.bidaStick) this.bidaStick.rotation.y = ry;
     if (this.bidaGuide) {
       this.bidaGuide.visible = !this.bidaRolling;
-      this.bidaGuide.position.set(cwx + wdx * 0.62, 0.784, cwz + wdz * 0.62);
+      this.bidaGuide.position.set(cwx + wdx * 0.62, BIDA_BALL_Y + 0.002, cwz + wdz * 0.62);
       this.bidaGuide.rotation.y = ry;
     }
     ctx.ui.cookProg(this.bidaRolling ? 0 : this.bidaPow, 0, 1,

@@ -1855,3 +1855,24 @@ một bi cái trắng + ba bi màu.
 **Đo:** `tsc` sạch · **864/864 test (71 tệp)** · `npm run build` OK. Nhật ký lên **Lượt 80** (8 bản, Lượt 72 rơi
 ra); menu ẩn: 3 mục mới (`mx_chay_bo_suc`, `mx_bida_ban_that`, `mx_bida_hoc_co`). Bài mới:
 `tests/bida80.test.ts` (8 bài — canh thanh năng lượng + canh ván bida).
+
+## Sửa ngay sau Lượt 80 — camera ván bida bị quầy che
+
+Người chơi gửi ảnh chụp: mở ván bida ra chỉ thấy **một mảng tường xám**, không thấy bàn. Hai lỗi chồng lên nhau:
+
+1. **Camera đứng sai chỗ.** Bản đầu đặt người chơi cách tâm bàn 1,95 m rồi lùi camera thêm 1,25 m nữa
+   ⇒ camera ở **3,2 m** sau tâm bàn. Bàn số 1 nằm sát quầy tính giờ (quầy cao 1,18 m, tủ kết trên quầy
+   1,8 m), nên chỗ ấy rơi đúng vào quầy/tủ — khung hình toàn một mặt phẳng.
+   *Sửa:* phép tính tách ra `src/game/bidaCam.ts` (thuần toán, test được): camera **2,35 m** từ tâm bàn,
+   cao **1,76 m**, FOV **66°** (đủ thấy bàn dài 2,92 m); **người chơi đứng 2,9 m — sau camera** nên thân
+   nhân vật không chắn tầm nhìn. Thêm `AnimSystem.bidaClearDist`: bắn một tia ngang từ tâm bàn ra chỗ
+   định đặt camera, vướng đồ thật (quầy, tủ, ghế) thì nép vào, **không gần hơn 1,75 m** (nửa đường chéo
+   bàn là 1,66 m ⇒ camera không bao giờ chui vào bàn).
+2. **Bàn vẽ thấp hơn bàn có sẵn.** Bàn dựng sẵn của quán có mặt nỉ 1,055 m và năm viên bi trang trí quanh
+   1,08 m; ván lại vẽ mặt nỉ ở 0,77 m ⇒ **bi của ván bị chôn dưới mặt bàn cũ**, chỉ hở viền gỗ. *Sửa:*
+   hằng số `BIDA_FELT = 1.125` — mặt nỉ của ván cao hơn cả bi trang trí cũ, thân bàn cao 0,81–1,11 m nuốt
+   luôn khung gỗ 1,5 × 2,3 m của bàn cũ; bi/cơ/đường ngắm đặt theo `BIDA_BALL_Y` thay cho số cứng 0,782.
+
+**Đo:** `tsc` sạch · test bida 13/13 · `npm run build` OK. Bài mới trong `tests/bida80.test.ts`: canh
+khoảng cách camera 1,75–2,35 m cho 6 hướng người chơi hay đứng, người chơi luôn xa hơn camera, FOV được
+truyền xuống `p.view`, và mặt nỉ của ván phải cao hơn mặt bàn cũ.
