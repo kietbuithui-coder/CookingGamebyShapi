@@ -20,6 +20,17 @@ export const BIDA_POCKETS: readonly [number, number][] = [
 ];
 /** Bề dày băng gỗ vẽ ngoài mặt nỉ (mét, chỉ để vẽ). */
 export const BIDA_RAIL = 0.11;
+/** Số lượt đánh trong một ván. Lượt 80 (sửa 5): người chơi xin “cho tới 6 lượt đánh banh” (trước 3). */
+export const BIDA_SHOTS = 6;
+/**
+ * Hướng ngắm xoay được TRỌN VÒNG (trước chỉ ±54°): người chơi xin “tăng góc xoay được thêm”.
+ * `BIDA_AIM_SPEED` là tốc độ xoay khi giữ ◀ ▶ (rad/giây) — một vòng 2π mất ~3,3 giây.
+ */
+export const BIDA_AIM_SPEED = 1.9;
+/** Gói góc về khoảng (−π, π] để xoay vòng tròn mà không phải chặn hai đầu. */
+export function wrapAngle(a: number): number {
+  return Math.atan2(Math.sin(a), Math.cos(a));
+}
 
 export interface BidaBoardLayout {
   /** Điểm ảnh trên một mét. */

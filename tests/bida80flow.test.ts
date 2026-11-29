@@ -54,7 +54,7 @@ const setup = (scene = new THREE.Scene()) => {
   } as any);
 };
 
-it('ván bida chạy trọn 3 lượt trên khung vẽ 2D rồi trả kết quả cho lớp game', () => {
+it('ván bida chạy trọn 6 lượt trên khung vẽ 2D rồi trả kết quả cho lớp game', () => {
   setup();
   const anim = new AnimSystem();
   const outs: { p: number; s: number }[] = [];
@@ -65,14 +65,14 @@ it('ván bida chạy trọn 3 lượt trên khung vẽ 2D rồi trả kết qu�
   expect(drawn).toContain('fillRect');           // có vẽ mặt nỉ
 
   // Người chơi thật: mỗi lượt giữ nút ĐÁNH một giây rồi buông, chờ bi lăn hết.
-  for (let shot = 0; shot < 3; shot++) {
+  for (let shot = 0; shot < 6; shot++) {
     ctx.ui.onCookBtn?.('b1', true);
     for (let i = 0; i < 40; i++) anim.update(1 / 60);
     ctx.ui.onCookBtn?.('b1', false);
     for (let i = 0; i < 1800 && anim.active; i++) anim.update(1 / 60);
   }
   expect(outs.length).toBe(1);
-  expect(outs[0].s).toBe(3);
+  expect(outs[0].s).toBe(6);                                 // ván sáu lượt (lượt 80 sửa 5)
   expect(outs[0].p).toBeGreaterThanOrEqual(0);
   expect(anim.active).toBe(false);
   expect((custom.children[0] as any).removed).toBe(true);   // khung vẽ đã được dọn

@@ -1901,3 +1901,17 @@ cũng không lăn quá 20 giây (`bidaShotT`) nên ván không kẹt ở “bi �
 
 **Đo:** `tsc` sạch · **879/879 test (74 tệp)** · `npm run build` OK. Bài mới: `tests/bida80flow.test.ts`
 (3 bài — chạy trọn 3 lượt rồi trả kết quả, ván coi tự đánh hết, bỏ ngang thì hoàn tiền).
+
+## Sửa lần 5 — xoay trọn vòng, sáu lượt đánh
+
+Người chơi dặn: *“tăng góc xoay được thêm và cho tới 6 lượt đánh banh”*.
+
+- **Ngắm trọn 360°**: trước đây `bidaAim` bị chặn trong ±0,95 rad (±54°) nên có bi nằm sau lưng bi cái là
+  bó tay. Nay góc **tự gói về (−π, π]** bằng `wrapAngle` (`game/bidaBoard.ts`), xoay mãi cũng không kẹt ở
+  hai đầu; tốc độ xoay `BIDA_AIM_SPEED = 1,9 rad/giây` (trước 1,15) — một vòng 2π mất ~3,3 giây.
+- **Sáu lượt** (`BIDA_SHOTS = 6`): ván trả `done(potted, 6)`, nhãn nút “ĐÁNH … còn N lượt” tự đếm. Vào hết
+  ba bi thì **dừng sớm** (đánh tiếp cũng không còn gì để vào). Thanh bước 1–2–3 trong khung mini-game chia
+  lại theo 6 lượt (`Math.floor(done / 6 × 3)`).
+- Chế độ ngồi coi cũng sáu lượt, và chú Chín nhắm thẳng bi còn sống (bỏ chặn ±54° cũ).
+
+**Đo:** `tsc` sạch · test bida 48/48 (bốn tệp liên quan) · `npm test` xanh · `npm run build` OK.

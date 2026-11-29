@@ -13,7 +13,10 @@ import { readFileSync } from 'node:fs';
 import * as R from '../src/sim/rules';
 import { fresh } from './helpers';
 import { bidaCamPlan, BIDA_CAM_D, BIDA_CAM_D_MIN, BIDA_FOV } from '../src/game/bidaCam';
-import { bidaBoardLayout, firstContact, drawBidaBoard, BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS } from '../src/game/bidaBoard';
+import {
+  bidaBoardLayout, firstContact, drawBidaBoard, wrapAngle,
+  BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS, BIDA_SHOTS, BIDA_AIM_SPEED,
+} from '../src/game/bidaBoard';
 
 const anim = readFileSync('src/game/anim.ts', 'utf8');
 const board = readFileSync('src/game/bidaBoard.ts', 'utf8');
@@ -68,7 +71,7 @@ describe('ván bida thật (lượt 80)', () => {
   });
 
   it('ba lượt, ngắm hướng, giữ nút lấy lực rồi buông — đủ ba thứ của một ván bida', () => {
-    expect(anim).toMatch(/bidaShots = 3/);
+    expect(anim).toMatch(/bidaShots = BIDA_SHOTS/);
     expect(anim).toContain('bidaAim');
     expect(anim).toContain('bidaCharging');
     // Nút: xoay trái, ĐÁNH (giữ/nhả), xoay phải.
@@ -244,5 +247,29 @@ describe('gậy cơ và kim lực (lượt 80, sửa 4)', () => {
     // Tốc độ bi: 0,9 – 3,9 m/s thay cho 1,0 – 4,6 m/s.
     expect(anim).toContain('const sp = 0.9 + Math.max(0.06, this.bidaPow) * 3.0;');
     expect(anim).not.toContain('* 3.6;');
+  });
+});
+
+describe('xoay trọn vòng và sáu lượt đánh (lượt 80, sửa 5)', () => {
+  it('một ván sáu lượt, hết lượt hoặc vào hết ba bi thì dừng', () => {
+    expect(BIDA_SHOTS).toBe(6);
+    expect(anim).toContain('this.bidaShots = BIDA_SHOTS;');
+    expect(anim).toContain('done?.(potted, BIDA_SHOTS);');
+    expect(anim).toContain('this.bidaBalls.every((b) => !b.alive)');
+    // Không còn con số 3 cứng trong phần trả kết quả.
+    expect(anim).not.toContain('done?.(potted, 3)');
+  });
+
+  it('◀ ▶ xoay được trọn 360 độ, góc tự gói về (−π, π]', () => {
+    expect(BIDA_AIM_SPEED).toBeGreaterThan(1.6);              // quay nhanh hơn bản ±54° cũ (1,15)
+    expect(anim).toContain('this.bidaAim = wrapAngle(this.bidaAim + this.bidaAimDir * dt * BIDA_AIM_SPEED)');
+    expect(anim).not.toContain('-0.95, 0.95');                // hết chặn hai đầu ±54°
+    expect(wrapAngle(0)).toBeCloseTo(0, 6);
+    expect(wrapAngle(Math.PI * 2 + 0.3)).toBeCloseTo(0.3, 6);
+    expect(wrapAngle(-Math.PI * 2 - 0.3)).toBeCloseTo(-0.3, 6);
+    // Xoay mãi vẫn nằm trong một vòng tròn ⇒ cây cơ/đường ngắm không quay lệch hệ trục.
+    let a = 0;
+    for (let i = 0; i < 200; i++) a = wrapAngle(a + 0.37);
+    expect(Math.abs(a)).toBeLessThanOrEqual(Math.PI + 1e-9);
   });
 });

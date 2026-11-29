@@ -942,7 +942,7 @@ export class Acts {
           if (!R.spend(g, 5000, 'food')) return;
           R.advance(g, 25, this.act());
           // Lượt 80 (sửa): trước đây bấm xong chỉ trừ tiền rồi… im — người chơi tưởng nút hỏng. Nay
-          // mở hẳn một ván để NGỒI COI: chú Chín tự canh cơ ba lượt, mình ngồi ghế xem, hết ván mới
+          // mở hẳn một ván để NGỒI COI: chú Chín tự canh cơ sáu lượt, mình ngồi ghế xem, hết ván mới
           // tính tiền nước.
           const a = ctx.world.anchors.bida_ban;
           const cx = a ? a.x : ctx.player.x + Math.sin(ctx.player.yaw) * 2.2;

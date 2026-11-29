@@ -14,7 +14,7 @@ import { STAT_MAX } from '../sim/state';
 import { LOTS, groundY, toWorld } from '../world/layout';
 import { BIDA_CAM_D, BIDA_CAM_D_MIN, BIDA_CAM_Y, bidaCamPlan } from './bidaCam';
 // Bàn bida: kích thước, sáu lỗ và cách VẼ bàn nhìn từ trên (lượt 80, sửa lần 2 — xem `bidaBoard.ts`).
-import { BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS, drawBidaBoard } from './bidaBoard';
+import { BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS, BIDA_SHOTS, BIDA_AIM_SPEED, wrapAngle, drawBidaBoard } from './bidaBoard';
 /**
  * MINI-GAME ÉP MÍA (lượt 70) — hằng số để test và UI đọc chung một nguồn.
  * `MIA_CUPS`: một ca phải rót đủ bao nhiêu ly. `MIA_ZONE`: vùng xanh trên thanh lực (0..1) — bấm trong
@@ -273,7 +273,7 @@ export class AnimSystem {
   hrPts: [number, number, number][] = [];
   // ── Ván BIDA thật (lượt 80) ───────────────────────────────────────────────────────
   /** Số lượt còn lại, số bi đã vào lỗ, hướng ngắm (rad, 0 = thẳng), lực đang giữ (0…1). */
-  bidaShots = 3; bidaPotted = 0; bidaAim = 0; bidaAimDir = 0; bidaPow = 0;
+  bidaShots = BIDA_SHOTS; bidaPotted = 0; bidaAim = 0; bidaAimDir = 0; bidaPow = 0;
   private bidaCharge = 0; bidaCharging = false; bidaRolling = false;
   /** Bi cái + ba bi mục tiêu, toạ độ trên mặt bàn: `u` ngang, `v` dọc (m). */
   bidaCue = { u: 0, v: -0.85, vu: 0, vv: 0 };
@@ -1882,12 +1882,12 @@ export class AnimSystem {
   // ── BIDA (lượt 80): bàn thật, vẽ trên khung 2D phủ giữa màn hình ────────────────────
   /**
    * Người chơi dặn “mini game bida chuẩn”. Bản lượt 77 chỉ canh kim ba lượt; lượt 80 làm **ván thật
-   * trên bàn 8 feet**: 2,92 m × 1,56 m, **sáu lỗ**, bi bán kính 2,8 cm, ba lượt.
+   * trên bàn 8 feet**: 2,92 m × 1,56 m, **sáu lỗ**, bi bán kính 2,8 cm, **sáu lượt**.
    *
    * - **Ngắm**: ◀ ▶ xoay hướng cơ ±54°. **Lực**: GIỮ nút ĐÁNH cho kim dâng rồi tự tụt (tam giác
    *   2,2 giây) — buông đúng lúc mới vừa lực.
    * - **Bi lăn có ma sát**, đập băng nảy lại (mất 25% lực), **bi đụng bi truyền lực theo pháp tuyến**.
-   * - Ba lượt; bi cái rơi lỗ thì mất lượt đó và bi cái về chỗ cũ.
+   * - Sáu lượt; bi cái rơi lỗ thì mất lượt đó và bi cái về chỗ cũ. Vào hết ba bi thì ván dừng sớm.
    *
    * **Vì sao bàn được vẽ bằng canvas 2D chứ không phải hình khối 3D trong cảnh:** hai bản 3D trước
    * đều hỏng vì cảnh (camera rơi sau quầy tính giờ → chỉ thấy mảng tường; rồi người chơi báo ván
@@ -1911,14 +1911,14 @@ export class AnimSystem {
     this.begin(
       'bida', title, steps,
       watch
-        ? 'Ngồi coi cho biết mùi bida: chú Chín tự canh cơ, em ngồi rung đùi. Hết ba lượt thì đứng dậy.'
-        : 'Xoay hướng bằng ◀ ▶, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Ba lượt, vào hai bi là ăn cược — bi cái rơi lỗ là mất lượt.',
+        ? 'Ngồi coi cho biết mùi bida: chú Chín tự canh cơ, em ngồi rung đùi. Hết sáu lượt thì đứng dậy.'
+        : 'Xoay hướng bằng ◀ ▶ (xoay được trọn vòng), GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Sáu lượt, vào hai bi là ăn cược — bi cái rơi lỗ là mất lượt.',
       sx, p.y, sz, yaw, watch ? 'sit' : 'work', false, null,
       plan.cam, plan.look, 120, n, plan.fov,
     );
     this.bidaC = { x: cx, z: cz, s, c };
     this.bidaWatch = watch;
-    this.bidaShots = 3; this.bidaPotted = 0; this.bidaAim = 0; this.bidaAimDir = 0;
+    this.bidaShots = BIDA_SHOTS; this.bidaPotted = 0; this.bidaAim = 0; this.bidaAimDir = 0;
     this.bidaPow = 0; this.bidaCharge = 0; this.bidaCharging = false; this.bidaRolling = false;
     this.bidaAutoT = 1.2;
     this.bidaCue = { u: 0, v: -0.85, vu: 0, vv: 0 };
@@ -2006,7 +2006,9 @@ export class AnimSystem {
 
   /** Mỗi khung hình: xoay hướng, dâng lực, chạy vật lý (hoặc để máy tự đánh khi ngồi coi), rồi vẽ bàn. */
   private bidaTick(dt: number) {
-    if (this.bidaAimDir) this.bidaAim = clamp(this.bidaAim + this.bidaAimDir * dt * 1.15, -0.95, 0.95);
+    // Xoay trọn vòng (lượt 80 sửa 5): trước chỉ xoay được ±54°, nay ◀ ▶ quay hết 360° — góc tự gói
+    // về (−π, π] nên xoay mãi cũng không bị kẹt ở hai đầu.
+    if (this.bidaAimDir) this.bidaAim = wrapAngle(this.bidaAim + this.bidaAimDir * dt * BIDA_AIM_SPEED);
     if (this.bidaCharging) {
       // Lượt 80 (sửa 4): kim lực chạy CHẬM MỘT NỬA — người chơi kêu “lực x2”, tức là kim dâng nhanh
       // gấp đôi mức canh tay được. Nay mỗi chiều 2,2 giây (trước 1,1) mới hết thang.
@@ -2022,8 +2024,8 @@ export class AnimSystem {
         const alive = this.bidaBalls.filter((b) => b.alive);
         const t = alive.length ? alive[this.bidaRnd.int(0, alive.length - 1)] : null;
         this.bidaAim = t
-          ? clamp(Math.atan2(t.u - this.bidaCue.u, t.v - this.bidaCue.v) + this.bidaRnd.range(-0.16, 0.16), -0.95, 0.95)
-          : this.bidaRnd.range(-0.6, 0.6);
+          ? wrapAngle(Math.atan2(t.u - this.bidaCue.u, t.v - this.bidaCue.v) + this.bidaRnd.range(-0.16, 0.16))
+          : this.bidaRnd.range(-Math.PI, Math.PI);
         this.bidaPow = this.bidaRnd.range(0.4, 0.85);
         this.bidaShoot();
       }
@@ -2141,23 +2143,25 @@ export class AnimSystem {
       this.bidaCueInPocket = false;
       this.flt(this.bidaC.x, 1.15, this.bidaC.z, 'Bi cái rơi lỗ — mất lượt!', 'info');
     }
-    if (this.bidaShots <= 0) { this.bidaFinish(); return; }
+    // Hết lượt, hoặc đã vào cả ba bi thì dừng sớm (đánh tiếp cũng chẳng còn gì để vào).
+    if (this.bidaShots <= 0 || this.bidaBalls.every((b) => !b.alive)) { this.bidaFinish(); return; }
+    const done2 = BIDA_SHOTS - this.bidaShots, step = Math.min(2, Math.floor((done2 / BIDA_SHOTS) * 3));
     if (this.bidaWatch) {
-      ctx.ui.cookShow('CLB BIDA HẠNG NHẤT · NGỒI COI MỘT VÁN', ['Ngồi ghế chờ', 'Coi chú Chín canh cơ', 'Vỗ tay một tràng'], Math.min(3 - this.bidaShots, 2));
+      ctx.ui.cookShow('CLB BIDA HẠNG NHẤT · NGỒI COI MỘT VÁN', ['Ngồi ghế chờ', 'Coi chú Chín canh cơ', 'Vỗ tay một tràng'], step);
       this.bidaAutoT = 1.4;
       this.bidaBtns();
       return;
     }
-    ctx.ui.cookShow('CLB BIDA HẠNG NHẤT · VÁN 15.000₫', ['Ngắm hướng cơ', 'Giữ nút lấy lực', 'Buông cơ cho bi lăn'], Math.min(3 - this.bidaShots, 2));
+    ctx.ui.cookShow('CLB BIDA HẠNG NHẤT · VÁN 15.000₫', ['Ngắm hướng cơ', 'Giữ nút lấy lực', 'Buông cơ cho bi lăn'], step);
     this.bidaBtns();
   }
 
   private bidaFinish() {
     const done = this.bidaDone; this.bidaDone = null;
     const potted = this.bidaPotted, watch = this.bidaWatch;
-    this.flt(this.bidaC.x, 1.3, this.bidaC.z, `${watch ? 'Hết ván coi' : 'Hết ván'} — ${potted}/3 bi vào lỗ`, potted >= 2 ? 'good' : 'info');
+    this.flt(this.bidaC.x, 1.3, this.bidaC.z, `${watch ? 'Hết ván coi' : 'Hết ván'} — ${potted}/${this.bidaBalls.length} bi vào lỗ`, potted >= 2 ? 'good' : 'info');
     this.stop();
-    done?.(potted, 3);
+    done?.(potted, BIDA_SHOTS);
   }
 
   // ── 13d. Giao hàng tới cửa nhà (lượt 77) ──────────────────────────────────────────
