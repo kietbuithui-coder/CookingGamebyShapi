@@ -20,6 +20,9 @@ describe('trần việc làm thêm mỗi ngày', () => {
     expect(R.DOCK_SACKS_DAY * R.DOCK_SACK_PAY).toBeGreaterThanOrEqual(R.DOCK_SHIFTS_DAY * DOCK_WAGE_MIN);
     expect(R.DOCK_SACKS_DAY * R.DOCK_SACK_PAY).toBeLessThan(R.DOCK_SHIFTS_DAY * DOCK_WAGE_MAX + 30000);
   });
+  it('công mỗi bao dao động từ 5.000 tới 8.000 đồng', () => {
+    expect([0, 0.25, 0.5, 0.75, 1].map(R.sackWage)).toEqual([5000, 6000, 7000, 8000, 8000]);
+  });
   it('đếm số còn lại: mới chơi thì đủ, làm hết thì về 0 và không âm', () => {
     const g = fresh();
     expect(R.sacksLeft(g)).toBe(R.DOCK_SACKS_DAY);
@@ -101,7 +104,7 @@ describe('mã nguồn: trần việc làm phải áp ở mọi cửa vào', () =
   });
   it('bảng việc làm đọc số thật: có đủ 7 dòng việc và dùng hàm đếm của rules', () => {
     const f = body('jobListText', '  jobListText() {');
-    for (const s of ['R.sacksLeft', 'R.dockShiftsLeft', 'R.cafeShiftsLeft', 'g.wd.plates', 'g.wd.deliveries', 'DOCK_SACK_PAY', 'CAFE_SHIFTS_DAY']) expect(f).toContain(s);
+    for (const s of ['R.sacksLeft', 'R.dockShiftsLeft', 'R.cafeShiftsLeft', 'g.wd.plates', 'g.wd.deliveries', '5.000–8.000₫/bao', 'CAFE_SHIFTS_DAY']) expect(f).toContain(s);
     // đánh số 1…7 chứ không dùng emoji (font game không có bảng emoji ⇒ đầu dòng ra ô trống)
     expect(f).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
     for (const name of ['Vác hàng bến chợ', 'Ca bốc cá bến cảng', 'Chạy bàn cà phê', 'Rửa chén quán cơm Bà Tư', 'Giao hàng trong khu phố', 'Thu mua ve chai', 'Việc khác']) expect(f).toContain(name);

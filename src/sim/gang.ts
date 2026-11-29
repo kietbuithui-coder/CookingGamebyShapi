@@ -294,14 +294,14 @@ export function resolveCut(g: Game, jobId: string, go: boolean): { bonus: number
   return { bonus: c.bonus, respect: 6, heat: c.cost.heat, mood: c.cost.mood, health: c.cost.health, rep: c.cost.rep };
 }
 
-/** Tình huống xấu hôm nay có tới không: 60% mỗi ngày, chỉ khi đã ở trong băng ≥ 3 ngày, không hai ngày liền. */
-export function troubleToday(g: Game): G.GangTrouble | null {
+/** Tình huống xấu: giữ 40% lượt đủ điều kiện (giảm 60%), chỉ khi đã ở trong băng ≥ 3 ngày, không hai ngày liền. */
+export function troubleToday(g: Game, roll = Math.random()): G.GangTrouble | null {
   if (!g.gang) return null;
   if (g.day - (g.gang.since ?? 0) < 3) return null;
   if ((g.flags.gangTroubleDay ?? -99) === g.day - 1) return null;
   if ((g.flags.gangTroubleDay ?? -99) === g.day) return null;
   const pool = G.GANG_TROUBLE.filter((t) => t.minTier <= rankOf(g).tier);
-  if (!pool.length) return null;
+  if (!pool.length || roll >= 0.4) return null;
   return pool[(g.day * 7 + (g.gang.respect | 0)) % pool.length];
 }
 /** Bị đòi tiền nhưng không có tiền: băng tự trừ uy tín (đau hơn mất tiền với người chơi nghèo). */

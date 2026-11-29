@@ -38,10 +38,10 @@ export const DEV_BUILD_TAG = CHANGELOG[0]?.tag ?? '';
  *
  * Lượt 64 — người chơi báo “chỉ nhập được số 7, chưa có nút xoá, mã quá dễ đoán”:
  * - Mã cũ `7777`: gõ tới đâu so tới đó nên chữ số ĐẦU TIÊN khác 7 là bị xoá ngay ⇒ tưởng bàn phím hỏng.
- * - Nay mã 6 số không lặp (`438 291`), và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
+ * - Nay mã 6 số (`777 123`, theo yêu cầu người chơi), và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
  * - Số SAI thì KHÔNG nói sai ở số nào (không dò ra mã bằng cách thử từng số), xoá sạch và bắt gõ lại.
  */
-export const DEV_PIN = '438291';
+export const DEV_PIN = '777123';
 /** Độ dài mã PIN — dùng chung cho bàn phím số và test. */
 export const DEV_PIN_LEN = DEV_PIN.length;
 
@@ -242,6 +242,16 @@ function latestSteps(): DevStep[] {
   const v = CHANGELOG[0]?.v ?? '';
   const g = () => ctx.g;
   const all: DevStep[] = [
+    {
+      since: 'Lượt 78', id: 'mx_vac_gao_gia', tone: 'green',
+      label: 'Thử tiền vác gạo 5.000–8.000₫/bao',
+      sub: 'Đứng cạnh cai bốc vác; nhận việc, giao bao tại sạp gạo để thấy tiền công từng bao. Công việc chỉ mở theo giờ thật trong ván.',
+      run: () => {
+        if (!standAt('v_dock', 1.7, 'Bến chợ — hỏi cai bốc vác về tiền từng bao.')) return toast('Không thấy cai bốc vác.', 'warn');
+        const n = ctx.npcs.fixed.get('dock');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
     {
       since: 'Lượt 78', id: 'mx_bang_canh_kho', tone: 'green',
       label: '① Canh kho — đèn pin quét, bấm đúng lúc',

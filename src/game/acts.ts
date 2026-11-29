@@ -256,7 +256,7 @@ export class Acts {
         this.D(who(n), n,
           on ? `Vác được ${g.wd.sacks}/${R.DOCK_SACKS_DAY} bao rồi. Còn sức thì làm tiếp!`
             : left <= 0 ? `Hôm nay em vác đủ ${R.DOCK_SACKS_DAY} bao rồi, hết hàng. Mai ra sớm nha.`
-              : `Cần người vác bao từ xe tải vô sạp gạo Bà Hai. ${money(R.DOCK_SACK_PAY)} một bao, hôm nay còn ${left} bao. Làm không?`,
+              : `Cần người vác bao từ xe tải vô sạp gạo Bà Hai. 5.000–8.000₫ một bao, hôm nay còn ${left} bao. Làm không?`,
           [on ? { t: 'Em nghỉ, cảm ơn anh.', fn: () => { this.job = null; ctx.player.setCarry(''); this.way = null; } }
             : { t: 'Dạ làm!', sub: `Còn ${left} bao hôm nay`, off: left <= 0, fn: () => { this.job = { kind: 'dock', carrying: false }; this.setWay('dock', 'Xe tải — lấy bao hàng'); toast('Ra đuôi xe tải lấy bao hàng, vác tới sạp gạo Bà Hai.', 'info', 'box', true); } },
             { t: 'Có ca bốc cá không anh? — 110 phút', sub: cargoLeft > 0 ? `${money(R.DOCK_WAGE_MIN)}–${money(R.DOCK_WAGE_MAX)} · còn ${cargoLeft}/${R.DOCK_SHIFTS_DAY} ca hôm nay · 4h30–10h` : `Hôm nay anh nhận đủ ${R.DOCK_SHIFTS_DAY} ca rồi`,
@@ -940,9 +940,9 @@ export class Acts {
     const j = this.job, g = this.g; if (j?.kind !== 'dock' || !j.carrying) return; j.carrying = false; ctx.player.setCarry('');
     // Đã lấy bao trên vai từ trước mà hôm nay vác đủ trần rồi thì trả bao lại, không trả tiền — nếu không sẽ vác lố.
     if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi, trả bao lại cho anh Sáu. Mai ra sớm nha.`, 'info', 'box'); return; }
-    g.wd.sacks++; R.earn(g, R.DOCK_SACK_PAY, 'side'); sfx('coin'); g.st.energy = clamp(g.st.energy - 2.5, 0, STAT_MAX); g.st.hunger = clamp(g.st.hunger - 1.2, 0, STAT_MAX); g.st.hygiene = clamp(g.st.hygiene - 1, 0, STAT_MAX);
-    ctx.ui.float(`+${money(R.DOCK_SACK_PAY)}`, { x: ctx.player.x + ctx.player.fwd[0], y: 1.3, z: ctx.player.z + ctx.player.fwd[1] }, 'good');
-    if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi! Kiếm được ${money(R.DOCK_SACKS_DAY * R.DOCK_SACK_PAY)}.`, 'good', 'cash'); }
+    const pay = R.sackWage(Math.random()); g.wd.sacks++; R.earn(g, pay, 'side'); sfx('coin'); g.st.energy = clamp(g.st.energy - 2.5, 0, STAT_MAX); g.st.hunger = clamp(g.st.hunger - 1.2, 0, STAT_MAX); g.st.hygiene = clamp(g.st.hygiene - 1, 0, STAT_MAX);
+    ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x + ctx.player.fwd[0], y: 1.3, z: ctx.player.z + ctx.player.fwd[1] }, 'good');
+    if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi! Bao cuối được ${money(pay)}.`, 'good', 'cash'); }
     else { this.setWay('dock', `Xe tải — lấy bao hàng (còn ${R.sacksLeft(g)} bao)`); toast(`Còn ${R.sacksLeft(g)} bao nữa là hết hàng hôm nay.`, 'info', 'box'); }
   }
   dishes() {
@@ -988,7 +988,7 @@ export class Acts {
     const add = (name: string, res: string) => lines.push(`${lines.length + 1}. ${name} — ${res}`);
     const left = R.sacksLeft(g);
     add('Vác hàng bến chợ (4h30–10h)', left > 0
-      ? (sackOn ? `còn ${left}/${R.DOCK_SACKS_DAY} bao · ${money(R.DOCK_SACK_PAY)}/bao` : `còn ${left}/${R.DOCK_SACKS_DAY} bao, ngoài giờ`)
+      ? (sackOn ? `còn ${left}/${R.DOCK_SACKS_DAY} bao · 5.000–8.000₫/bao` : `còn ${left}/${R.DOCK_SACKS_DAY} bao, ngoài giờ`)
       : `đã vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay`);
     const cargo = R.dockShiftsLeft(g);
     add('Ca bốc cá bến cảng (4h30–10h, 110 phút)', cargo > 0

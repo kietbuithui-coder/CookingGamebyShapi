@@ -112,10 +112,10 @@ describe('menu Test & Dịch chuyển ẩn trong Cài đặt', () => {
 });
 
 describe('bàn phím PIN của menu ẩn (lượt 64)', () => {
-  it('mã khó đoán: 6 số, không lặp, không phải dãy số hiển nhiên', () => {
+  it('mã mới theo yêu cầu: 777123', () => {
     expect(DEV_PIN_LEN).toBe(6);
     expect(DEV_PIN).toHaveLength(DEV_PIN_LEN);
-    expect(new Set(DEV_PIN).size).toBe(DEV_PIN_LEN);          // không có số nào lặp lại
+    expect(DEV_PIN).toBe('777123');
     expect(DEV_PIN).not.toBe('7777');
     for (const dãy of ['123456', '654321', '111111', '000000', '438290']) expect(DEV_PIN).not.toBe(dãy);
   });
@@ -150,10 +150,10 @@ describe('bàn phím PIN của menu ẩn (lượt 64)', () => {
     expect(devKey('4382', 'clear')).toEqual({ next: '', result: 'del' });
     // Xoá bớt rồi gõ lại đúng mã vẫn mở được.
     let st = { next: '', result: 'more' as string };
-    for (const d of '439') st = devKey(st.next, d);
+    for (const d of '779') st = devKey(st.next, d);
     st = devKey(st.next, 'del');                                            // 43
     st = devKey(st.next, 'del');                                            // 4
-    for (const d of '38291') st = devKey(st.next, d);
+    for (const d of '77123') st = devKey(st.next, d);
     expect(st.result).toBe('ok');
   });
 
@@ -170,7 +170,7 @@ describe('bàn phím PIN của menu ẩn (lượt 64)', () => {
 
   it('không nhận phím lạ và không nhận quá 6 số', () => {
     expect(devKey('438', 'x')).toEqual({ next: '438', result: 'more' });
-    expect(devKey(DEV_PIN_LEN === 6 ? DEV_PIN.slice(0, 5) : '', '1').next).toHaveLength(DEV_PIN_LEN);
+    expect(devKey(DEV_PIN_LEN === 6 ? DEV_PIN.slice(0, 5) : '', DEV_PIN[5]).next).toHaveLength(DEV_PIN_LEN);
   });
 
   it('chống dò: sai 5 lần là khoá 30 giây, và bấm 8 lần mới hiện bàn phím', () => {

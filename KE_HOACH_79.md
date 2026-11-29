@@ -1,0 +1,23 @@
+# Kế hoạch sửa và mở rộng theo yêu cầu người chơi
+
+## Đợt 1 — luật nền (đã làm)
+- [x] Mã menu ẩn 777123; vẫn chỉ kiểm tra sau khi gõ đủ 6 số.
+- [x] Công vác gạo từng bao ngẫu nhiên 5.000–8.000₫, báo rõ khoảng giá; bảng việc và thực nhận cùng luật. Thêm điểm thử trong menu ẩn.
+- [x] Sự kiện `bang_goi`, `bang_doi`, `bang_dap` và tin xấu hàng ngày: giữ 40% các lần lẽ ra xảy ra (giảm 60%); không tăng tần suất các sự kiện khác. Các cơ chế đụng độ / trả đũa riêng không bị loại bỏ.
+
+## Đợt 2 — lỗi băng và giao dịch hàng
+- [ ] Bỏ cửa mua rồi bán ngay cho Hùng Sẹo; chuyển sang mang hàng đi chào người qua đường hoặc mối mua cố định. Rà bản lưu cũ, tồn kho, tiền, rủi ro và chặn bán trùng; hiện rõ giá/rủi ro trước khi chọn.
+- [ ] Kiểm thực tế nút trấn lột trên Android; bổ sung cách chạm nếu thiếu mà không phục hồi dải thanh hay ngăn kéo đã bị bỏ.
+- [ ] Kiểm Bà Năm Lửa trong game thật, sửa vị trí/khung giờ/tương tác nếu đang không gặp được; không chỉ dựa vào việc có khai NPC.
+
+## Đợt 3 — làm kỹ hai mini-game nghề
+- [ ] Bốc cá ở chợ: thêm thao tác, phản hồi, hình ảnh và cái giá rõ ràng; kiểm trên màn hình cảm ứng.
+- [ ] Công trình: làm kỹ hơn nhưng chỉ có một nút chơi; kiểm trọn ca, bỏ ca và thanh toán.
+
+## Đợt 4 — mini-game cho các giao dịch buôn bán
+- [ ] Rà toàn bộ thao tác mua, bán, giao hàng và nghề kinh doanh chưa có mini-game. Lập danh sách cụ thể, chia đợt theo luồng; thiết kế tránh bắt người chơi lặp trò dài cho từng món, vẫn nói rõ cái giá.
+
+## Đợt 5 — năm địa điểm mới
+- [ ] Thêm tổng cộng năm cấu trúc đa dạng đời sống: phối hợp cửa hàng, kho và nơi sinh hoạt. Mỗi nơi có mô hình, vị trí, tương tác thực sự, giờ/chi phí hoặc rủi ro rõ ràng, chỉ đường và kiểm va chạm.
+
+Mỗi đợt cập nhật điểm thử menu ẩn cho những phần đã hoàn thành, TypeScript, test và probe chạm/ảnh; không ghi là xong các mục chưa triển khai.
