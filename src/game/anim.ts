@@ -1936,7 +1936,9 @@ export class AnimSystem {
   /** Mở khung vẽ bàn (một lần mỗi ván) — nhét vào lớp phủ của mini-game để tự ẩn cùng nó. */
   private bidaBoardOpen() {
     this.bidaBoardClose();
-    const host = document.querySelector('#cook .custom') ?? document.body;
+    // Gắn thẳng vào lớp phủ `#cook` (lớp `.custom` bên trong mặc định bị ẩn bằng class `hide`, gắn
+    // vào đó thì bàn vẽ ra mà không ai thấy gì).
+    const host = document.querySelector('#cook') ?? document.body;
     const wrap = document.createElement('div');
     wrap.className = 'bida-wrap';
     const cv = document.createElement('canvas');

@@ -163,6 +163,8 @@ describe('camera ván bida không bị quầy/tường che (lượt 80, sửa)',
     expect(anim).toContain('drawBidaBoard(');
     expect(anim).toContain("document.createElement('canvas')");
     expect(anim).toContain("className = 'bida-wrap'");
+    // Gắn vào `#cook` (lớp `.custom` bên trong mặc định bị ẩn ⇒ bàn vẽ ra mà không thấy).
+    expect(anim).toContain("document.querySelector('#cook')");
     // Dọn khung vẽ khi hết ván, không để canvas nằm lại trên màn hình.
     expect(anim).toMatch(/stop\(\)[\s\S]{0,200}bidaBoardClose\(\)/);
     expect(readFileSync('src/ui/style.css', 'utf8')).toContain('.bida-canvas');
