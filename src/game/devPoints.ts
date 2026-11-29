@@ -13,6 +13,7 @@ import { REGULARS } from '../data/people';
 import * as GANGSIM from '../sim/gang';
 import { advice, destOpen, nowText } from '../sim/advice';
 import { LANDMARK_BY_ID } from '../data/landmarks';
+import { hourOf } from '../sim/state';
 import { CHANGELOG } from '../data/changelog';
 import { FIGHTS, FIGHT_ESCALATE } from '../data/gang';
 import { DAYS_PER_MONTH } from '../data/gear';
@@ -37,10 +38,10 @@ export const DEV_BUILD_TAG = CHANGELOG[0]?.tag ?? '';
  *
  * Lượt 64 — người chơi báo “chỉ nhập được số 7, chưa có nút xoá, mã quá dễ đoán”:
  * - Mã cũ `7777`: gõ tới đâu so tới đó nên chữ số ĐẦU TIÊN khác 7 là bị xoá ngay ⇒ tưởng bàn phím hỏng.
- * - Nay mã 6 số không lặp (`438 291`), và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
+ * - Nay mã 6 số (`777 123`, theo yêu cầu người chơi), và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
  * - Số SAI thì KHÔNG nói sai ở số nào (không dò ra mã bằng cách thử từng số), xoá sạch và bắt gõ lại.
  */
-export const DEV_PIN = '438291';
+export const DEV_PIN = '777123';
 /** Độ dài mã PIN — dùng chung cho bàn phím số và test. */
 export const DEV_PIN_LEN = DEV_PIN.length;
 
@@ -241,6 +242,132 @@ function latestSteps(): DevStep[] {
   const v = CHANGELOG[0]?.v ?? '';
   const g = () => ctx.g;
   const all: DevStep[] = [
+    {
+      since: 'Lượt 78', id: 'mx_phu_ho_mot_nut', tone: 'yellow',
+      label: 'Thử phụ hồ: một nút giữ và nhả',
+      sub: 'Đứng cạnh cai công trình, xin ca 7–16h; giữ nút xúc rồi nhả vào vạch vàng, ba xe năm xẻng; bỏ ca vẫn bị chốt tiền đất.',
+      run: () => {
+        g().st.energy = Math.max(g().st.energy, 80);
+        if (!standAt('v_site', 1.7, 'Công trình — hỏi cai công trình về ca phụ hồ.')) return toast('Không thấy công trình.', 'warn');
+        const n = ctx.npcs.fixed.get('site');
+        if (n) setTimeout(() => ctx.acts.talk(n), 120);
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_chao_hang_bang', tone: 'yellow',
+      label: 'Thử đi chào hàng cho mối cà phê',
+      sub: 'Dựng băng và một cây thuốc trong kho, đưa tới chủ cà phê Sân Vườn; chạm “Chào hàng” để xem giá, xác suất và mức bị để ý trước khi chọn.',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.stock ??= {}; gg.gang.stock.thuocla = Math.max(gg.gang.stock.thuocla ?? 0, 1); }
+        if (!standAt('v_cafe', 1.7, 'Đứng trước chủ cà phê, chạm Chào hàng.')) toast('Không tìm thấy chủ cà phê.', 'warn');
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_tran_lot_mobile', tone: 'yellow',
+      label: 'Thử nút trấn lột trên điện thoại',
+      sub: 'Dựng băng bậc 4, đứng gần tiệm Ba Tài; chạm nút TRẤN cạnh nút đấm. Chọn người gần trong 4 m, bảng hiện cả lợi ích và nguy cơ bị báo công an.',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 4); }
+        if (!standAt('v_equip', 1.7, 'Tìm người đi đường rồi chạm nút TRẤN cạnh nút đấm.')) toast('Không thấy tiệm Ba Tài.', 'warn');
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_ba_nam_cua_vua', tone: 'green',
+      label: 'Tìm Bà Năm Lửa trước cửa vựa',
+      sub: 'Đứng gần Bà Năm Lửa bên ngoài cửa vựa đầu mối, kể cả khi cửa cuốn vựa đã đóng; nói chuyện để xem băng Chợ Cá.',
+      run: () => {
+        if (!standAt('v_ba_nam', 1.7, 'Bà Năm Lửa đứng trước cửa vựa đầu mối.')) return toast('Không thấy Bà Năm Lửa.', 'warn');
+        const n = ctx.npcs.fixed.get('ba_nam');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_vac_gao_gia', tone: 'green',
+      label: 'Thử tiền vác gạo 5.000–8.000₫/bao',
+      sub: 'Đứng cạnh cai bốc vác; nhận việc, giao bao tại sạp gạo để thấy tiền công từng bao. Công việc chỉ mở theo giờ thật trong ván.',
+      run: () => {
+        if (!standAt('v_dock', 1.7, 'Bến chợ — hỏi cai bốc vác về tiền từng bao.')) return toast('Không thấy cai bốc vác.', 'warn');
+        const n = ctx.npcs.fixed.get('dock');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_bang_canh_kho', tone: 'green',
+      label: '① Canh kho — đèn pin quét, bấm đúng lúc',
+      sub: 'Dựng ván bậc 2 đứng trước Hùng Sẹo: Sổ việc › “Làm: Canh kho” mở cảnh chơi thật — đèn quét qua lại, bấm SOI ĐÈN khi vòng sáng vào vùng vàng. Làm hỏng thì bị trừ vào tiền công',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.jobDay = -1; gg.st.energy = 100; }
+        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — mở sổ việc, chọn Canh kho.')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
+        const n = ctx.npcs.fixed.get('shark');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_bang_boc_hang', tone: 'yellow',
+      label: '② Bốc hàng — giữ nút cho thùng lên, nhả đúng vạch vàng',
+      sub: 'Dựng ván bậc 2: Sổ việc › “Làm: Bốc hàng” (việc chỉ mở 3–9 giờ sáng) — giữ nút BỐC rồi nhả khi thanh vào vạch vàng, buông sớm là thùng rơi',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.jobDay = -1; gg.st.energy = 100; }
+        // Cố ý KHÔNG đụng đồng hồ: từ lượt 68 menu thử nghiệm không được đổi giờ trong ván (test `devpoints` canh).
+        // Việc bốc hàng chỉ mở 3–9h nên ngoài giờ đó sổ việc sẽ ghi rõ lý do — đó là luật chơi thật, không phải lỗi.
+        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — mở sổ việc, chọn Bốc hàng (3–9h sáng).')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
+        if (hourOf(gg) < 3 || hourOf(gg) > 9) toast('Bốc hàng chỉ mở 3–9 giờ sáng — bây giờ sổ việc sẽ ghi lý do chưa làm được.', 'info', 'clock', true);
+        const n = ctx.npcs.fixed.get('shark');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 78', id: 'mx_bang_cho_hang', tone: 'yellow',
+      label: '③ Chở hàng — né công an và ổ gà trên đường',
+      sub: 'Dựng ván bậc 2, Sổ việc › “Làm: Chở hàng”: mỗi chặng một chướng ngại, chọn ĐI THẲNG / NÉ TRÁI / NÉ PHẢI — chọn sai là bị để ý thêm',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.jobDay = -1; gg.st.energy = 100; }
+        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — mở sổ việc, chọn Chở hàng.')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
+        const n = ctx.npcs.fixed.get('shark');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_ma_chuyen_may', tone: 'green',
+      label: '① Chuyển ván sang máy khác bằng mã 6 ký tự',
+      sub: 'Mở Cài đặt › Chuyển ván sang điện thoại khác: bấm Đẩy ván lên là ra mã như K6XCNX — sang máy kia nhập mã đó là vào đúng ván (đúng ngày, tiền, quầy). Có cả mã dài để chép tay khi không có máy chủ',
+      run: () => {
+        ctx.ui.closePanel();
+        setTimeout(() => ctx.ui.panel('settings'), 250);
+        toast('Cài đặt › Chuyển ván: Đẩy ván lên (mã 6 ký tự) hoặc Tạo mã dài.', 'good', 'download', true);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_chuyen_van_thu', tone: 'yellow',
+      label: '② Thử trọn vòng: đẩy ván rồi nhận lại chính nó',
+      sub: 'Đẩy ván hiện tại lên lấy mã, rồi mở ô “Nhận ván từ máy khác” của màn hình chính và nhập lại đúng mã đó — ván phải quay về đúng chỗ đang chơi',
+      run: () => {
+        ctx.save('thu chuyen may');
+        ctx.ui.closePanel();
+        setTimeout(() => ctx.ui.panel('settings'), 250);
+        toast('Bấm “Đẩy ván lên” lấy mã, rồi Cài đặt › Chuyển ván › gõ lại mã vào ô dưới để thử nhận.', 'info', 'download', true);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_bang_tren_hang_nut', tone: 'yellow',
+      label: '③ Bảng đang mở phải nằm TRÊN hàng bảy nút',
+      sub: 'Mở Cài đặt rồi nhìn phần đầu bảng: không còn hàng bảy nút đè lên chữ (đó là lỗi ảnh chụp a77-2 của lượt 77)',
+      run: () => {
+        ctx.ui.closePanel();
+        setTimeout(() => ctx.ui.panel('settings'), 250);
+        toast('Bảng mở thì bảng là trên cùng — hàng nút không đè lên chữ nữa.', 'info', 'gear', true);
+      },
+    },
     {
       since: 'Lượt 76', id: 'mx_bo_thanh_tren', tone: 'green',
       label: '① Đã bỏ dải thanh trên cùng — bảy nút nổi trở lại như cũ',

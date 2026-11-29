@@ -88,6 +88,10 @@ export interface Ctx {
   save(reason?: string): void; applyQuality(): void; newGame(ac: 'anh' | 'chị'): void; toMenu(): void;
   /** Xoá bản lưu trên máy này rồi về màn hình chính (menu sẽ không còn nút "Chơi tiếp"). */
   resetSave(): void;
+  /** Bản lưu của ván hiện tại dạng chữ — để đẩy lên máy chủ giữ mã hoặc đóng thành mã dài (lượt 77). */
+  saveText?: () => string | null;
+  /** Nhận bản lưu từ máy khác: kiểm tra rồi ghi đè và vào ván. Trả `false` nếu chuỗi hỏng. */
+  adoptSave?: (text: string) => boolean;
 }
 export const ctx = { mode: 'menu', time: 0, speed: MIN_PER_SEC } as Ctx;
 export const SAVE_KEY = 'ganhhang.save.v1', SET_KEY = 'ganhhang.settings.v1';

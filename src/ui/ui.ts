@@ -26,7 +26,7 @@ import { stallHint } from '../game/stall';
 import { openPanel } from './panels';
 import * as PH from '../sim/phone';
 import { applyLayout, editLayout } from './layout';
-import { rankOf } from '../sim/gang';
+import { rankOf, canThreat } from '../sim/gang';
 import * as PUI from './phoneUI';
 
 /** Các bảng người chơi mở bằng phím tắt — bấm lại đúng phím đó thì đóng (không áp cho bảng tự mở như tổng kết ngày). */
@@ -98,7 +98,7 @@ export class UI {
     add('menub', `<div class="row"><button class="ib hide" id="stowb" title="Cất gánh vào ba lô">${ic('box')}</button><button class="ib" data-p="feedback" data-tip="Góp ý / báo lỗi — gửi cho người làm game, xem lại các góp ý đã gửi (G)">${ic('note')}<span class="dot hide" id="fbdot"></span></button><button class="ib" data-p="bag" data-tip="Túi đồ — nguyên liệu, món ăn, đồ nghề đang mang (Tab)">${ic('bag')}<span class="dot hide" id="bagdot"></span></button><button class="ib" data-p="book" data-tip="Sổ tay — công thức, sổ sách, nợ và khách quen (B)">${ic('book')}</button><button class="ib hide" id="phoneb" data-p="phone" data-tip="Điện thoại — pin, danh bạ, tin nhắn, radio (P)">${ic('phone')}<span class="dot hide" id="phonedot"></span></button><button class="ib" data-p="map" data-tip="Bản đồ thành phố — chạm một chỗ để ghim đường đi (M)">${ic('map')}</button><button class="ib" data-p="settings" data-tip="Cài đặt — đồ hoạ, cỡ chữ, âm thanh, sắp xếp nút">${ic('gear')}</button></div>`);
     add('quest', '<div class="qh"><small>MỤC TIÊU</small><button class="qmin" id="qmin" data-tip="Thu gọn / mở lại ô mục tiêu">–</button></div><span></span>'); add('way', '', 'chip hide'); add('events'); add('cross'); add('focus'); add('stam', '<b></b>', 'hide');
     add('act', `<button class="alt hide"></button><button class="main dim">${ic('hand')}</button>`); add('runb', `<button class="run" data-tip="Chạy nhanh / đi bộ — chạm để bật tắt, hoặc giữ Shift trên máy tính"><i class="rl">ĐI</i>${ic('run')}</button>`);
-    add('act2', `<button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button>`);
+    add('act2', `<button class="threat hide" aria-label="Trấn lột" data-tip="Trấn lột người gần đây — có nguy cơ bị báo công an">${ic('threat')}<span>TRẤN</span></button><button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button>`);
     // LƯỢT 76: giao diện kiểu Android (dải thanh trên cùng + ngăn kéo ☰, lượt 73–75) ĐÃ BỎ HẲN. Người chơi xem
     // ảnh chụp bản trên điện thoại rồi dặn *“mình không muốn cái thanh ở trên, trả lại như cũ”* ⇒ chỉ còn bảy nút
     // nổi ở góc phải (#menub) như kiểu cổ điển, ở mọi máy. Đừng dựng lại dải thanh trừ khi người chơi đòi lại.
@@ -140,19 +140,13 @@ export class UI {
     window.addEventListener('pointerdown', (e) => { if (!tipTarget(e)) hideTip(); });
     // Bộ bắt click chung cho MỌI nút mang `[data-p]` (bảy nút nổi + `#menu` ẩn). Một nút chỉ được một chỗ xử lý:
     // lượt 75 từng dính lỗi hai chỗ cùng bắt (ngăn kéo + chỗ này) ⇒ bảng mở ra rồi đóng ngay.
+    // LƯỢT 77: chỉ nhận khi đang chơi. Bảng mở thì #modal (z-index 7) phủ lên TRÊN hàng nút, nên cú chạm vào nút
+    // lúc đó không tới được đây — và cũng không nên: bảng cao như Cài đặt từng bị hàng nút che mất mấy dòng chữ.
     R.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const b = t.closest('[data-p]') as HTMLElement | null;
-      if (!b) return;
-      const p = b.dataset.p!;
-      if (ctx.mode === 'play') { ctx.sound.play('ui'); this.panel(p); return; }
-      // LƯỢT 76: hàng nút nằm TRÊN tấm nền của bảng (z-index 5 so với #modal), nên người chơi vẫn chạm được vào
-      // nó khi bảng đang mở. Trước đây chỗ này lặng thinh vì `ctx.mode` đã là 'panel' ⇒ cảm giác “bấm nút chẳng
-      // ăn”. Nay chạm lại đúng nút đang mở thì đóng bảng, đúng như lời gợi ý của nút.
-      if (ctx.mode !== 'panel' || !TABS_CLOSE.includes(p)) return;
-      if (this.modalName === p) { this.closePanel(); return; }
-      // Bảng khác đang mở ⇒ hàng nút thành dãy chuyển qua lại giữa các bảng, như thanh tab.
-      ctx.sound.play('ui'); this.panel(p);
+      if (!b || ctx.mode !== 'play') return;
+      ctx.sound.play('ui'); this.panel(b.dataset.p!);
     });
     const main = E.act.querySelector('.main') as HTMLElement, alt = E.act.querySelector('.alt') as HTMLElement, run = E.runb.querySelector('.run') as HTMLElement;
     main.onclick = () => ctx.interact.trigger(); alt.onclick = () => ctx.interact.triggerAlt(); run.onclick = () => {
@@ -174,6 +168,7 @@ export class UI {
     };
     tapBtn(hitB, () => ctx.acts.punch());
     tapBtn(jumpB, () => ctx.acts.jump());
+    tapBtn(E.act2.querySelector('.threat') as HTMLElement, () => ctx.acts.threat());
     const qmin = document.getElementById('qmin')!;
     const toggleQuest = () => { this.questMin = !this.questMin; E.quest.classList.toggle('min', this.questMin); qmin.textContent = this.questMin ? '+' : '–'; };
     qmin.onclick = (e) => { e.stopPropagation(); toggleQuest(); };
@@ -193,7 +188,33 @@ export class UI {
       }
       clearTimeout(quitT); delete quit.dataset.arm; quit.innerHTML = QUIT_HTML; this.onCookBtn?.('quit', true);
     };
-    C.querySelector('.btns')!.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { e.preventDefault(); this.onCookBtn?.(b.dataset.id!, true); } });
+    const cookBtns = C.querySelector('.btns') as HTMLElement;
+    let sitePointer: number | null = null, siteBlockClickUntil = 0;
+    // Khi nhả xẻng cuối, cảnh đóng ngay dưới ngón tay; chặn click tổng hợp xuyên xuống nút chạy.
+    document.addEventListener('click', (e) => { if (performance.now() < siteBlockClickUntil) { siteBlockClickUntil = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    cookBtns.addEventListener('pointerdown', (e) => {
+      const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+      e.preventDefault();
+      if (ctx.anim?.kind === 'site_phu' && b.dataset.id === 'b0') {
+        if (sitePointer !== null) return;
+        sitePointer = e.pointerId;
+        try { cookBtns.setPointerCapture(e.pointerId); } catch { /* thiết bị không hỗ trợ */ }
+      }
+      this.onCookBtn?.(b.dataset.id!, true);
+    });
+    const releaseSite = (e: PointerEvent) => {
+      if (sitePointer !== e.pointerId) return;
+      e.preventDefault(); e.stopPropagation();
+      sitePointer = null;
+      if (ctx.anim?.kind === 'site_phu') {
+        this.onCookBtn?.('b0', false);
+        if (!ctx.anim.active && e.type === 'pointerup') siteBlockClickUntil = performance.now() + 500;
+      }
+    };
+    cookBtns.addEventListener('pointerup', releaseSite);
+    cookBtns.addEventListener('pointercancel', releaseSite);
+    window.addEventListener('blur', () => { if (sitePointer !== null) { sitePointer = null; if (ctx.anim?.kind === 'site_phu') this.onCookBtn?.('b0', false); } });
+    window.addEventListener('keyup', (e) => { if (ctx.anim?.kind === 'site_phu' && [' ', 'e', 'enter', '1'].includes(e.key.toLowerCase())) this.onCookBtn?.('b0', false); });
     const sl = C.querySelector('.slider') as HTMLElement, setS = (e: PointerEvent) => { const r = sl.getBoundingClientRect(), v = clamp(1 - (e.clientY - r.top) / r.height); this.sliderV = v; (sl.firstElementChild as HTMLElement).style.bottom = v * 100 + '%'; this.onCookSlide?.(v); };
     sl.addEventListener('pointerdown', (e) => { sl.setPointerCapture(e.pointerId); setS(e); }); sl.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setS(e); });
     this.applyTouchBtns();
@@ -387,7 +408,11 @@ export class UI {
     if (!on) this.E['hud-tl'].style.display = '';
     this.root.classList.toggle('cooking', !on);
   }
-  hud(on: boolean) { for (const k of ['hud-tl', 'hud-tr', 'quest', 'act', 'runb', 'act2', 'cross', 'focus', 'events', 'way', 'cart', 'stallchip', 'toasts', 'stam']) this.E[k].style.display = on ? '' : 'none'; }
+  hud(on: boolean) {
+    // `menub` cũng nằm trong danh sách: ở màn hình chính (menu) hàng bảy nút từng nổi lơ lửng ngay trên tiêu đề
+    // game và đè lên chữ (ảnh probe `a77-4` màn ngang). Vào ván rồi mới hiện.
+    for (const k of ['hud-tl', 'hud-tr', 'menub', 'quest', 'act', 'runb', 'act2', 'cross', 'focus', 'events', 'way', 'cart', 'stallchip', 'toasts', 'stam']) this.E[k].style.display = on ? '' : 'none';
+  }
 
   update(dt: number) {
     // Màn hình điện thoại: đếm ngược hoạt ảnh đang chạy để vẽ lại đúng lúc nó tắt hẳn.
@@ -401,6 +426,7 @@ export class UI {
     this.hudT -= dt; if (this.hudT > 0 || !ctx.g) return; this.hudT = 0.2;
     this.em = parseFloat(getComputedStyle(this.root).fontSize) || 14;
     const g = ctx.g, E = this.E, w = WEATHER[g.weather.now], p = ctx.player;
+    E.act2.querySelector('.threat')!.classList.toggle('hide', !canThreat(g));
     E.clock.innerHTML = `${ic('clock')}Ngày ${g.day + 1} · <b>${hhmm(g.min)}</b>`;
     const jailMins = Math.ceil(jailLeft(g));
     E.jailclock.classList.toggle('hide', jailMins <= 0);

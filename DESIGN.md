@@ -1990,3 +1990,37 @@ Quyết định: **gỡ hẳn** giao diện kiểu Android của lượt 73–75
 - Bảng Cài đặt gần cỡ chữ: khối `<h4>Giao diện</h4>` nằm cùng dòng với ba khối khác; xoá bằng cách cắt theo dòng thì
   phải kiểm dòng đó có kết thúc bằng `</div>` (lần đầu cắt sai làm mất cả bảng Tổng kết ngày — `tsc` báo ngay
   `Cannot find name 'L'`).
+
+## Lượt 77 — CHUYỂN VÁN GIỮA HAI ĐIỆN THOẠI
+
+Người chơi dặn: *“làm 1 cơ chế lưu đơn giản đổi giữa các điện thoại”*, và khi hỏi kiểu thì chọn
+**“mã ngắn + máy chủ giữ hộ”**: mỗi ván có một mã 6 ký tự, máy A đẩy lên, máy B nhập mã là lấy về.
+
+### Đường chính
+`PUT /api/save` (thân là JSON bản lưu) → máy chủ trả `{ code }` 6 ký tự. `GET /api/save/<mã>` → `{ text, day }`.
+Mã sống 7 ngày, mỗi mã một ván, bản lưu quá 2 MB thì từ chối. Bảng chữ **bỏ `0 O 1 I L`** để đọc qua điện thoại
+không lẫn.
+
+### Đường lui (bắt buộc phải có)
+Bản phát trên GitHub Pages là **trang tĩnh** — không chạy được `/api/save`. Vì vậy lúc mở game, `checkServer()` hỏi
+`/_health` một lần; không có máy chủ thì bảng Chuyển ván tự đổi sang **mã dài**: nén bản lưu (deflate-raw) rồi
+base64, tiền tố `GHDP1:z`. Chép qua tin nhắn, dán sang máy kia là xong — không cần mạng, không cần máy chủ.
+
+Không thể đoán “có máy chủ hay không” bằng `https:` — GitHub Pages cũng là `https:`.
+
+### Chỗ người chơi thao tác
+- **Cài đặt › Chuyển ván sang điện thoại khác** — đẩy lên, xem mã, tạo mã dài, ô nhận ván.
+- **Màn hình chính › Nhận ván từ máy khác** — điện thoại mới **chưa có ván nào** thì không mở được Cài đặt,
+  nên nếu chỉ để ô nhập trong Cài đặt thì người chơi mới kẹt. Đây là lý do nút này tồn tại.
+
+### An toàn
+Mã không phải mật khẩu: ai biết mã là lấy được ván. Giao diện nói thẳng câu đó, và nhận ván khi máy đang có ván
+thì phải bấm hai lần mới ghi đè.
+
+### Lỗi tự bắt
+- `_health` bị chính bộ lọc mã ăn mất chữ `L` (L không có trong bảng chữ) ⇒ máy chủ trả 404 ⇒ game tưởng không có
+  máy chủ và lặng lẽ chuyển sang mã dài. Nay kiểm `/^_?health$/i` trên chuỗi **gốc** trước khi lọc.
+- `vite preview` mặc định phục vụ `dist/` trong khi repo build ra `docs/` ⇒ probe mở ra trang trắng. Phải chạy
+  `npx vite preview --outDir docs`.
+- Ảnh probe `a77-2` cho thấy **hàng bảy nút đè lên chữ trong bảng Cài đặt** (bảng cao nên phần đầu nằm dưới hàng
+  nút). Nguyên nhân: `#menub` có `z-index: 5` còn `#modal` không đặt. Nay `#modal` là `z-index: 7`.

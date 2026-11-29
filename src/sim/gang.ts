@@ -13,6 +13,7 @@ import { clamp, rnd } from '../core/util';
 import * as G from '../data/gang';
 import * as R from './rules';
 import { SPOTS } from '../world/layout';
+import { gangRespectDelta } from './gangMini';
 
 /** Người chơi đã vào băng chưa. */
 export const inGang = (g: Game) => (g.gang?.id ? true : false);
@@ -131,6 +132,19 @@ export function doJob(g: Game, id: string): { pay: number; respect: number; heat
   return { pay, respect: j.respect, heat: j.heat, got };
 }
 
+/**
+ * Chấm xong một mini-game việc làm (lượt 78): cộng/trừ thẳng vào uy tín trong băng.
+ *
+ * Phần **tiền** cố ý không đi qua đây — `gangBonus()` ở `sim/gangMini.ts` lo tiền, `acts.gangHandPay` trả; hàm này
+ * chỉ lo thứ còn lại là **uy tín**, để đại ca không khen một đứa làm hỏng nửa ca.
+ */
+export function applyMiniResult(g: Game, good: number, total: number): number {
+  if (!g.gang || total <= 0) return 0;
+  const d = gangRespectDelta(good, total);
+  if (d) addRespect(g, d);
+  return d;
+}
+
 /** Cấm mang hàng cấm trong người — băng giữ hộ, không ai chở hàng cấm trong túi đi dạo. */
 export const carryOk = (g: Game, id: string) => !!g.gang && rankOf(g).tier >= (G.CONTRABAND[id]?.minTier ?? 99);
 /** Mua hàng cấm của băng: trừ tiền, cộng vào kho băng. */
@@ -157,6 +171,19 @@ export function sellContraband(g: Game, id: string, n = 1): { ok: boolean; got: 
   R.earn(g, got, 'side');
   addRespect(g, 2 * k);
   return { ok: true, got };
+}
+
+/** Chào một món cho khách ngoài băng: mỗi lần chào đều tăng mức bị để ý, kể cả khi bị từ chối. */
+export type ContraBuyer = 'street' | 'cafe' | 'pawn';
+export const offerChance = (buyer: ContraBuyer) => buyer === 'street' ? 0.65 : 0.85;
+export const offerHeat = (buyer: ContraBuyer) => buyer === 'street' ? 6 : 4;
+export function offerContraband(g: Game, id: string, buyer: ContraBuyer, roll: number): { status: 'sold' | 'refused' | 'unavailable'; got: number; heat: number } {
+  if (!g.gang || !G.CONTRABAND[id] || (g.gang.stock?.[id] ?? 0) < 1 || !['street', 'cafe', 'pawn'].includes(buyer)) return { status: 'unavailable', got: 0, heat: 0 };
+  const heat = offerHeat(buyer);
+  g.wanted = clamp(g.wanted + heat, 0, 100);
+  if (roll >= offerChance(buyer)) return { status: 'refused', got: 0, heat };
+  const r = sellContraband(g, id, 1);
+  return { status: r.ok ? 'sold' : 'unavailable', got: r.got, heat };
 }
 
 /** Tiền phạt khi bị bắt vì hàng cấm (chỉ tính hàng đang giữ trong kho băng). */
@@ -280,14 +307,14 @@ export function resolveCut(g: Game, jobId: string, go: boolean): { bonus: number
   return { bonus: c.bonus, respect: 6, heat: c.cost.heat, mood: c.cost.mood, health: c.cost.health, rep: c.cost.rep };
 }
 
-/** Tình huống xấu hôm nay có tới không: 60% mỗi ngày, chỉ khi đã ở trong băng ≥ 3 ngày, không hai ngày liền. */
-export function troubleToday(g: Game): G.GangTrouble | null {
+/** Tình huống xấu: giữ 40% lượt đủ điều kiện (giảm 60%), chỉ khi đã ở trong băng ≥ 3 ngày, không hai ngày liền. */
+export function troubleToday(g: Game, roll = Math.random()): G.GangTrouble | null {
   if (!g.gang) return null;
   if (g.day - (g.gang.since ?? 0) < 3) return null;
   if ((g.flags.gangTroubleDay ?? -99) === g.day - 1) return null;
   if ((g.flags.gangTroubleDay ?? -99) === g.day) return null;
   const pool = G.GANG_TROUBLE.filter((t) => t.minTier <= rankOf(g).tier);
-  if (!pool.length) return null;
+  if (!pool.length || roll >= 0.4) return null;
   return pool[(g.day * 7 + (g.gang.respect | 0)) % pool.length];
 }
 /** Bị đòi tiền nhưng không có tiền: băng tự trừ uy tín (đau hơn mất tiền với người chơi nghèo). */

@@ -10,6 +10,7 @@ import * as G from '../data/gang';
 import { FIXED } from '../data/people';
 import * as GG from '../sim/gang';
 import * as R from '../sim/rules';
+import { GANG_MINI_JOBS, type GangMiniId } from '../sim/gangMini';
 
 /** Câu mô tả ngắn dùng ngay trong nút hội thoại (“Băng Hẻm · bậc 2/6 …”). */
 export const gangLine = (g: Game) => GG.gangLine(g);
@@ -136,6 +137,19 @@ export function gangMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   host.D(n?.name ?? def.name, n, `${OPEN[gangId].member}\n${GG.gangLine(g)} · kho hàng cấm: ${GG.stockValue(g) > 0 ? money(GG.stockValue(g)) : 'chưa có gì'}.`, [...opts, bye]);
 }
 
+/**
+ * Chờ cảnh chơi (mini-game) đóng rồi mở cảnh kể. `ctx.anim.active` được kiểm mỗi 250 ms — không đặt hẹn giờ cứng
+ * theo số giây, vì người chơi có thể bấm nhanh/chậm hơn nhịp dự tính rất nhiều.
+ */
+function pendingCut(host: TalkHost, gangId: G.GangId, jobId: string, n: Npc | undefined) {
+  const tick = () => {
+    if (ctx.anim.active) { setTimeout(tick, 250); return; }
+    if (G.GANG_CUTS[jobId]) cutScene(host, gangId, jobId, 0, n);
+    else jobMenu(host, gangId, n);
+  };
+  setTimeout(tick, 400);
+}
+
 /** Sổ việc: mỗi việc một nút, hiện tiền thực nhận, số ca còn lại và lý do khi chưa làm được. */
 export function jobMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   const g = host.g, def = G.GANGS[gangId], rank = GG.rankOf(g);
@@ -144,12 +158,22 @@ export function jobMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
     const pay = Math.round((j.pay * (1 - rank.cut)) / 1000) * 1000;
     return {
       t: `Làm: ${j.name}`,
-      sub: chk.ok ? `${money(pay)} · ${j.mins} phút · +${j.respect} uy tín · còn ${left} ca hôm nay` : chk.why,
+      sub: chk.ok ? `${money(pay)} · ${j.mins} phút · +${j.respect} uy tín · còn ${left} ca hôm nay${GANG_MINI_JOBS.includes(j.id as GangMiniId) ? ' · Chơi tốt: thưởng tối đa 40% công, +4 uy tín; làm hỏng: trừ tối đa 25% công, −3 uy tín; bỏ ca tính lượt còn lại là hỏng' : ''}` : chk.why,
       off: !chk.ok,
       fn: () => {
         const r = GG.doJob(g, j.id);
         if (!r) { toast('Không làm được việc này lúc này.', 'warn'); return; }
         toast(`Xong việc: ${money(r.pay)}${r.got ? ` + ${r.got.n} ${contraName(r.got.id)}` : ''}.`, 'good', 'cash');
+        // Lượt 78: ba việc `gac`/`boc`/`giao` nay có **mini-game riêng** mở ngay tại sào huyệt. Tiền công đã nhận ở
+        // trên rồi; chơi gọn thì `gangHandPay` thưởng thêm, làm hỏng thì trừ vào công — hai lưỡi, không thưởng không.
+        // Mini-game nằm **trước** cảnh kể (`cutScene`) để chuyến đi vẫn được kể lại như cũ sau khi chơi xong.
+        if (GANG_MINI_JOBS.includes(j.id as GangMiniId)) {
+          const pay = r.pay;
+          ctx.acts.gangMini(j.id as GangMiniId, pay, n);
+          // Cảnh kể mở tiếp ngay khi tắt cảnh chơi: người chơi không bị ném về menu giữa hai bước.
+          pendingCut(host, gangId, j.id, n);
+          return;
+        }
         // Lượt 72: việc nào có cảnh thì kể lại chuyến đi, và trong cảnh có **lựa chọn** — làm tới thì ăn thêm,
         // mà mất tinh thần/sức khoẻ/uy tín. Không còn cảnh nào “bấm một cái là xong” vô nghĩa.
         if (G.GANG_CUTS[j.id]) cutScene(host, gangId, j.id, 0, n);
@@ -199,12 +223,12 @@ export function rivalScreen(host: TalkHost, gangId: G.GangId, n: Npc | undefined
 /** Tên đại ca theo mã nhân vật — đọc từ danh sách nhân vật cố định để không phải chép tay hai lần. */
 function bossName(gangId: G.GangId) { return FIXED[G.GANGS[gangId].boss]?.name ?? G.GANGS[gangId].name; }
 
-/** Màn hình mua/bán hàng cấm: mỗi món một nút mua, một nút bán, kèm mức phạt nếu bị bắt. */
+/** Mua hàng của băng; phải đi chào khách bên ngoài để bán. */
 export function contrabandMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   const g = host.g, def = G.GANGS[gangId], rank = GG.rankOf(g), bye: Opt = { t: 'Thôi, quay lại.' };
   const opts: Opt[] = [], stock = GG.stockOf(g);
   for (const c of G.CONTRA_LIST) {
-    const locked = rank.tier < c.minTier, have = stock[c.id] ?? 0;
+    const locked = rank.tier < c.minTier;
     opts.push({
       t: `Mua ${c.name} — ${money(c.buy)}`,
       sub: locked ? `Bậc ${c.minTier} trở lên mới được đụng món này` : `${c.desc} Bị bắt: phạt chừng ${money(Math.round(c.sell * c.fineMul / 1000) * 1000)}/món, +${c.jail} giờ tù.`,
@@ -217,12 +241,9 @@ export function contrabandMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefi
         contrabandMenu(host, gangId, n);
       },
     });
-    if (have > 0) opts.push({
-      t: `Bán lại 1 ${c.name} — ${money(c.sell)}`, sub: `Đang giữ ${have} · bán hết thì kho sạch`, 
-      fn: () => { const r = GG.sellContraband(g, c.id, 1); if (r.ok) { toast(`Bán được ${money(r.got)}.`, 'good', 'cash'); } contrabandMenu(host, gangId, n); },
-    });
+
   }
-  host.D(n?.name ?? def.name, n, `Hàng của băng. Băng giữ hộ trong kho, mày không phải chở trong túi — mà bị khám kho là cả hai cùng mất.\nĐang giữ: ${GG.stockValue(g) > 0 ? `${money(GG.stockValue(g))} (${Object.entries(stock).map(([id, k]) => `${k} ${contraName(id)}`).join(', ')})` : 'chưa có gì'}.`, [...opts.slice(0, 8), bye]);
+  host.D(n?.name ?? def.name, n, `Hàng băng giữ hộ trong kho; mua xong phải đi chào người đi đường, chủ cà phê Sân Vườn hoặc Chú Lâm cầm đồ. Đứng gần họ và bấm “Chào hàng”. Không bán lại ngay cho đại ca. Bị khám kho vẫn mất hàng.\nĐang giữ: ${GG.stockValue(g) > 0 ? `${money(GG.stockValue(g))} (${Object.entries(stock).map(([id, k]) => `${k} ${contraName(id)}`).join(', ')})` : 'chưa có gì'}.`, [...opts.slice(0, 8), bye]);
 }
 
 /** Tên món hàng cấm viết thường — hàm nhỏ cho câu chữ ở trên gọn. */

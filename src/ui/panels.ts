@@ -22,6 +22,7 @@ import { FEAT_LABEL } from '../data/phone';
 import { money, qty, clamp, round1k, dist2, hhmm } from '../core/util';
 import { FB_KINDS, FB_MAX, FB_TEXT_MAX, type FbKind, loadFeedback, addFeedback, editFeedback, removeFeedback, clearFeedback, exportFeedback, checkText } from '../game/feedback';
 import { canOffline, downloadForOffline, offlineState, offlineBytes } from '../core/offline';
+import { canShorten, packLong, pullShort, pushShort, ttlText, looksLong, unpackLong } from '../core/machuyen';
 import { toast, sfx, bus } from '../core/bus';
 import { BX, CORR, SPOTS, LOTS, lotPoint, DISTRICT, MAP, districtAt } from '../world/layout';
 
@@ -70,6 +71,44 @@ export function resetDevUnlock() { DEV_UNLOCKED = false; }
 
 /** Bảng Góp ý đang mở khối chữ để sao chép hay không (bảng vẽ lại sau mỗi thao tác nên phải nhớ ở cấp tệp). */
 let fbExportOpen = false;
+/**
+ * Bảng Cài đặt › Chuyển máy (lượt 77). Bảng vẽ lại sau mỗi thao tác nên trạng thái phải nhớ ở cấp tệp:
+ * `myCode` — mã ngắn máy này đang giữ; `longCode` — mã dài để chép tay khi không có máy chủ;
+ * `nhap` — mã người chơi đang gõ vào ô “Nhận ván”; `loi` / `bao` — câu báo lỗi và câu báo xong.
+ */
+const mv = { myCode: '', longCode: '', nhap: '', loi: '', bao: '', dang: false };
+/** Đã hỏi lại “ghi đè ván đang có” chưa (bấm Nhận ván hai lần mới ghi đè). */
+const mv2 = { confirm: false };
+
+/**
+ * Khối “Chuyển ván sang điện thoại khác” trong Cài đặt (lượt 77).
+ *
+ * Người chơi chọn kiểu **mã ngắn + máy chủ giữ hộ**: máy A đẩy ván lên rồi đọc mã 6 ký tự, máy B nhập mã là lấy
+ * về. Khi không có máy chủ (bản phát trên GitHub Pages là trang tĩnh) thì tự chuyển sang **mã dài** — nén cả bản
+ * lưu thành một khối chữ, chép qua tin nhắn. Khối này nói rõ đang ở chế độ nào, đừng để người chơi tưởng hỏng.
+ */
+function mvBlock(): string {
+  const short = canShorten();
+  const nut = (a: string, nhan: string, cls = '') => `<button class="btn small${cls}" data-a="${a}"${mv.dang ? ' disabled' : ''}>${nhan}</button>`;
+  const dòng = (t: string, k = '') => `<p class="muted${k ? ' ' + k : ''}">${t}</p>`;
+  let out = dòng(short
+    ? 'Máy này đẩy ván lên máy chủ giữ mã, máy kia nhập mã là chơi tiếp. Không cần tài khoản. Mã sống <b>7 ngày</b> và ai biết mã cũng lấy được ván — đừng đăng lên chỗ công khai.'
+    : 'Máy chủ giữ mã không có ở bản chơi trên web tĩnh, nên dùng <b>mã dài</b>: máy này bấm “Tạo mã dài”, máy kia dán vào ô bên dưới. Chép qua tin nhắn là chuyển được ván.');
+  out += `<div style="display:flex;gap:.4em;flex-wrap:wrap">${short ? nut('mvPush', mv.myCode ? 'Đẩy lại ván mới nhất' : 'Đẩy ván lên, lấy mã') : ''}${nut('mvLong', 'Tạo mã dài')}</div>`;
+  if (mv.myCode) out += `<p><b style="font-size:1.5em;letter-spacing:.16em">${mv.myCode}</b> — đọc cho máy kia gõ.</p>`;
+  if (mv.longCode) {
+    out += `<div class="mvout"><textarea readonly rows="3" style="width:100%;font-size:.72em;word-break:break-all" onclick="this.select()">${esc(mv.longCode)}</textarea>`
+      + `<div style="display:flex;gap:.4em;margin-top:.3em">${nut('mvCopy', 'Chép mã dài')}<span class="muted">${mv.longCode.length} ký tự · chọn hết bằng cách chạm vào ô</span></div></div>`;
+  }
+  // Ô nhận ván: gõ mã 6 ký tự, hoặc dán mã dài (dán là tự nhận ra).
+  out += `<div style="margin-top:.6em"><input id="mvnhap" placeholder="Gõ mã 6 ký tự hoặc dán mã dài…" value="${esc(mv.nhap)}" maxlength="4000" `
+    + `style="width:100%;padding:.45em .6em;border:2px solid var(--ink);border-radius:.6em;background:var(--paper2);font-size:.9em"></div>`;
+  out += `<div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.35em">${nut('mvPull', mv2.confirm ? 'Bấm lần nữa: GHI ĐÈ ván này' : 'Nhận ván từ máy kia', mv2.confirm ? ' red' : ' green')}</div>`;
+  if (mv.bao) out += `<p class="pos">${esc(mv.bao)}</p>`;
+  if (mv.loi) out += `<p class="neg">${esc(mv.loi)}</p>`;
+  if (mv.dang) out += dòng('Đang xử lý…');
+  return `<div class="mvbox">${out}</div>`;
+}
 
 export function openPanel(ui: UI, name: string) {
   const M = ui.$('modal'), g = ctx.g;
@@ -534,6 +573,65 @@ export function openPanel(ui: UI, name: string) {
         else if (document.pointerLockElement) void document.exitPointerLock?.();
         ui.reopenPanel('settings');
       };
+      // ── CHUYỂN MÁY (lượt 77) ─────────────────────────────────────────────
+      // Đẩy ván lên máy chủ giữ mã: máy A làm một lần, máy B nhập mã là xong. Không cần tài khoản, không cần
+      // đăng nhập. Bản phát trên GitHub Pages không có máy chủ ⇒ nút này tự đổi sang chế độ mã dài.
+      acts.mvPush = () => {
+        const text = ctx.saveText?.();
+        if (!text) { mv.loi = 'Chưa có ván nào để đẩy — chơi một chút cho game tự lưu đã.'; render(); return; }
+        mv.dang = true; mv.loi = ''; mv.bao = ''; render();
+        void pushShort(text, mv.myCode || undefined).then((r) => {
+          mv.myCode = r.code; mv.longCode = '';
+          mv.bao = `Đã đẩy ván lên. Mã của bạn: ${r.code} — ${ttlText(r.expires - Date.now())}.`;
+          toast(`Mã chuyển máy: ${r.code}`, 'good', 'download');
+        }).catch((e: Error) => {
+          mv.loi = `${e.message} Bấm “Tạo mã dài” để chép tay thay thế.`;
+        }).finally(() => { mv.dang = false; if (ui.modalName === 'settings') render(); });
+      };
+      // Không có máy chủ (bản phát tĩnh): nén cả bản lưu thành một khối chữ dài để chép/dán.
+      acts.mvLong = () => {
+        const text = ctx.saveText?.();
+        if (!text) { mv.loi = 'Chưa có ván nào để chuyển.'; render(); return; }
+        mv.dang = true; mv.loi = ''; render();
+        void packLong(text).then((code) => { mv.longCode = code; mv.bao = 'Đã tạo mã dài — bôi đen cả khối rồi Chép.'; })
+          .catch(() => { mv.loi = 'Không nén được bản lưu trên máy này.'; })
+          .finally(() => { mv.dang = false; if (ui.modalName === 'settings') render(); });
+      };
+      // Nhận ván: mã 6 ký tự (máy chủ) hoặc mã dài (chép tay). Hỏi lại trước khi ghi đè bản đang có.
+      acts.mvPull = () => {
+        const raw = (mv.nhap || '').trim();
+        if (!raw) { mv.loi = 'Gõ mã máy kia đưa cho bạn (6 ký tự), hoặc dán mã dài.'; render(); return; }
+        const nhận = (text: string) => {
+          if (!ctx.adoptSave?.(text)) { mv.loi = 'Mã đọc được nhưng không phải bản lưu của game này.'; render(); return; }
+          mv.loi = ''; mv.bao = ''; mv.nhap = ''; mv.longCode = ''; mv.myCode = ''; mv.dang = false;
+          toast('Đã nhận ván từ máy khác.', 'good', 'download');
+        };
+        const daCoVan = !!ctx.saveText?.();
+        if (daCoVan && !mv2.confirm) { mv2.confirm = true; mv.bao = 'Máy này đang có ván — bấm lần nữa là GHI ĐÈ bằng ván nhận được.'; render(); return; }
+        mv2.confirm = false;
+        mv.dang = true; mv.loi = ''; render();
+        if (looksLong(raw)) {
+          void unpackLong(raw).then((t) => { mv.dang = false; if (!t) { mv.loi = 'Mã dài bị hỏng giữa đường — nhờ máy kia tạo lại.'; render(); return; } nhận(t); })
+            .catch(() => { mv.dang = false; mv.loi = 'Mã dài bị hỏng.'; render(); });
+          return;
+        }
+        void pullShort(raw).then((r) => { mv.dang = false; nhận(r.text); })
+          .catch((e: Error) => {
+            mv.dang = false;
+            // Máy chủ không có (bản phát tĩnh) ⇒ nói rõ đường lui thay vì để người chơi tưởng game hỏng.
+            mv.loi = /Không thấy mã/.test(e.message) ? e.message : `${e.message} Nếu bản này không có máy chủ giữ mã, bấm “Tạo mã dài” rồi chép tay.`;
+            if (ui.modalName === 'settings') render();
+          });
+      };
+      acts.mvCopy = (_i, e) => {
+        const box = e.closest('.mvout')?.querySelector('textarea') as HTMLTextAreaElement | null;
+        const text = box?.value ?? mv.longCode;
+        if (!text) return;
+        // Chép được ở https; máy không cho thì người chơi vẫn bôi đen khối chữ để chép tay.
+        void navigator.clipboard?.writeText(text).then(() => { mv.bao = 'Đã chép vào bộ nhớ tạm — dán sang máy kia.'; sfx('pick'); })
+          .catch(() => { mv.bao = 'Trình duyệt không cho chép tự động — bôi đen khối chữ rồi Chép.'; })
+          .finally(() => { if (ui.modalName === 'settings') render(); });
+      };
       // Xoá bản lưu: bấm lần đầu chỉ hỏi lại, lần hai mới xoá thật.
       acts.resetSave = () => {
         if (!resetArmed) { resetArmed = true; ui.reopenPanel('settings'); toast('Bấm lần nữa để xoá hẳn bản lưu trên máy này.', 'warn', 'bin'); setTimeout(() => { resetArmed = false; if (ui.modalName === 'settings') ui.reopenPanel('settings'); }, 5000); return; }
@@ -551,9 +649,17 @@ export function openPanel(ui: UI, name: string) {
         <h4>Âm thanh hiệu ứng</h4><input type="range" min="0" max="100" value="${Math.round(st.sfx * 100)}" data-r="sfx"><h4>Nhạc nền</h4><input type="range" min="0" max="100" value="${Math.round(st.music * 100)}" data-r="music"><h4>Độ nhạy xoay góc nhìn</h4><input type="range" min="30" max="250" value="${Math.round(st.sens * 100)}" data-r="sens">
         <h4>Chơi offline</h4><div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap">${canOffline() ? `<button class="btn ${offlineState() === 'san sang' ? 'green' : 'yellow'}" data-a="offline">Lưu để chơi offline</button><span class="muted">${offlineState() === 'san sang' ? 'Đã lưu' : 'Đang lưu'}${offlineBytes() ? ` · ${(offlineBytes() / 1048576).toFixed(1)} MB` : ''} — mất mạng vẫn mở được</span>` : '<span class="muted">Trình duyệt này không hỗ trợ lưu offline</span>'}</div>
         <h4>Nhật ký phát triển</h4><div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap"><button class="btn yellow" data-a="log">Xem các bản gần đây${unreadLog ? ' <span class="tag good">mới</span>' : ''}</button><span class="muted">${CHANGELOG[0]?.v ?? ''} · ${CHANGELOG[0]?.tag ?? ''}</span></div>
+        <h4>Chuyển ván sang điện thoại khác</h4>
+        ${mvBlock()}
         <h4>Bản lưu trên máy này</h4><div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap"><button class="btn ${resetArmed ? 'red' : ''}" data-a="resetSave">${resetArmed ? 'Bấm lần nữa để XOÁ bản lưu' : 'Xoá bản lưu, chơi lại từ đầu'}</button><span class="muted">Bản lưu nằm trong trình duyệt này. Xoá xong không lấy lại được.</span></div>
         <h4>Cách chơi</h4><p class="muted">Điện thoại: ngón trái kéo để đi, ngón phải vuốt để nhìn, chạm vào người hoặc đồ vật (hay nút tròn vàng) để tương tác. Máy tính: W A S D đi, giữ Shift chạy, phím Q và Z xoay trái/phải, kéo chuột để nhìn, E tương tác, R tương tác phụ, F đấm, Space nhảy, Tab túi đồ, B sổ tay, M bản đồ, P điện thoại, V đổi góc nhìn, Esc mở Cài đặt — bấm lại đúng phím đó để đóng bảng. Game tự lưu sau mỗi việc quan trọng.</p>`,
         `<button class="btn green" data-a="save">Lưu ngay</button><button class="btn" data-a="menu">Về màn hình chính</button>`);
+      // Ô nhận ván của khối “Chuyển máy”: ghi thẳng vào trạng thái, KHÔNG vẽ lại bảng (vẽ lại là mất con trỏ
+      // đang gõ). Đổi mã thì bỏ luôn lời hỏi “ghi đè” của lần trước.
+      {
+        const mvi = M.querySelector('#mvnhap') as HTMLInputElement | null;
+        if (mvi) mvi.oninput = () => { mv.nhap = mvi.value; if (mv2.confirm) { mv2.confirm = false; } };
+      }
       M.querySelectorAll('input[type=range]').forEach((inp) => ((inp as HTMLInputElement).oninput = () => { const k = (inp as HTMLElement).dataset.r as 'sfx' | 'music' | 'sens' | 'uiscale', v = +(inp as HTMLInputElement).value / 100; if (k === 'uiscale') { st.ui.scale = v; ui.layout(); const lab = M.querySelector('#uiscale-v'); if (lab) lab.textContent = Math.round(v * 100) + '%'; } else st[k] = v; ctx.sound.setVol(st.sfx, st.music); saveSettings(); }));
     } else if (name === 'summary') {
       const L = g.hist[g.hist.length - 1]; if (!L) { ui.closePanel(); return; }

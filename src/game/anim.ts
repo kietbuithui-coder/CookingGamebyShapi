@@ -10,6 +10,7 @@ import { RNG } from '../core/util';
 import { FIGHTS, FIGHT_ESCALATE } from '../data/gang';
 import { clamp } from '../core/util';
 import { toast } from '../core/bus';
+import { GANG_MINIS, GAC_ZONE, BOC_ZONE, BOC_SECS, bocPos, gacPos, hazardsFor, gangVerdict, type GangMiniId, type GiaoHazard } from '../sim/gangMini';
 import { STAT_MAX } from '../sim/state';
 import { LOTS, groundY, toWorld } from '../world/layout';
 /**
@@ -223,7 +224,9 @@ export type AnimKind =
   | 'net' | 'temple_huong' | 'temple_com' | 'labour' | 'cafe_shift' | 'dock_shift'
   | 'mia_uong' | 'mia_phu' | 'site_phu'
   /** Lượt 73: ván đánh nhau có cảnh 3D — đấm, đỡ, loạng choạng, ngã. */
-  | 'danh_nhau';
+  | 'danh_nhau'
+  /** Lượt 78: ba mini-game việc làm của băng — canh kho, bốc hàng, chở hàng. */
+  | 'gang_gac' | 'gang_boc' | 'gang_giao';
 
 export class AnimSystem {
   active = false;
@@ -246,6 +249,23 @@ export class AnimSystem {
   siteLoad = 0; siteFill = 0; siteGood = 0; siteHalf = 0; siteHolding = false; siteSaid = ''; private siteT = 0;
   /** Xẻng thứ mấy trong xe hiện tại (0..SITE_SHOVELS-1), số xẻng chuẩn của xe này, và tiến trình đẩy xe. */
   siteShovel = 0; siteCartGood = 0; siteCarts = 0; siteCartsGood = 0; sitePush = 0; sitePushing = false;
+  // ── Mini-game VIỆC LÀM BĂNG (lượt 78): lượt đã chơi, số lượt đúng, thanh chạy, chướng ngại, chỗ đứng ──
+  /** Số lượt đã chơi và số lượt đúng của ca đang mở. */
+  gangRound = 0; gangGood = 0;
+  /** Vị trí đèn pin (canh kho) / thanh bốc (bốc hàng), đồng hồ giữ nút, và cờ đang giữ. */
+  gangPos = 0; gangHold = 0; gangHolding = false;
+  /** Bộ chướng ngại của chuyến chở hàng và chướng ngại sắp tới (null = ca đã hết). */
+  gangHazards: GiaoHazard[] = []; gangHazard: GiaoHazard | null = null;
+  /** Người chơi đang làm việc nào ('' = không mở mini-game băng). */
+  gangJob: GangMiniId | '' = '';
+  /** Hàm trả kết quả cuối ca về lớp game (`acts.gangHandPay`), và nhãn chữ nổi + chỗ đặt. */
+  private gangDone: ((id: GangMiniId, good: number, total: number) => void) | null = null;
+  private gangLabel = ''; private gangAt: [number, number, number] = [0, 0, 0];
+  private gangPts: [number, number, number][] = [];
+  /** Chỗ đặt vật đang chơi (đèn pin / thùng hàng / cọc chướng ngại) và hai trục để dịch nó theo điểm số. */
+  private gangProp: [number, number, number] = [0, 0, 0];
+  private gangRight: [number, number] = [0, 0];
+  private gangFwd: [number, number] = [0, 0];
   private sitePts: [number, number, number][] = [];
   private siteAt: [number, number, number] = [0, 0, 0];
   private miaLabel = ''; private miaPts: [number, number, number][] = []; private miaBarX: [number, number, number] = [0, 1, 0];
@@ -366,6 +386,7 @@ export class AnimSystem {
 
   stop() {
     if (!this.active) return;
+    const siteResult = this.kind === 'site_phu' ? this.siteCartsForBonus() : null;
     this.active = false;
     this.kind = '';
     for (const o of this.meshes) {
@@ -396,6 +417,13 @@ export class AnimSystem {
     }
     ctx.ui.onCookBtn = null;
     ctx.ui.cookHide();
+    // Mini-game băng (lượt 78): dừng giữa chừng vẫn phải **chốt sổ** — phần chưa chơi tính là lượt hỏng, không có
+    // đường nào bỏ ca mà không mất gì. `gangFinish` đã tự xoá hai trường này trước khi gọi `stop()` nên không lặp.
+    const gid = this.gangJob, gcb = this.gangDone;
+    this.gangJob = ''; this.gangDone = null; this.gangHolding = false; this.gangHazard = null;
+    if (gid && gcb) gcb(gid, Math.min(this.gangGood, GANG_MINIS[gid].rounds), GANG_MINIS[gid].rounds);
+    // Bỏ giữa ca cũng chốt công: xe chưa xong tính hỏng, không né tiền đất bằng cách thoát.
+    if (siteResult !== null) ctx.acts.siteBonusPay(siteResult, SITE_LOADS);
   }
 
   // ── 1. Nhảy hip-hop cùng Bin dưới gầm cầu ──────────────────────────────────────────
@@ -1037,7 +1065,7 @@ export class AnimSystem {
    * Đủ `SITE_LOADS` lượt là hết ca; số lượt chuẩn quyết định tiền thưởng cuối ca (`R.siteBonus`).
    */
   startSiteShift(n: Npc) {
-    const a = ctx.world.anchors.site_phu ?? { x: 5.2, y: 0.9, z: 1.5, yaw: Math.PI };
+    const a = ctx.world.anchors.site_work ?? ctx.world.anchors.site_phu ?? { x: 5.2, y: 0.9, z: 1.5, yaw: Math.PI };
     // `a` = chỗ đứng sau bàn ghi tên, `a.yaw` = hướng người phụ trách nhìn ra (về phía lối vào).
     // Lượt 70: bản đầu đặt camera SAU LƯNG người chơi nên khung hình đầy mặt bàn ghi tên, không thấy
     // việc mình đang làm. Nay camera lùi về phía lối vào, lệch hông để thấy cả người xúc lẫn xe cút kít.
@@ -1056,7 +1084,7 @@ export class AnimSystem {
       8.0, n,
     );
     n.pose = 'work';
-    this.siteLoad = 0; this.siteFill = 0; this.siteHolding = false; this.siteT = 0; this.siteSaid = '';
+    this.siteLoad = 0; this.siteFill = 0; this.siteGood = 0; this.siteHalf = 0; this.siteHolding = false; this.siteT = 0; this.siteSaid = '';
     this.siteShovel = 0; this.siteCartGood = 0; this.siteCarts = 0; this.siteCartsGood = 0; this.sitePush = 0; this.sitePushing = false;
     this.sitePts = [
       [a.x + fx * 1.15 + sx * 0.15, a.z + fz * 1.15 + sz * 0.15, a.yaw + Math.PI],
@@ -1064,28 +1092,26 @@ export class AnimSystem {
       [a.x + fx * 1.05 + sx * 0.35, a.z + fz * 1.05 + sz * 0.35, a.yaw + Math.PI - 0.2],
     ];
     this.siteAt = [a.x, a.y, a.z];
+    // Xe cút kít và đống cát thực trong cảnh; xe chạy theo nhịp đẩy, không chỉ thay chữ trên nút.
+    const bx = a.x + fx * 0.6 + sx * 0.9, bz = a.z + fz * 0.6 + sz * 0.9;
+    this.addMesh((m) => {
+      m.box(0, 0.48, 0, 0.8, 0.24, 1.0, 0x9a6b3b, 0xc19561);
+      m.box(0, 0.35, 0, 0.92, 0.12, 1.1, 0x366a68, 0x548b83);
+      m.cyl(0, 0.18, 0.4, 0.18, 0.10, 0x22252a, 10);
+      m.box(-0.48, 0.35, -0.5, 0.08, 0.08, 1.0, 0x544438);
+      m.box(0.48, 0.35, -0.5, 0.08, 0.08, 1.0, 0x544438);
+    }, bx, 0.13, bz, a.yaw);
+    this.addMesh((m) => { m.sph(0, 0.20, 0, 0.8, 0.3, 0.65, 0xbc9868, 10); }, a.x + fx * 1.2 - sx * 0.75, 0.13, a.z + fz * 1.2 - sz * 0.75);
     this.siteBtn();
   }
 
-  /**
-   * Nút của mini-game phụ hồ: GIỮ để xúc, NHẢ để đổ. `setBtns` chỉ báo lúc bấm xuống nên nút này tự gắn
-   * `onCookBtn` (có cả nhánh nhả tay là bấm nút “BUÔNG XẺNG”).
-   */
+  /** Một nút duy nhất: chạm giữ để xúc, nhả tay để đổ; nút Bỏ dở góc màn hình vẫn dùng để thoát. */
   private siteBtn() {
-    const xeng = this.sitePushing
-      ? 'ĐANG ĐẨY XE RA CÔNG TRÌNH…'
-      : `XÚC ĐẤT (giữ) — xe ${Math.min(this.siteCarts + 1, SITE_LOADS)}/${SITE_LOADS} · xẻng ${Math.min(this.siteShovel + 1, SITE_SHOVELS)}/${SITE_SHOVELS}`;
-    this.setBtns([
-      { label: xeng, hot: true, fn: () => this.siteGrip() },
-      { label: 'BUÔNG XẺNG (đổ đất)', hot: false, fn: () => this.siteDrop() },
-      { label: 'Nghỉ giữa ca', hot: false, fn: () => this.stop() },
-    ]);
+    const xeng = this.sitePushing ? 'ĐANG ĐẨY XE…' : `GIỮ XÚC · NHẢ ĐỔ — xe ${Math.min(this.siteCarts + 1, SITE_LOADS)}/${SITE_LOADS} · xẻng ${Math.min(this.siteShovel + 1, SITE_SHOVELS)}/${SITE_SHOVELS}`;
+    this.setBtns([{ label: xeng, hot: true, fn: () => this.siteGrip() }]);
     ctx.ui.onCookBtn = (id, down) => {
-      if (!down) return;
-      if (id === 'quit') { this.stop(); return; }
-      if (id === 'b0') this.siteGrip();
-      else if (id === 'b1') this.siteDrop();
-      else if (id === 'b2') this.stop();
+      if (id === 'quit' && down) { this.stop(); return; }
+      if (id === 'b0') { if (down) this.siteGrip(); else this.siteDrop(); }
     };
   }
 
@@ -1139,14 +1165,11 @@ export class AnimSystem {
 
   /** Hết ba xe: khen/chê theo số xe đầy vừa rồi trả thưởng theo `R.siteBonus`. */
   private siteFinish() {
-    // Điểm cuối ca quy đổi về thang 5 như cũ: xe đầy vừa × (5 / số xe).
-    const good = Math.round((this.siteCartsForBonus() * 5) / SITE_LOADS);
     const ratio = this.siteCartsForBonus() / SITE_LOADS;
     ctx.g.wd.siteCups = this.siteCartsForBonus();
     if (this.npc) ctx.npcs.say(this.npc, ratio >= 0.6 ? 'Được, xúc gọn lắm. Mai ra sớm làm tiếp nghen.'
       : 'Từ từ thôi, đất rơi vãi hết trơn. Cầm tiền, lần sau canh tay cho đều.', 3.2, 1);
     this.flt(this.siteAt[0], 2.15, this.siteAt[2], `Hết ca — ${this.siteCartsForBonus()}/${SITE_LOADS} xe đầy vừa!`, ratio >= 0.6 ? 'good' : 'info');
-    ctx.acts.siteBonusPay(good, 5);
     this.stop();
   }
 
@@ -1361,6 +1384,181 @@ export class AnimSystem {
 
   /** Vị trí con chạy trên thanh ép (0..1), chạy qua lại liên tục; nhanh dần khi đã rót nhiều ly. */
   private miaReflex() { const sp = 1.15 + this.miaCup * 0.12; return (Math.sin(this.t * sp) + 1) / 2; }
+
+  // ═════════════════════ BA MINI-GAME VIỆC LÀM CỦA BĂNG (lượt 78) ═════════════════════
+  /**
+   * Người chơi dặn *“chưa có mini-game các hoạt động băng đảng”* — ba việc `gac`, `boc`, `giao` nay có cảnh chơi
+   * thật, dựng ngay trước sào huyệt băng:
+   *
+   * - **canh kho** (`gang_gac`): đèn pin quét qua lại; bấm khi vòng sáng vào **vùng vàng** mới thấy người lạ.
+   * - **bốc hàng** (`gang_boc`): giữ nút cho thùng lên rồi **nhả trong vạch vàng** — buông sớm rơi, ôm lâu hết hơi.
+   * - **chở hàng** (`gang_giao`): mỗi lượt một chướng ngại, chọn ĐI THẲNG / NÉ TRÁI / NÉ PHẢI.
+   *
+   * Điểm cuối ca **không** đổi ra tiền ở đây: `onDone` trả về `acts.gangHandPay`, nơi gọi `sim/gangMini.gangBonus`
+   * để luật tiền nằm một chỗ và test được. Bỏ ca giữa chừng vẫn bị tính (phần còn lại là lượt hỏng) — không có
+   * đường nào “ra khỏi cảnh là khỏi mất điểm”.
+   */
+  startGangMini(id: GangMiniId, onDone: (id: GangMiniId, good: number, total: number) => void, npc?: Npc | null) {
+    const spec = GANG_MINIS[id];
+    const a = ctx.world.anchors['v_shark'] ?? { x: 0, y: 0.12, z: 0, yaw: Math.PI };
+    const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), rx = -fz, rz = fx;
+    const P = (side: number, front: number): [number, number] => [a.x + fx * front + rx * side, a.z + fz * front + rz * side];
+    const [px, pz] = P(0.2, 1.0), [bx, bz] = P(0.2, 2.35);
+    const kind: AnimKind = id === 'gac' ? 'gang_gac' : id === 'boc' ? 'gang_boc' : 'gang_giao';
+    this.begin(
+      kind, spec.title, spec.steps, spec.hint,
+      px, a.y, pz, a.yaw, 'work', false, null,
+      // Camera: canh kho/bốc hàng thì lùi sau lưng 1,6 m, cao 2,25 m; cảnh chở hàng nhìn TỪ TRÊN CAO cho thấy
+      // mặt đường và chướng ngại (camera ngang tầm mắt chỉ thấy một khối thùng trước mặt — ảnh `a78-7` bản đầu).
+      // Cảnh chở hàng: camera đứng CHẾCH HÔNG và CAO HƠN ĐẦU nhưng vẫn DƯỚI mái bạt của sân (mái ở 2,5 m —
+      // đặt camera 3,1 m thì bị chính mái che kín khung, ảnh `a78-7` bản ba chỉ thấy một nửa đen).
+      id === 'giao'
+        ? [bx - fx * 2.6 + rx * 1.9, a.y + 2.35, bz - fz * 2.6 + rz * 1.9]
+        : [a.x - fx * 1.6, a.y + 2.25, a.z - fz * 1.6],
+      id === 'giao' ? [bx + fx * 0.9, a.y + 0.25, bz + fz * 0.9] : [bx, a.y + 1.0, bz],
+      120, npc ?? null,
+    );
+    this.dur = 120; this.gangJob = id; this.gangRound = 0; this.gangGood = 0; this.gangPos = 0; this.gangHold = 0; this.gangHolding = false;
+    this.gangDone = onDone; this.gangLabel = spec.title;
+    this.gangAt = [bx, a.y, bz];
+    this.gangProp = [bx, a.y, bz];
+    this.gangRight = [rx, rz]; this.gangFwd = [fx, fz];
+    this.gangPts = [P(-0.45, 1.15), P(0.45, 1.15), P(0.15, 0.85)].map(([x, z]) => [x, z, a.yaw + Math.PI] as [number, number, number]);
+    this.gangHazards = id === 'giao' ? hazardsFor(ctx.g.day, spec.rounds) : [];
+    this.gangHazard = this.gangHazards[0] ?? null;
+    // Vật của cảnh: một nền (kho / xe / mặt đường) và MỘT vật động do `update()` dời theo điểm số.
+    this.addMesh((m) => {
+      if (id === 'gac') { m.box(0, 0.8, 0, 2.6, 1.6, 0.6, 0x6e6152, 0x8a7a66); m.box(-0.55, 1.62, 0, 0.9, 0.06, 0.7, 0x4a4038); }
+      else if (id === 'boc') { m.box(0.9, 0.45, 0, 2.0, 0.55, 1.1, 0x8a8377, 0x9c9488); m.box(-0.9, 0.28, 0, 0.4, 0.16, 1.1, 0x3a3a3a); }
+      else {
+        // Mặt đường sáng màu để đọc được từ camera cao, kèm vạch kẻ giữa đường (đường tối om thì chỉ thấy một
+        // khối đen kín khung — ảnh `a78-7` bản hai).
+        m.box(0, 0.02, 0, 5.0, 0.03, 2.4, 0x8b8b90, 0x9a9aa0);
+        for (let i = -2; i <= 2; i++) m.box(0, 0.045, i * 0.9, 0.9, 0.02, 0.14, 0xf2e6a8);
+      }
+    }, bx, a.y, bz, a.yaw);
+    // Vật động dùng vật liệu TỰ PHÁT ở cảnh canh kho: hẻm sau khu trọ tối om nên đèn pin và vòng sáng phải sáng
+    // hơn hẳn cảnh vật, nếu không người chơi chỉ thấy một khối đen (ảnh `a78-2` đầu tiên). Vòng sáng chính là
+    // thứ người chơi phải canh, nên nó phải đọc được bằng mắt.
+    const glow = id === 'gac' ? MAT.lamp : MAT.lit;
+    const prop = this.addMesh((m) => {
+      if (id === 'gac') { m.cyl(0, -0.05, 0, 0.06, 0.3, 0x2a2a2a, 8); m.cyl(0, 0.12, 0, 0.11, 0.18, 0xffe27a, 10); }
+      else if (id === 'boc') m.box(0, 0.22, 0, 0.7, 0.44, 0.7, 0xb07c46, 0xc79355);
+      else { m.cyl(0, 0.28, 0, 0.24, 0.55, 0xe0562f, 8, 0.05); m.cyl(0, 0.02, 0, 0.36, 0.05, 0x2f2f2f, 8); }
+    }, bx, a.y + (id === 'gac' ? 1.45 : 0), bz, a.yaw);
+    prop.material = glow;
+    if (id === 'gac') {
+      // Vòng sáng dưới đất (kéo dẹt), đúng thứ người chơi canh vào vùng vàng.
+      const sp = this.addMesh((m) => { m.cyl(0, 0, 0, 0.62, 0.02, 0xffe27a, 18); m.cyl(0, 0.005, 0, 0.3, 0.02, 0xfff6c8, 18); }, bx, a.y + 0.03, bz, a.yaw);
+      sp.material = MAT.lamp;
+    }
+    if (id === 'giao') {
+      // Hai cọc chướng ngại hai bên mép đường; đổi bên khi chặng đổi để thấy chuyến đi có tiến triển.
+      for (const side of [-1, 1]) {
+        const [hx, hz] = P(side * 0.95, 1.6);
+        const h = this.addMesh((m) => { m.cyl(0, 0.35, 0, 0.09, 0.7, 0xf0c020, 8); m.sph(0, 0.74, 0, 0.16, 0.16, 0.16, 0xf04a3a, 8); }, hx, a.y, hz);
+        h.material = MAT.lamp;
+      }
+    }
+    if (npc) { npc.yaw = a.yaw + Math.PI; npc.pose = 'work'; }
+    this.gangBtn();
+  }
+
+  /** Nút của ca băng — đổi chữ theo việc và theo tình trạng từng lượt. */
+  private gangBtn() {
+    const id = this.gangJob;
+    if (!id) return;
+    const spec = GANG_MINIS[id], left = Math.max(0, spec.rounds - this.gangRound);
+    if (id === 'gac') {
+      this.setBtns([
+        { label: `SOI ĐÈN (còn ${left} lượt)`, hot: true, fn: () => this.gangGacPress() },
+        { label: 'Bỏ ca, đi về', hot: false, fn: () => this.gangFinish() },
+      ]);
+    } else if (id === 'boc') {
+      this.setBtns([
+        { label: `BỐC (giữ) — thùng ${Math.min(this.gangRound + 1, spec.rounds)}/${spec.rounds}`, hot: true, fn: () => this.gangBocGrip() },
+        { label: 'BUÔNG THÙNG', hot: false, fn: () => this.gangBocDrop() },
+        { label: 'Bỏ ca, đi về', hot: false, fn: () => this.gangFinish() },
+      ]);
+    } else {
+      const hz = this.gangHazard;
+      this.setBtns([
+        { label: `ĐI THẲNG — ${left} lượt nữa`, hot: true, fn: () => this.gangGiaoPick('straight') },
+        { label: 'NÉ TRÁI', hot: false, fn: () => this.gangGiaoPick('left') },
+        { label: 'NÉ PHẢI', hot: false, fn: () => this.gangGiaoPick('right') },
+        { label: hz ? 'Dừng xe, không đi nữa' : 'Hết đường', hot: false, fn: () => this.gangFinish() },
+      ]);
+    }
+  }
+
+  /** Canh kho: bấm lúc đèn đã quét vào vùng có người. */
+  private gangGacPress() {
+    if (this.kind !== 'gang_gac' || !this.gangJob) return;
+    const v = this.gangPos, ok = v >= GAC_ZONE[0] && v <= GAC_ZONE[1];
+    const pt = this.gangPts[this.gangRound % this.gangPts.length];
+    if (ctx.player.actRigPos) { ctx.player.actRigPos.yaw = pt[2] + (ok ? 0.2 : -0.25); ctx.player.actPose = 'work'; }
+    this.gangRound++;
+    sfx(ok ? 'thud' : 'nope');
+    if (ok) { this.gangGood++; this.flt(this.gangAt[0], 1.8, this.gangAt[2], '🔦 Có bóng người sau đống thùng — đuổi kịp!', 'good'); }
+    else this.flt(this.gangAt[0], 1.8, this.gangAt[2], v < GAC_ZONE[0] ? 'Soi sớm quá — chưa thấy ai, đèn lướt qua.' : 'Soi muộn quá — nó đã đi mất rồi.', 'info');
+    if (this.gangRound >= GANG_MINIS.gac.rounds) { this.gangFinish(); return; }
+    ctx.ui.cookShow(GANG_MINIS.gac.title, GANG_MINIS.gac.steps, Math.min(2, Math.floor((this.gangRound / GANG_MINIS.gac.rounds) * 3)));
+    this.gangBtn();
+  }
+
+  /** Bốc hàng: giữ nút thì thanh dâng, nhả để chấm điểm. */
+  private gangBocGrip() {
+    if (this.kind !== 'gang_boc' || !this.gangJob || this.gangHolding) return;
+    this.gangHolding = true; this.gangHold = 0; this.gangPos = 0; sfx('chop');
+  }
+  private gangBocDrop() {
+    if (this.kind !== 'gang_boc' || !this.gangJob || !this.gangHolding) return;
+    this.gangHolding = false;
+    const v = this.gangPos, ok = v >= BOC_ZONE[0] && v <= BOC_ZONE[1];
+    const pt = this.gangPts[this.gangRound % this.gangPts.length];
+    if (ctx.player.actRigPos) { ctx.player.actRigPos.yaw = pt[2]; ctx.player.actPose = 'work'; }
+    this.gangRound++;
+    sfx(ok ? 'thud' : 'nope');
+    if (ok) { this.gangGood++; this.flt(this.gangAt[0], 1.8, this.gangAt[2], `📦 Thùng ${this.gangRound} lên xe gọn — không rơi!`, 'good'); }
+    else this.flt(this.gangAt[0], 1.8, this.gangAt[2], v < BOC_ZONE[0] ? 'Nhấc non quá — thùng rơi xuống, bung nắp.' : 'Ôm lâu quá — hết hơi, thùng tuột tay.', 'info');
+    this.gangPos = 0; this.gangHold = 0;
+    if (this.gangRound >= GANG_MINIS.boc.rounds) { this.gangFinish(); return; }
+    ctx.ui.cookShow(GANG_MINIS.boc.title, GANG_MINIS.boc.steps, Math.min(2, Math.floor((this.gangRound / GANG_MINIS.boc.rounds) * 3)));
+    this.gangBtn();
+  }
+
+  /** Chở hàng: chọn hướng tránh chướng ngại đang tới. */
+  private gangGiaoPick(dir: 'left' | 'right' | 'straight') {
+    if (this.kind !== 'gang_giao' || !this.gangJob) return;
+    const hz = this.gangHazard;
+    if (!hz) return;
+    const ok = hz.ok === dir;
+    this.gangRound++;
+    sfx(ok ? 'step' : 'nope');
+    if (ok) { this.gangGood++; this.flt(this.gangAt[0], 1.7, this.gangAt[2], `✅ ${hz.why}`, 'good'); }
+    else this.flt(this.gangAt[0], 1.7, this.gangAt[2], `Chướng ngại: ${hz.ok === 'straight' ? 'phải đi thẳng' : hz.ok === 'left' ? 'phải né trái' : 'phải né phải'} — đi kiểu đó là bị để ý.`, 'info');
+    this.gangHazard = this.gangHazards[this.gangRound] ?? null;
+    if (this.gangRound >= GANG_MINIS.giao.rounds) { this.gangFinish(); return; }
+    ctx.ui.cookShow(GANG_MINIS.giao.title, GANG_MINIS.giao.steps, Math.min(2, Math.floor((this.gangRound / GANG_MINIS.giao.rounds) * 3)));
+    this.gangBtn();
+  }
+
+  /**
+   * Hết ca (hoặc người chơi bỏ giữa chừng — phần chưa chơi tính là lượt hỏng): chốt điểm, dừng cảnh, rồi trả kết
+   * quả về `acts.gangHandPay`, nơi quy ra tiền thưởng/phạt bằng `sim/gangMini.gangBonus`.
+   */
+  private gangFinish() {
+    const id = this.gangJob;
+    if (!id) return;
+    const total = GANG_MINIS[id].rounds;
+    const cb = this.gangDone; this.gangDone = null;
+    const good = Math.min(this.gangGood, total);
+    if (this.npc) ctx.npcs.say(this.npc, gangVerdict(id, good, total), 3.4, 1);
+    this.flt(this.gangAt[0], 2.0, this.gangAt[2], `Hết ca — ${good}/${total} lượt gọn.`, good * 3 >= total * 2 ? 'good' : 'info');
+    sfx('coin');
+    this.stop();
+    cb?.(id, good, total);
+  }
 
   // ── 8. Đu xích đu ở sân chơi công viên ────────────────────────────────────────────
   startSwing() {
@@ -1921,6 +2119,8 @@ export class AnimSystem {
       if (this.sitePushing) {
         // Nhịp đẩy xe: chạy một vòng 3,4 giây rồi quay lại chỗ xúc xe mới.
         this.sitePush += dt / SITE_PUSH_SECS;
+        const cart = this.meshes[0], site = ctx.world.anchors.site_work ?? ctx.world.anchors.site_phu;
+        if (cart && site) { const sx = -Math.cos(site.yaw), sz = Math.sin(site.yaw); const move = Math.sin(Math.min(1, this.sitePush) * Math.PI) * 0.7; cart.position.x = site.x + Math.sin(site.yaw) * 0.6 + sx * (0.9 + move); cart.position.z = site.z + Math.cos(site.yaw) * 0.6 + sz * (0.9 + move); }
         if (this.sitePush >= 1) {
           this.sitePush = 0; this.sitePushing = false;
           sfx('thud');
@@ -1936,13 +2136,47 @@ export class AnimSystem {
           this.siteFill += dt / SITE_LOAD_SECS;
           if (this.siteFill >= 1) {
             // Đầy tràn: dừng ở 1 và tự đổ — coi như mất xẻng, không cho bấm lại nữa.
-            this.siteFill = 1; this.siteHolding = false;
+            this.siteFill = 1;
             this.siteDrop();
+            return;
           }
         }
         ctx.ui.cookProg(this.siteFill, SITE_FILL_MIN, SITE_FILL_MAX, `xe ${Math.min(this.siteCarts + 1, SITE_LOADS)}/${SITE_LOADS} · xẻng ${Math.min(this.siteShovel + 1, SITE_SHOVELS)}/${SITE_SHOVELS} · đầy ${Math.round(this.siteFill * 100)}%`);
-        ctx.ui.cookHint(this.siteHolding ? 'Đang xúc… NHẢ ra khi kim vào VÙNG VÀNG!' : 'GIỮ nút “XÚC ĐẤT” rồi canh kim, buông đúng vùng vàng — một xe năm xẻng.');
+        ctx.ui.cookHint(this.siteHolding ? 'Đang xúc… NHẢ ra khi kim vào VÙNG VÀNG!' : 'GIỮ nút “GIỮ XÚC” rồi nhả đúng vùng vàng — một xe năm xẻng.');
         if (rp) rp.pitch = -0.1 + 0.3 * Math.sin(this.siteFill * Math.PI);
+      }
+    } else if (this.kind === 'gang_gac' || this.kind === 'gang_boc' || this.kind === 'gang_giao') {
+      // ── BA MINI-GAME VIỆC LÀM CỦA BĂNG (lượt 78) ──
+      const id = this.gangJob, spec = id ? GANG_MINIS[id] : null;
+      if (!id || !spec) return;
+      if (this.kind === 'gang_gac') {
+        this.gangPos = gacPos(this.t);
+        ctx.ui.cookProg(this.gangPos, GAC_ZONE[0], GAC_ZONE[1], `lượt ${Math.min(this.gangRound + 1, spec.rounds)}/${spec.rounds} · bắt được ${this.gangGood}`);
+        ctx.ui.cookHint(this.gangPos >= GAC_ZONE[0] && this.gangPos <= GAC_ZONE[1] ? 'Đèn đang vào VÙNG VÀNG — bấm “SOI ĐÈN” ngay!' : 'Đèn quét qua lại. Chờ tới vùng vàng rồi mới bấm.');
+        // Đèn pin lia theo vị trí quét; người chơi xoay người theo.
+        const m = this.meshes[1];
+        if (m) { m.position.set(this.gangProp[0] + this.gangRight[0] * (this.gangPos - 0.5) * 3.2, this.gangProp[1] + 1.55, this.gangProp[2] + this.gangRight[1] * (this.gangPos - 0.5) * 3.2); }
+        if (rp) rp.pitch = -0.12 + 0.2 * Math.sin(this.t * 1.4);
+      } else if (this.kind === 'gang_boc') {
+        if (this.gangHolding) {
+          this.gangHold += dt;
+          this.gangPos = bocPos(this.gangHold);
+          if (this.gangPos >= 1) { this.gangBocDrop(); return; }
+        }
+        ctx.ui.cookProg(this.gangPos, BOC_ZONE[0], BOC_ZONE[1], `thùng ${Math.min(this.gangRound + 1, spec.rounds)}/${spec.rounds} · lên ${Math.round(this.gangPos * 100)}%`);
+        ctx.ui.cookHint(this.gangHolding ? 'NHẢ “BUÔNG THÙNG” khi thanh vào VẠCH VÀNG!' : 'GIỮ nút “BỐC” rồi nhả đúng nhịp — thùng lên xe, buông sớm là rơi.');
+        const m = this.meshes[1];
+        if (m) m.position.set(this.gangProp[0], this.gangProp[1] + this.gangPos * (BOC_SECS * 0.36), this.gangProp[2]);
+        if (rp) rp.pitch = -0.1 + 0.35 * this.gangPos;
+      } else {
+        const hz = this.gangHazard;
+        ctx.ui.cookProg(this.gangRound / spec.rounds, 0, 1, `chặng ${Math.min(this.gangRound + 1, spec.rounds)}/${spec.rounds} · qua gọn ${this.gangGood}`);
+        ctx.ui.cookHint(hz ? hz.text : 'Hết đường rồi — dừng xe, giao hàng.');
+        // Xe máy chạy tới trước theo từng chặng, lách theo hướng đã chọn (nhích dần sang trái/phải).
+        const m = this.meshes[1];
+        const lane = (this.gangGood - this.gangRound / 2) * 0.22;
+        if (m) m.position.set(this.gangProp[0] + this.gangRight[0] * lane + this.gangFwd[0] * (this.gangRound / spec.rounds) * 2.2, this.gangProp[1], this.gangProp[2] + this.gangRight[1] * lane + this.gangFwd[1] * (this.gangRound / spec.rounds) * 2.2);
+        if (rp) rp.pitch = -0.05;
       }
     } else if (this.kind === 'mia_phu') {
       // Mini-game ép mía: thanh lực chạy qua lại, người chơi bấm khi con chạy vào vùng xanh.

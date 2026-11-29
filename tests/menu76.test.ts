@@ -32,12 +32,17 @@ describe('bỏ dải thanh trên cùng', () => {
   });
 });
 
-describe('chạm hàng nút khi bảng đang mở', () => {
-  it('chạm đúng nút đang mở thì đóng, chạm nút khác thì đổi sang bảng đó', () => {
-    // Hàng nút có z-index 5, nằm TRÊN tấm nền #modal ⇒ người chơi vẫn chạm được lúc bảng mở. Trước đây chỗ này
-    // lặng thinh vì `ctx.mode` đã là 'panel', người chơi tưởng nút hỏng.
-    expect(ui).toContain("if (this.modalName === p) { this.closePanel(); return; }");
-    expect(ui).toContain("ctx.sound.play('ui'); this.panel(p);");
-    expect(ui).toContain("if (ctx.mode !== 'panel' || !TABS_CLOSE.includes(p)) return;");
+describe('bảng đang mở thì nằm TRÊN hàng nút', () => {
+  it('#modal có z-index cao hơn #menub', () => {
+    // Lượt 76 từng cho hàng nút nằm trên tấm nền bảng; bảng cao như Cài đặt bị hàng nút che mất mấy dòng chữ đầu
+    // (ảnh probe `a77-2`). Lượt 77 đảo lại: bảng là trên cùng.
+    const modalZ = Number((css.match(/#modal \{[^}]*z-index: (\d+)/) || [])[1] ?? 0);
+    const menubZ = Number((css.match(/#menub \{[^}]*z-index: (\d+)/) || [])[1] ?? 0);
+    expect(modalZ).toBeGreaterThan(menubZ);
+  });
+
+  it('bộ bắt [data-p] chỉ chạy khi đang chơi', () => {
+    expect(ui).toContain("if (!b || ctx.mode !== 'play') return;");
+    expect((ui.match(/closest\('\[data-p\]'\)/g) ?? []).length).toBe(1);
   });
 });

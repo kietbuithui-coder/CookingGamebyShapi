@@ -79,6 +79,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #act2 button svg.ic { width: 1.7em; height: 1.7em; }
 #act2 button:active { transform: translateY(3px); border-bottom-width: 2px; }
 #act2 .hit { background: #ffe0dc; }
+/* Nút trấn lột đứng cạnh nút đấm, không dời vị trí nút đấm/nhảy người chơi đã sắp xếp. */
+#act2 .threat { position: absolute; right: calc(100% + .45em); top: 0; background: #ffe0dc; font-size: .83em; }
+#act2 .threat span { font-size: .62em; font-weight: 800; line-height: 1; margin-top: -.55em; }
+
 #act .main { width: 5.2em; height: 5.2em; border-radius: 50%; background: var(--yellow); border: 3px solid var(--ink); border-bottom-width: 6px; display: grid; place-items: center; font-weight: 800; box-shadow: 0 3px 0 var(--shadow); }
 #act .main svg.ic { width: 2.4em; height: 2.4em; } #act .main:active { transform: translateY(3px); border-bottom-width: 3px; }
 #act .main.dim { opacity: .4; background: var(--paper2); }
@@ -117,7 +121,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #dlg .opts .btn.red small, #dlg .opts .btn.green small { color: #fff; }
 
 /* ───── bảng ───── */
-#modal { inset: 0; background: rgba(20, 12, 6, .55); pointer-events: auto; display: grid; place-items: center; }
+/* Lượt 77: #modal phải NỔI TRÊN hàng bảy nút. Trước đây hàng nút (z-index 5) nằm trên tấm nền bảng, nên bảng cao
+   như Cài đặt bị hàng nút che mất mấy dòng chữ đầu (ảnh probe `a77-2`). Bảng đang mở thì bảng là trên cùng; đóng
+   bảng là hàng nút lại chạm được ngay. */
+#modal { inset: 0; background: rgba(20, 12, 6, .55); pointer-events: auto; display: grid; place-items: center; z-index: 7; }
 .panel { width: min(96vw, 58em); max-height: 94vh; max-height: 94dvh; background: var(--paper); border: 3px solid var(--ink); border-radius: 1.1em; box-shadow: 0 6px 0 var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
 .panel header { display: flex; align-items: center; gap: .5em; padding: .35em .6em; background: var(--paper2); border-bottom: 2px solid var(--line); }
 .panel header h2 { margin: 0; font-size: 1.15em; flex: 1; } .panel header .tabs { display: flex; gap: .3em; flex-wrap: wrap; }
@@ -589,3 +596,14 @@ svg.pg { width: 1.85em; height: 1.85em; fill: none; stroke: currentColor; stroke
    Đừng dựng lại dải thanh trừ khi người chơi đòi lại — lý do người chơi nêu là dải thanh chiếm mất một khoảng
    trời ngay trên đầu và đè lên khung cảnh.
 */
+
+/* ───── CHUYỂN VÁN SANG MÁY KHÁC (lượt 77) ─────
+   Khối trong Cài đặt: mã 6 ký tự (máy chủ giữ hộ) hoặc mã dài (chép tay). Điện thoại 390 px nên mọi thứ
+   xếp dọc, ô nhập và ô mã dài luôn rộng hết cỡ — chạm vào là chọn hết để chép. */
+.mvbox { border: 2px solid var(--line); border-radius: .7em; padding: .5em .6em; background: rgba(255, 255, 255, .35); }
+.mvbox p { margin: .3em 0; }
+.mvbox .pos { color: var(--green); font-weight: 700; }
+.mvbox .neg { color: var(--red); font-weight: 700; }
+.mvbox input, .mvbox textarea { font-family: inherit; color: var(--ink); }
+.mvbox textarea { resize: vertical; }
+.mvbox button[disabled] { opacity: .55; }

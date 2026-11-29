@@ -122,6 +122,17 @@ Quy ước cột **“Sửa ở”**: `tệp:dòng` của lần rà gần nhất
 | Chạm nút lúc bảng đang mở mà không có gì xảy ra | bộ bắt `[data-p]` trong `src/ui/ui.ts` (~dòng 143) | hàng nút có z-index 5, nằm TRÊN tấm nền `#modal` ⇒ người chơi chạm được. Phải xử lý: đúng bảng đang mở thì đóng, bảng khác thì đổi sang bảng đó |
 | Nút Đe doạ / Điện thoại hiện hay ẩn | `#menub` trong `ui.ts` (`id="phoneb"`, thêm nút threat nếu cần) | nút Điện thoại chỉ hiện khi đã có máy |
 
+## 3g. Chuyển ván sang máy khác (lượt 77)
+
+| Muốn đổi | Sửa ở | Ghi chú / bẫy |
+|---|---|---|
+| Bảng chữ / độ dài của mã 6 ký tự | `src/core/machuyen.ts` → `CODE_ABC`, `CODE_LEN` | bỏ hẳn `0 O 1 I L` (dễ đọc nhầm trên điện thoại); `tests/machuyen77.test.ts` canh |
+| Mã sống bao lâu, bản lưu tối đa | `CODE_TTL_MS`, `MAX_BYTES` cùng tệp | máy chủ giữ mã cũng có bản sao hai con số này — sửa cả hai |
+| Địa chỉ máy chủ giữ mã | `apiBase()` trong `src/core/machuyen.ts` | mặc định `./api/save`; gán `window.__SAVE_API` để trỏ máy chủ ngoài |
+| Giao diện khối Chuyển ván | `src/ui/panels.ts` → `mvBlock()` + `acts.mvPush/mvLong/mvPull/mvCopy` | trạng thái ở `mv`/`mv2` (cấp tệp) — bảng vẽ lại sau mỗi thao tác nên **không** để biến trong `build()` |
+| Ô nhập mã ở màn hình chính | `src/main.ts` → nhánh `k === 'pull'` / `'pullgo'` | máy mới **chưa có ván** thì không vào được Cài đặt ⇒ bắt buộc phải có ô này |
+| Máy chủ giữ mã | `vite.config.ts` → `saveStash()` (chạy thử) · `tools/save-server/server.mjs` (tự dựng) | **bẫy**: `_health` phải so trên chuỗi gốc trước khi lọc mã, vì bộ lọc bỏ chữ L |
+
 ## 4. Hình khối 3D
 
 | Muốn đổi | Sửa ở | Bẫy |
@@ -166,7 +177,7 @@ mục nào trùng neo**; `latestSteps()` không được gán `g.min` (đi nhanh
 | Việc | Lệnh |
 |---|---|
 | Soát kiểu | `npx tsc --noEmit` |
-| Toàn bộ luật chơi | `npx vitest run` (~17 s, 815 bài / 66 tệp) |
+| Toàn bộ luật chơi | `npx vitest run` (~18 s, 833 bài / 68 tệp) |
 | Dựng bản chơi được (ghi vào `docs/`) | `npm run build:pages` — **probe đọc `docs/`, sửa nguồn mà không build là probe ra bản cũ** |
 | Chụp ảnh / bấm chuột thật trong game | `cd tools/probe && node play.mjs steps/<tên>.mjs` → ảnh ở `tools/probe/out/<tên>/` |
 | Soát hình học (mặt trùng phẳng, biển bị che) | `steps/audit.mjs` |

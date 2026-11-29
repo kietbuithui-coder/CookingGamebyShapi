@@ -413,6 +413,12 @@ describe('tin xấu của băng', () => {
     expect(GG.troubleToday(g)).toBeNull();
   });
 
+  it('tin xấu giữ 40% lượt đủ điều kiện', () => {
+    const g = withGang('hem', 100, 3); g.gang!.since = 0; g.day = 10;
+    expect(GG.troubleToday(g, 0.399)).not.toBeNull();
+    expect(GG.troubleToday(g, 0.4)).toBeNull();
+  });
+
   it('bậc thấp chưa bị đòi tiền chạy việc', () => {
     const g = withGang('hem', 0, 1); g.gang!.since = 0;
     for (let d = 4; d < 40; d++) { g.day = d; const t = GG.troubleToday(g);

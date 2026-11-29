@@ -192,7 +192,9 @@ export const DOCK_WAGE_MIN = dockWage(0), DOCK_WAGE_MAX = dockWage(1);
 /** Số bao hàng tối đa một ngày ở bến chợ (trước lượt 59 là 12 bao). */
 export const DOCK_SACKS_DAY = 20;
 /** Tiền công mỗi bao hàng — vác tay từ xe tải vô sạp gạo Bà Hai. */
-export const DOCK_SACK_PAY = 6000;
+export const DOCK_SACK_PAY = 6000; // mức tham chiếu cũ dùng cân bằng
+/** Công từng bao dao động 5.000–8.000đ, bước 1.000đ. */
+export const sackWage = (roll: number) => 5000 + Math.min(3, Math.floor(clamp(roll, 0, 1) * 4)) * 1000;
 /** Số ca bốc cá tối đa một ngày (ca 110 phút, sáng sớm). */
 export const DOCK_SHIFTS_DAY = 2;
 /** Số ca chạy bàn / phụ quán cà phê tối đa một ngày (mỗi ca 60 phút, tính chung cả hai quán). */
@@ -841,7 +843,10 @@ function directEvents(g: Game, R: RNG) {
   const pool = EVENT_LIST.filter((e) => eligible(g, e)); if (!pool.length) return;
   const sum = pool.reduce((a, e) => a + e.w, 0);
   if (!R.chance(clamp(0.05 + sum * 0.012, 0, 0.3))) return;
-  startEvent(g, R.weighted(pool, (e) => e.w)!.id, R);
+  const chosen = R.weighted(pool, (e) => e.w)!;
+  // Bỏ 60% lượt phát sinh sự kiện băng, không tăng xác suất sự kiện khác.
+  if (['bang_goi', 'bang_doi', 'bang_dap'].includes(chosen.id) && !R.chance(0.4)) return;
+  startEvent(g, chosen.id, R);
 }
 
 // ───────────────────────── Nợ nần ─────────────────────────
@@ -1915,7 +1920,7 @@ function newDay(g: Game, R: RNG) {
     if (h > 0) toast(`Băng ${GANG_NAME(g)}: công an khu vực để ý thêm ${h} điểm.`, 'warn', 'badge');
     // Tin xấu của băng (đòi phần, đòi tiền chạy việc, khách sợ bỏ đi, công an gọi hỏi) — cờ để lớp game mở
     // hộp thoại có lựa chọn nộp hay chịu; lớp luật không tự mở hộp thoại.
-    const t = troubleToday(g);
+    const t = troubleToday(g, R.next());
     if (t) { g.gang.trouble = t.id; g.flags.gangTroubleDay = g.day; }
   }
   // sạp cố định: phí chỗ tính tự động mỗi ngày, thiếu tiền thì quầy phải đóng

@@ -35,7 +35,8 @@ import { LANDMARK_LIST } from '../data/landmarks';
 import { advice, pickAdvice, rememberAdvice } from '../sim/advice';
 import * as GANGTALK from './gangTalk';
 import * as GANGSIM from '../sim/gang';
-import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS } from '../data/gang';
+import { gangBonus, GANG_MINIS, type GangMiniId } from '../sim/gangMini';
+import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS, CONTRA_LIST } from '../data/gang';
 import { MB, MAT } from '../gfx/mb';
 import { ingModel } from '../gfx/props';
 
@@ -255,7 +256,7 @@ export class Acts {
         this.D(who(n), n,
           on ? `Vác được ${g.wd.sacks}/${R.DOCK_SACKS_DAY} bao rồi. Còn sức thì làm tiếp!`
             : left <= 0 ? `Hôm nay em vác đủ ${R.DOCK_SACKS_DAY} bao rồi, hết hàng. Mai ra sớm nha.`
-              : `Cần người vác bao từ xe tải vô sạp gạo Bà Hai. ${money(R.DOCK_SACK_PAY)} một bao, hôm nay còn ${left} bao. Làm không?`,
+              : `Cần người vác bao từ xe tải vô sạp gạo Bà Hai. 5.000–8.000₫ một bao, hôm nay còn ${left} bao. Làm không?`,
           [on ? { t: 'Em nghỉ, cảm ơn anh.', fn: () => { this.job = null; ctx.player.setCarry(''); this.way = null; } }
             : { t: 'Dạ làm!', sub: `Còn ${left} bao hôm nay`, off: left <= 0, fn: () => { this.job = { kind: 'dock', carrying: false }; this.setWay('dock', 'Xe tải — lấy bao hàng'); toast('Ra đuôi xe tải lấy bao hàng, vác tới sạp gạo Bà Hai.', 'info', 'box', true); } },
             { t: 'Có ca bốc cá không anh? — 110 phút', sub: cargoLeft > 0 ? `${money(R.DOCK_WAGE_MIN)}–${money(R.DOCK_WAGE_MAX)} · còn ${cargoLeft}/${R.DOCK_SHIFTS_DAY} ca hôm nay · 4h30–10h` : `Hôm nay anh nhận đủ ${R.DOCK_SHIFTS_DAY} ca rồi`,
@@ -687,7 +688,7 @@ export class Acts {
     return [
       {
         t: 'Xin một ca phụ hồ — nặng nhưng trả liền',
-        sub: !open ? `Công trình nhận người 7h–16h (bây giờ ${Math.floor(h)}h)` : left <= 0 ? `Hôm nay nhận đủ ${R.SITE_SHIFTS_DAY} ca rồi` : `${R.SITE_SHIFT_MIN} phút · ${money(R.SITE_WAGE_MIN)}–${money(R.SITE_WAGE_MAX)} · còn ${left}/${R.SITE_SHIFTS_DAY} ca`,
+        sub: !open ? `Công trình nhận người 7h–16h (bây giờ ${Math.floor(h)}h)` : left <= 0 ? `Hôm nay nhận đủ ${R.SITE_SHIFTS_DAY} ca rồi` : `${R.SITE_SHIFT_MIN} phút · ${money(R.SITE_WAGE_MIN)}–${money(R.SITE_WAGE_MAX)} · hao 24 sức, đói/khát và bẩn · thưởng tối đa 4.000₫, làm hỏng hoặc bỏ ca trừ tối đa 2.000₫ · còn ${left}/${R.SITE_SHIFTS_DAY} ca`,
         off: !open || left <= 0 || g.st.energy < 30,
         fn: () => this.siteShift(n),
       },
@@ -719,6 +720,33 @@ export class Acts {
     g.wd.siteCups = 0;
     ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
   }
+  /**
+   * Ba mini-game việc làm của băng (lượt 78). Gọi từ sổ việc (`gangTalk.jobMenu`) **sau** khi `doJob` đã trả tiền
+   * công: tiền công là chuyện chắc chắn, còn **thưởng/phạt khéo tay** thì phải chơi mới có.
+   *
+   * `n` là đại ca đang đứng nói chuyện (có thể không có) — cảnh dựng trước sào huyệt để người chơi thấy đúng chỗ
+   * mình đang làm việc, không phải một màn hình chơi rời khỏi thế giới.
+   */
+  gangMini(id: GangMiniId, pay: number, n?: Npc | null) {
+    ctx.ui.closeDialog();
+    ctx.anim.startGangMini(id, (job, good, total) => this.gangHandPay(job, good, total, pay), n ?? null);
+  }
+  /**
+   * Chốt sổ một ca băng: `sim/gangMini.gangBonus` quy điểm ra tiền thưởng/phạt (cộng vào/cắt từ công đã nhận),
+   * `GG.applyMiniResult` lo phần uy tín trong băng — không có lượt nào vừa được thưởng vừa được khen.
+   */
+  gangHandPay(id: GangMiniId, good: number, total: number, pay: number) {
+    const g = this.g, bonus = gangBonus(good, total, pay);
+    if (bonus > 0) R.earn(g, bonus, 'side');
+    else if (bonus < 0) R.spend(g, -bonus, 'other');
+    const d = GANGSIM.applyMiniResult(g, good, total);
+    sfx(bonus >= 0 ? 'coin' : 'nope');
+    if (bonus > 0) toast(`Làm gọn tay: đại ca thưởng thêm ${money(bonus)} (${good}/${total} lượt).` + (d > 0 ? ` Uy tín trong băng +${d}.` : ''), 'good', 'cash', true);
+    else if (bonus < 0) toast(`Làm hỏng ${total - good}/${total} lượt — bị trừ ${money(-bonus)} vào công, coi như tiền hàng rơi.` + (d < 0 ? ` Uy tín trong băng ${d}.` : ''), 'warn', 'cash', true);
+    else toast(`Ca này hoà: ${good}/${total} lượt gọn — không thưởng, không phạt.`, 'info', 'cash', true);
+    ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
+    bus.emit('save', 'việc băng');
+  }
   private siteShift(n: Npc) {
     const g = this.g;
     if (!R.siteOpenAt(hourOf(g))) { toast('Công trình chỉ nhận người 7h–16h.', 'info', 'clock'); return; }
@@ -733,8 +761,8 @@ export class Acts {
     const left = R.siteShiftsLeft(g);
     ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
     sfx('fix');
-    toast(`Phụ hồ một ca: nhận ${money(pay)}. Bụi đất bám đầy người nhưng có tiền cầm tay.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.SITE_SHIFTS_DAY} ca của ngày.`), 'good', 'cash', true);
-    ctx.npcs.say(n, 'Được đó, làm không nghỉ tay. Cầm tiền đi, mai còn việc tui kêu.', 3, 1);
+    toast(`Công phụ hồ tạm ứng ${money(pay)}. Xúc xong hoặc bỏ ca sẽ chốt thưởng / trừ tiền đất.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.SITE_SHIFTS_DAY} ca của ngày.`), 'good', 'cash', true);
+    ctx.npcs.say(n, 'Vào xúc ba xe nhé. Xong ca tao tính thưởng hoặc trừ tiền đất.', 3, 1);
     // Lượt 70: ca phụ hồ nay có mini-game xúc đất (1–2 phút thật). Điểm khéo tay cộng/trừ vào công ở `siteBonusPay`.
     ctx.anim.startSiteShift(n);
   }
@@ -912,9 +940,9 @@ export class Acts {
     const j = this.job, g = this.g; if (j?.kind !== 'dock' || !j.carrying) return; j.carrying = false; ctx.player.setCarry('');
     // Đã lấy bao trên vai từ trước mà hôm nay vác đủ trần rồi thì trả bao lại, không trả tiền — nếu không sẽ vác lố.
     if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi, trả bao lại cho anh Sáu. Mai ra sớm nha.`, 'info', 'box'); return; }
-    g.wd.sacks++; R.earn(g, R.DOCK_SACK_PAY, 'side'); sfx('coin'); g.st.energy = clamp(g.st.energy - 2.5, 0, STAT_MAX); g.st.hunger = clamp(g.st.hunger - 1.2, 0, STAT_MAX); g.st.hygiene = clamp(g.st.hygiene - 1, 0, STAT_MAX);
-    ctx.ui.float(`+${money(R.DOCK_SACK_PAY)}`, { x: ctx.player.x + ctx.player.fwd[0], y: 1.3, z: ctx.player.z + ctx.player.fwd[1] }, 'good');
-    if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi! Kiếm được ${money(R.DOCK_SACKS_DAY * R.DOCK_SACK_PAY)}.`, 'good', 'cash'); }
+    const pay = R.sackWage(Math.random()); g.wd.sacks++; R.earn(g, pay, 'side'); sfx('coin'); g.st.energy = clamp(g.st.energy - 2.5, 0, STAT_MAX); g.st.hunger = clamp(g.st.hunger - 1.2, 0, STAT_MAX); g.st.hygiene = clamp(g.st.hygiene - 1, 0, STAT_MAX);
+    ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x + ctx.player.fwd[0], y: 1.3, z: ctx.player.z + ctx.player.fwd[1] }, 'good');
+    if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi! Bao cuối được ${money(pay)}.`, 'good', 'cash'); }
     else { this.setWay('dock', `Xe tải — lấy bao hàng (còn ${R.sacksLeft(g)} bao)`); toast(`Còn ${R.sacksLeft(g)} bao nữa là hết hàng hôm nay.`, 'info', 'box'); }
   }
   dishes() {
@@ -960,7 +988,7 @@ export class Acts {
     const add = (name: string, res: string) => lines.push(`${lines.length + 1}. ${name} — ${res}`);
     const left = R.sacksLeft(g);
     add('Vác hàng bến chợ (4h30–10h)', left > 0
-      ? (sackOn ? `còn ${left}/${R.DOCK_SACKS_DAY} bao · ${money(R.DOCK_SACK_PAY)}/bao` : `còn ${left}/${R.DOCK_SACKS_DAY} bao, ngoài giờ`)
+      ? (sackOn ? `còn ${left}/${R.DOCK_SACKS_DAY} bao · 5.000–8.000₫/bao` : `còn ${left}/${R.DOCK_SACKS_DAY} bao, ngoài giờ`)
       : `đã vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay`);
     const cargo = R.dockShiftsLeft(g);
     add('Ca bốc cá bến cảng (4h30–10h, 110 phút)', cargo > 0
@@ -1050,6 +1078,30 @@ export class Acts {
     P.addHeat(g, P.HEAT_PUNCH);
   }
 
+  /** Chào hàng cho người đi đường hoặc hai mối cố định, không giao dịch với đại ca. */
+  offerGangGoods(n: Npc) {
+    const g = this.g, p = ctx.player;
+    const buyer: GANGSIM.ContraBuyer | null = n.fixedId === 'cafe' ? 'cafe' : n.fixedId === 'pawn' ? 'pawn'
+      : n.kind === 'ped' && n.arch.id !== 'congan' && n.state !== 'queue' && n.state !== 'toStall' ? 'street' : null;
+    if (!buyer || n.hidden || dist2(n.x, n.z, p.x, p.z) > 16 || !g.gang) { toast('Người mua không còn ở gần hoặc không nhận hàng.', 'warn'); return; }
+    const key = buyer === 'street' ? '' : `contraOffer_${buyer}`;
+    const used = () => buyer === 'street' ? n.contraDay === g.day : g.flags[key] === g.day + 1;
+    if (used()) { toast('Hôm nay đã chào người này rồi, hãy tìm người khác.', 'info'); return; }
+    const goods = CONTRA_LIST.filter(c => (g.gang?.stock?.[c.id] ?? 0) > 0);
+    if (!goods.length) { toast('Kho băng không còn hàng để chào.', 'info'); return; }
+    const chance = Math.round(GANGSIM.offerChance(buyer) * 100), heat = GANGSIM.offerHeat(buyer);
+    this.D(`Chào hàng cho ${n.name}`, n, `Băng giữ hàng trong kho và giao khi có khách nhận. Mỗi người chỉ chào một lần mỗi ngày; chào dù bị từ chối vẫn bị để ý +${heat}. Bị khám kho có thể mất hàng và bị phạt.`, [
+      ...goods.map(c => ({ t: `Chào ${c.name} — ${money(c.sell)}`, sub: `Còn ${g.gang!.stock?.[c.id]} · ${chance}% nhận mua · bị để ý +${heat} dù thành hay bại`, fn: () => {
+        if (used() || n.hidden || dist2(n.x, n.z, p.x, p.z) > 16) { toast('Người này đã được chào hoặc không còn ở gần.', 'warn'); return; }
+        const r = GANGSIM.offerContraband(g, c.id, buyer, Math.random());
+        if (r.status === 'unavailable') { toast('Hàng không còn trong kho.', 'warn'); return; }
+        if (buyer === 'street') n.contraDay = g.day; else g.flags[key] = g.day + 1;
+        toast(r.status === 'sold' ? `Khách nhận hàng: +${money(r.got)}; bị để ý +${r.heat}.` : `Khách từ chối, hàng vẫn còn; bị để ý +${r.heat}.`, r.status === 'sold' ? 'good' : 'warn', 'cash', true);
+        bus.emit('save', 'chao hang');
+      }})), { t: 'Thôi, không chào nữa.' },
+    ]);
+  }
+
   // ───────────────────────── Đe doạ người lạ (lượt 73) ─────────────────────────
   /** Bậc 4 trở lên mới có quyền “dọa người”: mở bảng chọn đe doạ người gần nhất. */
   threat() {
@@ -1062,7 +1114,7 @@ export class Acts {
     // Người bị đe: người đi đường gần nhất trong tầm 4 m, không phải trẻ con, không phải công an.
     let best: Npc | null = null, bd = 4 * 4;
     for (const n of ctx.npcs.list) {
-      if (n.hidden || n.kind === 'kid' || n.arch.id === 'congan') continue;
+      if (n.hidden || n.kind !== 'ped' || n.arch.id === 'congan') continue;
       const d = dist2(n.x, n.z, p.x, p.z); if (d < bd) { bd = d; best = n; }
     }
     if (!best) { toast('Không có ai gần đây để nói chuyện. Kiếm một người đứng gần (dưới 4 m).', 'info', 'chat'); return; }
