@@ -1788,3 +1788,168 @@ hộp thoại mở từ trên trời, người chơi không thấy ai tới).
 **Đo:** `tsc` sạch · **848/848 test (69 tệp)** · `npm run build` OK. Bài mới: `tests/gang78.test.ts` (17 bài).
 Nhật ký trong game lên bản **Lượt 78** (8 bản, bản Lượt 70 rơi ra); menu ẩn đổi 3 mục “Vừa thay đổi”
 (`mx_bang_bac_x3`, `mx_bang_lay_tien`, `mx_dan_em_di_toi`).
+
+## Lượt 79 — bốn quán rời gầm cầu, về thay bốn căn nhà cũ trên mặt tiền phố
+
+Người chơi: *“trừ vị trí quán buffet, còn lại mình không hài lòng cả. Mình muốn thay những toà hoặc cấu trúc cũ có
+sẵn trên phố, xoá chúng đi và thay thế bằng 4 cái mới thêm.”*
+
+**Giữ nguyên:** BUFFET BĂNG CHUYỀN 99K ở gầm cầu (kèm góc học công thức, ghế khách ngồi, `cafeSeat` venue `buffet`).
+
+**Bốn quán dời về nhà cũ.** Vẫn thủ thuật của `miaLot` (lượt 69): **đổi `kind` của lô có sẵn** trong
+`layout.planLots()` — không thêm lô, nên `planLots()` không lệch một con số RNG nào (`LOTS.length` vẫn 145,
+`thoitrang`/`mia_quan` vẫn nguyên).
+
+| lô | chỗ | bề rộng | kind / id |
+|---|---|---|---|
+| `02S at=34.1` | mặt tiền nam Xóm Lao Động (cạnh đường ra gầm cầu) | 5,13 m | `quanoc` / `oc_shop` |
+| `22S at=12.3` | toà kho cũ khu Kho Bãi | 9,87 m | `kholanh` / `cold_shop` |
+| `21S at=29.7` | nhà ở Khu Dân Cư (gần vựa ve chai) | 5,59 m | `dosacu` / `old_shop` |
+| `11N at=29.5` | mặt tiền bắc Phố Trung Tâm | 6,08 m | `bida` / `bida_shop` |
+
+**Dựng cảnh:** `world/street79.ts` — bốn builder toạ độ lô (x 0…w, z 0…d) theo đúng khuôn `buildMiaShop`:
+`shell()` (thềm, hai vách, vách sau, mái, sàn gạch) + `counter()` + `front()` (biển, mái hiên, cửa cuốn).
+Quán ốc: ba nồi ốc trên quầy + sáu bàn nhựa + ghế khai `cafeSeat` venue `oc`. Kho lạnh: quầy cân cá, hai buồng
+lạnh inox, thùng xốp/đá cây. Đồ cũ: quầy bày tivi–quạt–radio, hai dãy giá treo, xe đạp cũ. Bida: quầy tính giờ +
+hai bàn nỉ xanh có đèn thả trần + kệ gậy. **Quầy không kê hết bề ngang** — chừa lối đi để khách vô tới bàn.
+
+**Neo:** `v_<id>` = chỗ người bán đứng sau quầy, `<id>_quay` = chỗ khách đứng, `<id>_vao` = **ngoài hè** (đích của
+mục đi nhanh, thả xuống chỗ trống chứ không thả vào giữa bàn ghế). Tên neo giữ nguyên nên `landmarks.ts`,
+`people.ts`, `devPoints` tele và `interact` không phải sửa gì.
+
+**Gầm cầu:** `night77.ts` chỉ còn buffet; bốn khối dựng cũ (ốc/kho/đồ cũ/bida) đã xoá, `counter()`/`table2()`
+không dùng nữa cũng bỏ.
+
+**Giờ mở cửa:** `data/hours.ts` thêm `quanoc [15,24] · kholanh [4,21] · dosacu [7,23] · bida [10,24]`, khớp
+`rules.ocOpenAt/coldOpenAt/oldOpenAt/bidaOpenAt` (test canh: trong giờ bảng nói mở thì luật cũng phải nói mở).
+
+**Đo:** `tsc` sạch · **856/856 test (70 tệp)** · `npm run build` OK. Nhật ký lên **Lượt 79** (8 bản, Lượt 71 rơi
+ra); menu ẩn: 4 mục “vừa thay đổi” (`mx_quan_oc_pho`, `mx_kho_lanh_pho`, `mx_do_cu_pho`, `mx_bida_pho`) + 5 mục
+đi nhanh cũ đổi mô tả theo chỗ mới. Bài mới: `tests/street79.test.ts` (8 bài).
+
+---
+
+# Lượt 80 — chạy đỡ mất sức, CLB bida có ván bida thật
+
+**Thanh năng lượng khi chạy.** Người chơi: “giảm độ tụt của thanh năng lượng đi 0,2 khi chạy” ⇒ hiểu là **giảm
+20%** độ tụt: `STAMINA_RUN_DRAIN = 0.08` (trước 0,1), nên thanh đầy chạy liền **12,5 giây** thay vì 10 giây
+(`rules.staminaRunSecs`). Giữ nguyên `staminaRegen` 0,09/0,05 — chỉ đổi độ tụt, không đổi tốc độ hồi. Người đang
+thương / hết pin vẫn đuối nhanh hơn theo hệ số `clamp(1 + hp + energy, 1, 1.6)` ⇒ trần 0,128/giây.
+Test cứng số cũ (10 s, 0,16) trong `tests/stamina53.test.ts` đã sửa theo hằng số mới, thêm bài canh `staminaRunSecs ≈ 12,5`.
+
+**Bida: bỏ mini-game giữ/nhả, làm ván thật.** Trước đây “Chơi một ván” chỉ là một `startOddJob` canh tay. Nay
+`AnimSystem.startBida(cx, cz, npc, done)` dựng **bàn 8 feet thật** — `BIDA_HW 0.78 × BIDA_HL 1.46` (1,56 m × 2,92 m),
+bi `BIDA_R 0.028` (5,6 cm), **sáu lỗ** (`BIDA_POCKETS`: bốn góc + hai lỗ giữa hai băng dài; băng ngắn không có lỗ),
+một bi cái trắng + ba bi màu.
+
+- **Điều khiển:** ◀ ▶ xoay hướng cơ (±0,95 rad ≈ ±54°), **GIỮ** nút ĐÁNH cho lực dâng theo tam giác (2,2 s lên
+  hết), **NHẢ** để đánh. Lực 1,0–4,6 m/s (`1.0 + pow × 3.6`).
+- **Vật lý** (`bidaPhysics`): bi lăn có ma sát `exp(-2.1·dt)`, đập băng **nảy lại ×0,75** (−25% lực), bi đụng bi
+  truyền lực theo pháp tuyến (0,92 / 0,98), rơi lỗ thì tính bi và tắt bi đó.
+- **Luật:** 3 lượt (`bidaShots = 3`). Bi cái rơi lỗ ⇒ **mất lượt** và bi cái về chỗ cũ. `potted ≥ 2` ⇒ ăn cược
+  `BIDA_WIN` + rep 0,2; `= 1` ⇒ hoà, hoàn `BIDA_FEE`; `0` ⇒ mất tiền bàn. Ván nào cũng tốn `{e:-4, m:6, t:-2}`.
+- **Dựng quanh bàn thật:** `street79.ts` khai neo `bida_ban` ở tâm bàn đầu tiên (`bz === 3.9`, cao 0,9); `acts.ts`
+  dùng neo đó (thiếu neo thì rơi về `player + hướng × 2,2`) nên cảnh ván chạy đúng chỗ người chơi đứng, không
+  nhảy sang chỗ khác trong quán.
+
+**Đo:** `tsc` sạch · **864/864 test (71 tệp)** · `npm run build` OK. Nhật ký lên **Lượt 80** (8 bản, Lượt 72 rơi
+ra); menu ẩn: 3 mục mới (`mx_chay_bo_suc`, `mx_bida_ban_that`, `mx_bida_hoc_co`). Bài mới:
+`tests/bida80.test.ts` (8 bài — canh thanh năng lượng + canh ván bida).
+
+## Sửa ngay sau Lượt 80 — camera ván bida bị quầy che
+
+Người chơi gửi ảnh chụp: mở ván bida ra chỉ thấy **một mảng tường xám**, không thấy bàn. Hai lỗi chồng lên nhau:
+
+1. **Camera đứng sai chỗ.** Bản đầu đặt người chơi cách tâm bàn 1,95 m rồi lùi camera thêm 1,25 m nữa
+   ⇒ camera ở **3,2 m** sau tâm bàn. Bàn số 1 nằm sát quầy tính giờ (quầy cao 1,18 m, tủ kết trên quầy
+   1,8 m), nên chỗ ấy rơi đúng vào quầy/tủ — khung hình toàn một mặt phẳng.
+   *Sửa:* phép tính tách ra `src/game/bidaCam.ts` (thuần toán, test được): camera **2,35 m** từ tâm bàn,
+   cao **1,76 m**, FOV **66°** (đủ thấy bàn dài 2,92 m); **người chơi đứng 2,9 m — sau camera** nên thân
+   nhân vật không chắn tầm nhìn. Thêm `AnimSystem.bidaClearDist`: bắn một tia ngang từ tâm bàn ra chỗ
+   định đặt camera, vướng đồ thật (quầy, tủ, ghế) thì nép vào, **không gần hơn 1,75 m** (nửa đường chéo
+   bàn là 1,66 m ⇒ camera không bao giờ chui vào bàn).
+2. **Bàn vẽ thấp hơn bàn có sẵn.** Bàn dựng sẵn của quán có mặt nỉ 1,055 m và năm viên bi trang trí quanh
+   1,08 m; ván lại vẽ mặt nỉ ở 0,77 m ⇒ **bi của ván bị chôn dưới mặt bàn cũ**, chỉ hở viền gỗ. *Sửa:*
+   hằng số `BIDA_FELT = 1.125` — mặt nỉ của ván cao hơn cả bi trang trí cũ, thân bàn cao 0,81–1,11 m nuốt
+   luôn khung gỗ 1,5 × 2,3 m của bàn cũ; bi/cơ/đường ngắm đặt theo `BIDA_BALL_Y` thay cho số cứng 0,782.
+
+**Đo:** `tsc` sạch · test bida 13/13 · `npm run build` OK. Bài mới trong `tests/bida80.test.ts`: canh
+khoảng cách camera 1,75–2,35 m cho 6 hướng người chơi hay đứng, người chơi luôn xa hơn camera, FOV được
+truyền xuống `p.view`, và mặt nỉ của ván phải cao hơn mặt bàn cũ.
+
+## Sửa lần 2 — bàn bida vẽ trên khung 2D, không còn “bị tường che”
+
+Người chơi báo tiếp: *“cả chơi bida và xem đều không hoạt động (bị trừ tiền)”*. Nghĩa là tiền bàn vẫn
+bị trừ nhưng không thấy ván đâu. Đã kiểm bằng bài chạy thật trong node (`tests/bida80flow.test.ts`):
+logic ván chạy đúng, nên thủ phạm vẫn là **cảnh 3D** — dựng một bàn bida trong căn quán chật rồi trông
+vào camera là đánh cược, camera nép đâu cũng có thể rơi sau quầy/tủ.
+
+**Cách sửa:** bỏ hẳn bàn/bi/cơ dựng bằng hình khối 3D. Bàn nay do `src/game/bidaBoard.ts` **vẽ bằng
+canvas 2D** trên một khung phủ giữa màn hình (`.bida-wrap` / `.bida-canvas` trong `ui/style.css`, gắn
+vào `#cook .custom`) — cùng khuôn với bàn cờ của Ông Tư. Khung vẽ có: khung gỗ, mặt nỉ, **sáu lỗ**,
+ba bi màu đánh số 9–10–11, bi cái, **đường ngắm nét đứt + vòng “bi ma”** ở chỗ chạm đầu tiên
+(`firstContact`), cây cơ lùi ra theo lực. Vật lý vẫn tính bằng mét (`anim.bidaPhysics`), `toPx` chỉ đổi
+sang điểm ảnh ⇒ phần luật không biết gì về màn hình.
+
+**Lượt “ngồi coi” cũng là một ván thật:** `startBida(..., watch = true)` cho chú Chín tự canh cơ ba
+lượt (nhắm vào bi còn sống + lệch tay ngẫu nhiên), người chơi ngồi ghế xem; hết ván mới tính tiền
+nước. Trước đây bấm xong chỉ trừ 5.000₫ rồi im.
+
+**Không bao giờ mất tiền oan:** `bidaAbort()` (nút “Bỏ ra”) báo `done(-1, 0)` ⇒ lớp game hoàn tiền bàn
+(hoặc tiền nước ở ván coi); mở ván mà lỗi thì `try/catch` hoàn tiền + báo lỗi ra màn hình. Một cú đánh
+cũng không lăn quá 20 giây (`bidaShotT`) nên ván không kẹt ở “bi đang lăn”.
+
+**Đo:** `tsc` sạch · **879/879 test (74 tệp)** · `npm run build` OK. Bài mới: `tests/bida80flow.test.ts`
+(3 bài — chạy trọn 3 lượt rồi trả kết quả, ván coi tự đánh hết, bỏ ngang thì hoàn tiền).
+
+## Sửa lần 5 — xoay trọn vòng, sáu lượt đánh
+
+Người chơi dặn: *“tăng góc xoay được thêm và cho tới 6 lượt đánh banh”*.
+
+- **Ngắm trọn 360°**: trước đây `bidaAim` bị chặn trong ±0,95 rad (±54°) nên có bi nằm sau lưng bi cái là
+  bó tay. Nay góc **tự gói về (−π, π]** bằng `wrapAngle` (`game/bidaBoard.ts`), xoay mãi cũng không kẹt ở
+  hai đầu; tốc độ xoay `BIDA_AIM_SPEED = 1,9 rad/giây` (trước 1,15) — một vòng 2π mất ~3,3 giây.
+- **Sáu lượt** (`BIDA_SHOTS = 6`): ván trả `done(potted, 6)`, nhãn nút “ĐÁNH … còn N lượt” tự đếm. Vào hết
+  ba bi thì **dừng sớm** (đánh tiếp cũng không còn gì để vào). Thanh bước 1–2–3 trong khung mini-game chia
+  lại theo 6 lượt (`Math.floor(done / 6 × 3)`).
+- Chế độ ngồi coi cũng sáu lượt, và chú Chín nhắm thẳng bi còn sống (bỏ chặn ±54° cũ).
+
+**Đo:** `tsc` sạch · test bida 48/48 (bốn tệp liên quan) · `npm test` xanh · `npm run build` OK.
+
+## Sửa lần 7 — luật ăn thua chốt lại
+
+Người chơi dặn: *“hoà ván tính khi vào 2 trái, 1 trái vẫn tính lỗ 15k”*. Bảng thưởng trong `acts.bidaOpts`
+đổi thành ba bậc, khớp đúng câu đó (ván sáu lượt, ba bi mục tiêu):
+
+| vào lỗ | kết quả | tiền |
+|---|---|---|
+| 3/3 bi | **thắng** | ăn cược `BIDA_WIN` 40.000₫ (đã trừ 15.000₫ tiền bàn) + rep 0,2 |
+| 2/3 bi | **hoà** | chú Chín trả lại 15.000₫ tiền bàn |
+| 0–1 bi | **thua** | mất 15.000₫ tiền bàn |
+
+Trước đây 2 bi đã tính là ăn cược và 1 bi là hoà — nay dịch lên một bậc đúng như người chơi nói; câu thoại
+của chú Chín cũng đổi theo (vào 1 bi: *“Một bi thì chưa tính, hai bi mới hoà”*). Mô tả trong hộp thoại, nhật
+ký và mục Test ẩn đều sửa cho khớp; bài test canh ba bậc (`potted >= 3`, `potted === 2`, còn lại thua).
+
+**Đo:** `tsc` sạch · test bida + changelog + devPoints 50/50 · `npm test` xanh · build OK.
+
+## Sửa lần 8 — ăn buffet thành mini-game thật (dài hơn, vui hơn, lại sức)
+
+Người chơi dặn: *“làm mini game ăn buffet dài một tí (hồi thêm điểm vui nữa nha và hồi sức lẫn tí nước)”*.
+
+Trước đây “Ăn buffet — 99.000₫” là **một cú bấm ăn liền**: trừ tiền, cộng `{h:80, t:45, m:14, e:6}`, xong.
+
+- **Mini-game mới** `anim.startBuffetEat` (`kind = 'buffet_eat'`, dùng chung bộ GIỮ/NHẢ của lượt 77):
+  đứng trước băng chuyền (`anchor buffet_quay`), suất **12 đĩa** — dài gấp bốn ca làm việc ba lượt.
+  Mỗi đĩa một nhịp: GIỮ nút **GẮP ĐĨA** cho kim dâng (2,0 giây đầy), NHẢ trong vùng vàng
+  `[0,58 · 0,80]` (hẹp hơn ca làm việc vì đây là ăn chơi) là gắp trúng; trượt thì đĩa chạy mất,
+  **không bị phạt tiền**.
+- **Luật thưởng** `R.buffetMeal(plates)` trong `sim/rules.ts` (hàm thuần, có test): no 50→86,
+  nước 24→48, **vui 20→44** (bản cũ chỉ 14), **sức 10→24** (bản cũ chỉ 6). Tỉ lệ theo số đĩa gắp được
+  nên ăn hụt vẫn hơn bản ăn liền cũ một chút — bỏ 99.000₫ mà không được gì thì ức.
+- **Tính tiền cuối bữa** (đúng quy ước “đừng trừ tiền khi không chơi được”): `R.spend` nằm trong hàm
+  `eat` chạy sau đĩa cuối; bỏ dở giữa chừng hay mở mâm lỗi thì **không mất đồng nào** (có `try/catch`).
+- Nhớ nối `'buffet_eat'` vào nhánh cập nhật kim GIỮ/NHẢ trong `act()` — quên là kim đứng im, mini-game
+  “không hoạt động” dù mở được.
+
+**Đo:** `tsc` sạch · `tests/buffet82.test.ts` 7 bài mới · `npm test` 893/893 (75 tệp) · build OK.

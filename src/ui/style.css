@@ -178,6 +178,9 @@ input[type=range] { width: 100%; accent-color: var(--red); pointer-events: auto;
 #cook .quit { position: absolute; left: .6em; top: .5em; }
 #cook .card { position: absolute; right: .7em; top: .5em; background: var(--paper); border: 2px solid var(--ink); border-radius: .7em; padding: .2em .55em; font-size: .86em; font-weight: 600; max-width: 13em; } #cook .card b { display: block; color: var(--red); } #cook .card div { opacity: .55; } #cook .card div.cur { opacity: 1; font-weight: 800; background: var(--yellow); border-radius: .4em; padding: 0 .3em; margin: 0 -.3em; } #cook .card div.done { text-decoration: line-through; opacity: .4; }
 #cook .custom { position: absolute; inset: 0; pointer-events: none; }
+/* ── bàn bida lượt 80: vẽ bằng canvas 2D phủ giữa màn hình, luôn thấy trọn dù cảnh 3D có bị khuất ── */
+.bida-wrap { position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); pointer-events: none; }
+.bida-canvas { display: block; width: min(42vh, 76vw); max-height: 62vh; aspect-ratio: 0.58; border-radius: .55em; box-shadow: 0 8px 24px rgba(0, 0, 0, .5), 0 0 0 2px rgba(20, 12, 6, .55); }
 .chess-wrap { position: absolute; left: 55%; top: 53%; transform: translate(-50%, -50%); pointer-events: auto; display: flex; gap: .55em; align-items: flex-start; z-index: 5; }
 .chess-frame { background: linear-gradient(145deg, #5c381c, #3d2310); border: 3px solid #221308; border-radius: .85em; padding: .42em .5em; box-shadow: 0 10px 26px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 230, 180, .28); display: flex; flex-direction: column; gap: .28em; }
 .chess-bar { display: flex; align-items: center; justify-content: space-between; gap: .5em; color: #fff7e4; font-size: .8em; font-weight: 700; padding: .08em .3em; background: rgba(20, 12, 6, .55); border-radius: .45em; }

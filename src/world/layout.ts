@@ -63,7 +63,9 @@ export type Style = 'office' | 'rich' | 'mid' | 'poor' | 'ware';
 export type LotKind = 'house' | 'alley' | 'minimart' | 'equip' | 'eatery' | 'bank' | 'hotel' | 'tro' | 'kiosk' | 'scrap' | 'site' | 'motel'
   | 'pawn' | 'cafe' | 'temple' | 'depot' | 'school' | 'spot' | 'pharmacy' | 'tower' | 'apartment'
   | 'canho' | 'nharieng' | 'cuahang' | 'hospital' | 'police' | 'net' | 'barber' | 'thoitrang'
-  | 'mia';
+  | 'mia'
+  // lượt 79: bốn quán thay chỗ bốn căn nhà/toà kho cũ trên mặt tiền phố
+  | 'quanoc' | 'kholanh' | 'dosacu' | 'bida';
 export interface Lot { bx: number; bz: number; face: Face; at: number; w: number; d: number; kind: LotKind; style: Style; fr: Frame; seed: number; id?: string; district: District; }
 
 interface Special { at: number; w: number; kind: LotKind; id?: string; d?: number; }
@@ -146,6 +148,25 @@ export const LOTS: Lot[] = [];
   // lô khác giữ nguyên đúng như trước.
   const miaLot = LOTS.find((l) => l.bx === 1 && l.bz === 1 && l.face === 'N' && l.at === 18 && l.kind === 'house' && !l.id);
   if (miaLot) { miaLot.kind = 'mia'; miaLot.id = 'mia_quan'; }
+
+  // LƯỢT 79 — BỐN QUÁN ĐỔI CHỖ: người chơi chê bốn chỗ ốc / kho lạnh / đồ cũ / bida dựng thành dãy dưới gầm cầu
+  // (chỉ buffet ở lại). Họ dặn “thay những toà hoặc cấu trúc cũ có sẵn trên phố, xoá chúng đi và thay thế bằng
+  // 4 cái mới”. Vẫn đúng thủ thuật của `miaLot`: **đổi `kind` của lô đã có**, không thêm lô ⇒ `planLots()`
+  // không lệch một con số RNG nào, mọi lô khác giữ nguyên bề rộng và vị trí.
+  //   quanoc  → nhà 5,13 m mặt tiền nam Xóm Lao Động (cạnh đường ra gầm cầu, chỗ nhậu của dân lao động)
+  //   kholanh → toà kho cũ 9,87 m mặt tiền nam khu Kho Bãi (lô rộng nhất, đủ hai buồng lạnh)
+  //   dosacu  → nhà 5,59 m mặt tiền nam Khu Dân Cư (gần vựa ve chai `scrap2`)
+  //   bida    → nhà 6,08 m mặt tiền bắc Phố Trung Tâm (chỗ chơi của dân văn phòng)
+  const street79: [number, number, Face, number, number, LotKind, string][] = [
+    [0, 2, 'S', 34.1, 0.3, 'quanoc', 'oc_shop'],
+    [2, 2, 'S', 12.3, 0.2, 'kholanh', 'cold_shop'],
+    [2, 1, 'S', 29.7, 0.3, 'dosacu', 'old_shop'],
+    [1, 1, 'N', 29.5, 0.3, 'bida', 'bida_shop'],
+  ];
+  for (const [bx, bz, face, at, tol, kind, id] of street79) {
+    const lot = LOTS.find((l) => l.bx === bx && l.bz === bz && l.face === face && Math.abs(l.at - at) <= tol && !l.id);
+    if (lot) { lot.kind = kind; lot.id = id; }
+  }
 })();
 export const lotById = (id: string) => LOTS.find((l) => l.id === id)!;
 /** Điểm thế giới của toạ độ cục bộ trong một lô (lx tính từ mép trái lô). */

@@ -624,9 +624,15 @@ export function staminaRegenMul(g: Game): number {
 export function staminaRegen(g: Game, moving: boolean): number {
   return (moving ? 0.05 : 0.09) * staminaRegenMul(g);
 }
-/** Thể lực mất mỗi giây khi chạy — máu thấp/pin cạn thì mau đuối hơn, tối đa gấp 1,6 lần. */
+/**
+ * Thể lực mất mỗi giây khi chạy — máu thấp/pin cạn thì mau đuối hơn, tối đa gấp 1,6 lần.
+ *
+ * Lượt 80: người chơi dặn *“giảm độ tụt của thanh năng lượng đi 0,2 khi chạy”* ⇒ giảm 20%: gốc 0,1 → **0,08**
+ * mỗi giây. Thanh đầy chạy liền được 12,5 giây (trước 10 giây). Mọi hệ số theo máu/pin giữ nguyên.
+ */
+export const STAMINA_RUN_DRAIN = 0.08;
 export function staminaDrain(g: Game): number {
-  return 0.1 * clamp(1 + (1 - staminaHpMul(g)) * 0.6 + (1 - staminaEnergyMul(g)) * 0.4, 1, 1.6);
+  return STAMINA_RUN_DRAIN * clamp(1 + (1 - staminaHpMul(g)) * 0.6 + (1 - staminaEnergyMul(g)) * 0.4, 1, 1.6);
 }
 /** Chạy liên tục được bao nhiêu giây từ thanh đầy (thang 0–1) — để menu test và tài liệu so sánh. */
 export const staminaRunSecs = (g: Game) => 1 / staminaDrain(g);
@@ -2104,6 +2110,20 @@ export const COLD_SELL_MUL = 0.88, COLD_BUY_MUL = 1.12;
 export const OLD_JUNK_MUL = 1.35, OLD_LOT_PRICE = 15000;
 /** Bida: tiền bàn một ván và tiền thắng cược nhỏ. */
 export const BIDA_FEE = 15000, BIDA_WIN = 40000;
+/**
+ * Buffet băng chuyền (lượt 80, sửa 8): một suất có **12 đĩa** phải gắp trên băng chuyền (trước đây ăn
+ * buffet là bấm một cái ăn liền). Gắp được càng nhiều đĩa thì càng no, càng vui, càng lại sức và có
+ * thêm chút nước ngọt — người chơi dặn: “hồi thêm điểm vui nữa và hồi sức lẫn tí nước”.
+ *
+ * So với bản ăn liền cũ (no 80 · nước 45 · vui 14 · sức 6): ăn trọn 12 đĩa được **vui 44** (hơn gấp
+ * ba) và **sức 24** (gấp bốn), nước 48; gắp hụt nhiều thì vẫn hơn bản cũ một chút về vui/sức — bỏ tiền
+ * 99.000₫ mà ăn không được gì thì ức lắm.
+ */
+export const BUFFET_PLATES = 12;
+export function buffetMeal(plates: number): { h: number; t: number; m: number; e: number } {
+  const k = clamp(plates / BUFFET_PLATES, 0, 1);
+  return { h: Math.round(50 + 36 * k), t: Math.round(24 + 24 * k), m: Math.round(20 + 24 * k), e: Math.round(10 + 14 * k) };
+}
 
 /**
  * Số ca đêm còn lại của một chỗ (buffet/ốc/kho/sạp) — ghi gọn trong `g.flags['ns_<id>']` dạng

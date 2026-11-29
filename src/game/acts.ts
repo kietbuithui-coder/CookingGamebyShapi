@@ -709,16 +709,32 @@ export class Acts {
     const opts: Opt[] = [
       {
         t: `Ăn buffet — ${money(R.BUFFET_PRICE)}`,
-        sub: open ? `No ${Math.round(g.st.hunger)}/${STAT_MAX} · ăn tại chỗ, đĩa chạy vòng quanh quầy` : 'Quán mở 16h tới 1h sáng',
+        sub: open
+          ? `Suất ${R.BUFFET_PLATES} đĩa trên băng chuyền · no ${Math.round(g.st.hunger)}/${STAT_MAX} · gắp chuẩn thì vui hơn, lại sức, thêm chút nước`
+          : 'Quán mở 16h tới 1h sáng',
         off: !open || g.cash < R.BUFFET_PRICE,
         fn: () => {
-          if (!R.spend(g, R.BUFFET_PRICE, 'food')) return;
-          R.advance(g, 75, this.act());
-          // Ăn buffet thì no căng, khát nước, nhưng tinh thần lên hẳn — ăn no ở chỗ đông người là một cái thú.
-          R.consume(g, { h: 80, t: 45, m: 14, e: 6 });
-          sfx('eat');
-          say('Ăn hết đĩa này tới đĩa khác nghen em, băng chuyền chạy hoài. No rồi thì nghỉ, đừng cố.');
-          toast(`Ăn buffet no căng: ${money(R.BUFFET_PRICE)} một suất, ăn bao nhiêu đĩa cũng được.`, 'good', 'food', true);
+          // Lượt 80 (sửa 8): ăn buffet là MINI-GAME THẬT — gắp 12 đĩa trên băng chuyền (xem
+          // `anim.startBuffetEat`). Tính tiền CUỐI BỮA: bỏ dở giữa chừng hay lỗi mở mâm thì không mất
+          // đồng nào, đúng kiểu người chơi đã dặn “đừng trừ tiền khi không chơi được”.
+          if (!open || g.cash < R.BUFFET_PRICE) return;
+          const eat = (plates: number, total: number) => {
+            if (!R.spend(g, R.BUFFET_PRICE, 'food')) { toast(`Ví không đủ ${money(R.BUFFET_PRICE)} — anh Hai cho khất, lần sau trả.`, 'warn', 'cash'); return; }
+            R.advance(g, 90, this.act());
+            const eff = R.buffetMeal(plates);
+            R.consume(g, eff);
+            sfx('eat');
+            say(plates >= total * 0.75 ? 'Ăn dữ nghen em, đĩa nào cũng vét sạch. Băng chuyền chạy hoài, cứ tự nhiên.'
+              : plates >= total * 0.4 ? 'Từ từ thôi em, gắp hụt hoài là đói bụng đó nghen.'
+              : 'Em ăn kiểu gì mà đĩa rớt lạch bạch vậy? Ngồi lại anh chỉ cách gắp.');
+            toast(`Ăn buffet ${plates}/${total} đĩa: no +${eff.h}, vui +${eff.m}, lại sức +${eff.e}, nước +${eff.t} — hết ${money(R.BUFFET_PRICE)}.`, 'good', 'food', true);
+          };
+          try {
+            ctx.anim.startBuffetEat(n, eat);
+          } catch (err) {
+            ctx.anim.stop();
+            toast(`Không mở được mâm buffet — chưa trừ đồng nào. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'cash', true);
+          }
         },
       },
       { t: 'Học công thức ở góc bếp mở', sub: `Học phí rẻ hơn ngoài tiệm (${Math.round(R.BUFFET_LEARN_MUL * 100)}%) · chủ quán chỉ tận tay`, fn: () => this.buffetLearn(n) },
@@ -905,24 +921,64 @@ export class Acts {
     return [
       {
         t: `Chơi một ván — ${money(R.BIDA_FEE)}`,
-        sub: 'Đánh khéo 3/3 thì ăn cược, dở quá thì mất tiền bàn',
+        sub: 'Bàn thật: ngắm hướng, giữ nút lấy lực rồi buông — vào cả 3 bi là ăn cược, 2 bi là hoà',
         off: !open || g.cash < R.BIDA_FEE,
         fn: () => {
           if (!R.spend(g, R.BIDA_FEE, 'other')) return;
-          R.advance(g, 20, this.act());
-          ctx.anim.startOddJob('CLB BIDA HẠNG NHẤT', ['Ngắm đường bi', 'Đánh nhẹ tay', 'Kết thúc ván'], 'ĐÁNH BI', 3, 3.0, (good, total) => {
+          R.advance(g, 25, this.act());
+          // Lượt 80: ván bida thật (bàn 8 feet vẽ trên khung 2D, bi lăn, sáu lỗ). Neo `bida_ban` = tâm
+          // bàn trong CLB; không thấy neo (bản đồ cũ) thì cho ván chạy ngay trước mặt người chơi.
+          const a = ctx.world.anchors.bida_ban;
+          const cx = a ? a.x : ctx.player.x + Math.sin(ctx.player.yaw) * 2.2;
+          const cz = a ? a.z : ctx.player.z + Math.cos(ctx.player.yaw) * 2.2;
+          const open = () => ctx.anim.startBida(cx, cz, n, (potted) => {
+            // Bỏ ván giữa chừng (nút Bỏ ra): trả lại tiền bàn, không tính là thua.
+            if (potted < 0) { g.cash += R.BIDA_FEE; toast('Bỏ ván giữa chừng — chú Chín trả lại tiền bàn.', 'info', 'cash'); return; }
             R.consume(g, { e: -4, m: 6, t: -2 });
-            if (good >= 3) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
-            else if (good >= 2) { sfx('ok'); toast('Ván này hoà, chú Chín trả lại tiền bàn.', 'info', 'cash'); g.cash += R.BIDA_FEE; }
-            else { sfx('nope'); toast(`Thua ván bida, mất ${money(R.BIDA_FEE)} tiền bàn.`, 'warn', 'cash'); say('Từ từ em, bida là nghề canh tay, chơi hoài mới quen.'); }
+            // Lượt 80 (sửa 7) — luật ăn thua người chơi chốt lại: vào CẢ 3 bi mới ăn cược, vào 2 bi là
+            // HOÀ (chú Chín trả lại tiền bàn), còn 1 bi trở xuống thì vẫn tính thua — mất 15.000₫ tiền bàn.
+            if (potted >= 3) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida ${potted}/3 bi: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
+            else if (potted === 2) { g.cash += R.BIDA_FEE; sfx('ok'); toast('Hoà ván 2/3 bi — chú Chín trả lại tiền bàn, coi như làm quen bàn.', 'info', 'cash'); say('Hai bi là hoà rồi, ván sau ráng thêm một bi nữa nghen.'); }
+            else { sfx('nope'); toast(`Vào ${potted}/3 bi — thua ván, mất ${money(R.BIDA_FEE)} tiền bàn.`, 'warn', 'cash'); say(potted === 1 ? 'Một bi thì chưa tính, hai bi mới hoà. Canh lực cho đều đi em.' : 'Từ từ em, bida là nghề canh tay, chơi hoài mới quen.'); }
           });
+          // Người chơi báo “bấm vô bị trừ tiền mà không thấy gì”: nếu mở ván mà lỗi thì TRẢ LẠI tiền
+          // bàn và nói rõ, chứ không im lặng mất 15.000₫.
+          try {
+            open();
+          } catch (err) {
+            g.cash += R.BIDA_FEE;
+            ctx.anim.stop();
+            toast(`Không mở được ván bida — chú Chín trả lại ${money(R.BIDA_FEE)}. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'cash', true);
+          }
         },
       },
       {
         t: 'Ngồi uống nước, coi người ta chơi — 5.000₫',
         sub: 'Nghỉ chân, tinh thần lên',
         off: !open || g.cash < 5000,
-        fn: () => { if (!R.spend(g, 5000, 'food')) return; R.advance(g, 25, this.act()); R.consume(g, { t: 20, m: 9, e: 2 }); sfx('drink'); say('Ngồi đó đi, chú để đèn sáng cho coi.'); },
+        fn: () => {
+          if (!R.spend(g, 5000, 'food')) return;
+          R.advance(g, 25, this.act());
+          // Lượt 80 (sửa): trước đây bấm xong chỉ trừ tiền rồi… im — người chơi tưởng nút hỏng. Nay
+          // mở hẳn một ván để NGỒI COI: chú Chín tự canh cơ sáu lượt, mình ngồi ghế xem, hết ván mới
+          // tính tiền nước.
+          const a = ctx.world.anchors.bida_ban;
+          const cx = a ? a.x : ctx.player.x + Math.sin(ctx.player.yaw) * 2.2;
+          const cz = a ? a.z : ctx.player.z + Math.cos(ctx.player.yaw) * 2.2;
+          try {
+            ctx.anim.startBida(cx, cz, n, (potted) => {
+              if (potted < 0) { g.cash += 5000; toast('Bỏ ngang — chú Chín trả lại tiền nước.', 'info', 'cash'); return; }
+              R.consume(g, { t: 20, m: 9, e: 2 });
+              sfx('drink');
+              if (potted > 0) { g.rep = clamp(g.rep + 0.05, 0, 100); toast(`Coi xong ván: chú Chín vào ${potted} bi. Ly nước mát, người khoẻ hẳn ra.`, 'good', 'drink', true); say('Ngồi coi vậy mới thấy cái hay — vô ít mà canh lực ngọt.'); }
+              else toast('Coi một ván mà không ai vào bi nào — chú Chín cười: “Bàn này khó ăn.” Người vẫn khoẻ hơn.', 'info', 'drink');
+            }, true);
+          } catch {
+            ctx.anim.stop();
+            toast('Không mở được ván coi — chú Chín trả lại tiền nước.', 'warn', 'cash');
+            g.cash += 5000;
+          }
+        },
       },
       {
         t: 'Hỏi chú Chín cách cầm cơ',

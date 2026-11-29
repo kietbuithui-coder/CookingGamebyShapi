@@ -17,7 +17,9 @@ describe('thanh chạy hồi theo máu và pin (lượt 53)', () => {
     expect(R.staminaRegenMul(g)).toBe(1);
     expect(R.staminaRegen(g, false)).toBeCloseTo(0.09, 5);
     expect(R.staminaRegen(g, true)).toBeCloseTo(0.05, 5);
-    expect(R.staminaDrain(g)).toBeCloseTo(0.1, 5);
+    // Lượt 80: người chơi dặn giảm 20% độ tụt khi chạy ⇒ 0,1 → 0,08 mỗi giây.
+    expect(R.staminaDrain(g)).toBeCloseTo(0.08, 5);
+    expect(R.staminaRunSecs(g)).toBeCloseTo(12.5, 1);
   });
 
   it('máu 20 thì hồi còn đúng một nửa', () => {
@@ -50,8 +52,8 @@ describe('thanh chạy hồi theo máu và pin (lượt 53)', () => {
     const ok = withStats(95, 95), hurt = withStats(25, 100);
     expect(R.staminaDrain(hurt)).toBeGreaterThan(R.staminaDrain(ok));
     expect(R.staminaRunSecs(hurt)).toBeLessThan(R.staminaRunSecs(ok));
-    expect(R.staminaRunSecs(ok)).toBeCloseTo(10, 5);            // 0,1/giây ⇒ đúng 10 giây
-    expect(R.staminaDrain(withStats(0, 0))).toBeCloseTo(0.16, 5); // trần 1,6 lần, không phạt vô hạn
+    expect(R.staminaRunSecs(ok)).toBeCloseTo(12.5, 5);          // 0,08/giây ⇒ 12,5 giây (lượt 80)
+    expect(R.staminaDrain(withStats(0, 0))).toBeCloseTo(0.128, 5); // trần 1,6 lần của 0,08, không phạt vô hạn
   });
 
   it('trần thể lực vẫn chỉ do đói/khát quyết định, không dính tới luật mới', () => {

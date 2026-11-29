@@ -15,6 +15,10 @@ export const PLACE_HOURS: Record<string, [number, number]> = { equip: [7, 20], b
   chu_ba: [5, 22.5],
   // Lượt 69: hai chỗ bán nước mía. Giờ ở đây phải khớp `MIA_CART_HOURS`/`MIA_SHOP_HOURS` trong `sim/rules.ts`
   // (test canh) — chợ họp sáng tới chiều tối, quán trên phố mở tới 21h.
-  mia_xe: [6, 18.5], mia_quan: [7, 21] };
+  mia_xe: [6, 18.5], mia_quan: [7, 21],
+  // Lượt 79: bốn quán đổi từ gầm cầu về mặt tiền phố. Mã ở đây **trùng mã nhân vật cố định** (`oc`, `kholanh`,
+  // `chodo`, `bida`) nên một bảng giờ lo cả hai việc: cửa cuốn đóng/mở, và `placeOpen(n.fixedId)` ẩn/hiện
+  // người bán — không còn cảnh cửa cuốn đóng mà chủ quán vẫn đứng sau quầy. Giờ khớp `rules.ocOpenAt/…`.
+  oc: [15, 24], kholanh: [4, 21], chodo: [7, 23], bida: [10, 24] };
 /** Nơi không ghi giờ thì coi như mở cả ngày (bảng tin việc làm, chùa, công viên…). */
 export const placeHours = (id: string): [number, number] | undefined => PLACE_HOURS[id];

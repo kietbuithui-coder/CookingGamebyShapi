@@ -245,40 +245,33 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 78', id: 'mx_bang_bac_x3', anchor: 'v_ba_nam', tone: 'green',
-      label: '① Bảng bậc băng giờ khó gấp ba — xem sổ của bà Năm',
-      sub: 'Nói chuyện với bà Năm Lửa rồi mở “Sổ băng”: Thằng lính 120 uy tín, Giữ hàng 360, Thu nợ 780, Cánh tay phải 1.380, Đại ca 2.160',
+      since: 'Lượt 80', id: 'mx_chay_bo_suc', anchor: 'v_mia_xe', tone: 'green',
+      label: '① Chạy thử: thanh năng lượng tụt chậm hơn 20%',
+      sub: 'Đứng ở chợ rồi giữ SHIFT (hoặc bật nút CHẠY trên điện thoại) mà chạy: thanh đầy chạy liền được 12,5 giây thay vì 10 giây — xem dòng chữ dưới thanh thể lực',
       run: () => {
-        if (!standAt('v_ba_nam', 2.0, 'Sạp cá bà Năm — sổ băng.')) return toast('Không thấy bà Năm.', 'warn');
-        const n = ctx.npcs.fixed.get('ba_nam');
+        if (!standAt('v_mia_xe', 2.0, 'Chợ Xóm Chiều — chạy thử thanh năng lượng.')) return toast('Không thấy chợ.', 'warn');
+        toast('Giữ SHIFT để chạy: 0,08/giây (trước 0,1) ⇒ chạy liền 12,5 giây.', 'info', 'bolt', true);
+      },
+    },
+    {
+      since: 'Lượt 80', id: 'mx_bida_ban_that', anchor: 'bida_ban', tone: 'yellow',
+      label: '② Ván bida THẬT: bàn 8 feet, sáu lỗ, ngắm hướng và canh lực',
+      sub: 'Đứng cạnh bàn đầu tiên trong CLB: bàn hiện trên khung 2D giữa màn hình — ◀ ▶ xoay hướng, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ, xoay được trọn vòng, sáu lượt, vào cả 3 bi mới ăn cược (2 bi hoà)',
+      run: () => {
+        if (!standAt('bida_ban', 2.4, 'CLB bida Hạng Nhất — bàn số 1.')) return toast('Không thấy bàn bida.', 'warn');
+        const n = ctx.npcs.fixed.get('bida');
         if (n) setTimeout(() => ctx.acts.talk(n), 140);
-        toast('Bậc mới: 120 · 360 · 780 · 1.380 · 2.160 uy tín (khó gấp ba).', 'info', 'skull', true);
+        toast('Vô “Chơi một ván”: xoay hướng bằng ◀ ▶, giữ ĐÁNH cho lực dâng rồi buông.', 'info', 'skull', true);
       },
     },
     {
-      since: 'Lượt 78', id: 'mx_bang_lay_tien', anchor: 'v_shark', tone: 'red',
-      label: '② Thử vụ băng đối diện lấy 30% tiền ngân hàng',
-      sub: 'Đứng ở Hùng Sẹo, bấm là nạp sẵn 200.000₫ vô ngân hàng, xoá cờ “đã bị lấy” rồi để yên vài giây — một đứa đàn em băng đối diện sẽ đi tới và lấy 30%',
+      since: 'Lượt 80', id: 'mx_bida_hoc_co', anchor: 'bida_quay', tone: 'green',
+      label: '③ Học cầm cơ với chú Chín trước khi xuống tiền',
+      sub: 'Đứng trước quầy tính giờ: chọn “Hỏi chú Chín cách cầm cơ” (miễn phí) hoặc “Ngồi uống nước coi người ta chơi” để xem một ván coi tự động',
       run: () => {
-        const gg = g();
-        if (!gg.gang) return toast('Chưa theo băng nào — vô băng với Hùng Sẹo trước đã.', 'warn');
-        gg.bank = Math.max(gg.bank, 200000);
-        delete gg.flags.rivalRob;
-        toast(`Đã để ${money(gg.bank)} trong ngân hàng, chờ đàn em băng đối diện tới lấy 30%.`, 'info', 'cash', true);
-        if (!standAt('v_shark', 2.0, 'Hùng Sẹo — chờ băng đối diện tới lấy tiền.')) toast('Không thấy Hùng Sẹo.', 'warn');
-      },
-    },
-    {
-      since: 'Lượt 78', id: 'mx_dan_em_di_toi', anchor: 'v_m_kho', tone: 'yellow',
-      label: '③ Bị băng “hỏi thăm”: đàn em đi bộ tới tận chỗ bạn',
-      sub: 'Đứng ở bến cá và bấm: đặt sẵn một tin xấu của băng để thấy đứa đàn em từ trong hẻm đi tới đứng trước mặt rồi mới mở hộp thoại (không mở từ xa nữa)',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) return toast('Chưa theo băng nào — tin xấu chỉ có khi đang ở trong băng.', 'warn');
-        gg.gang.trouble = 'nop_phan';
-        gg.gang.since = Math.min(gg.gang.since, gg.day - 3);
-        if (!standAt('v_m_kho', 2.2, 'Bến cá — chờ đàn em băng đi tới.')) toast('Không thấy bến cá.', 'warn');
-        toast('Tin xấu đã treo: đứng yên vài giây, đàn em băng sẽ đi tới trước mặt.', 'info', 'skull', true);
+        if (!standAt('bida_quay', 1.9, 'Quầy tính giờ của CLB bida.')) return toast('Không thấy quầy bida.', 'warn');
+        const n = ctx.npcs.fixed.get('bida');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
       },
     },
   ];
@@ -337,11 +330,11 @@ export function getDevSections(): DevSection[] {
         di('tp_cafe', 'v_cafe', 'Quán cà phê', 'Uống cà phê, nghe tin trong xóm'),
         di('tp_scrap2', 'v_scrap2', 'Vựa ve chai Bà Chín', 'Khu Dân Cư — bán ve chai cho tiện, khỏi chạy về Xóm Lao Động'),
         // ── lượt 77: khu chợ đêm gầm cầu, ngay cạnh lều người chơi ──
-        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (mở 16h–1h)'),
-        di('tp_oc', 'oc_vao', 'Quán Ốc Cô Bảy', 'Ăn ốc, nhậu với mấy anh xe ôm, phụ bưng ốc (mở 15h–1h)'),
-        di('tp_kholanh', 'kholanh_vao', 'Kho Lạnh Bình Minh', 'Hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
-        di('tp_chodo', 'chodo_vao', 'Sạp Đồ Cũ Anh Tư', 'Bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
-        di('tp_bida', 'bida_vao', 'CLB Bida Hạng Nhất', 'Chơi một ván ăn thua nhỏ, uống nước coi người ta chơi (10h–2h)'),
+        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet gắp 12 đĩa trên băng chuyền (vui +44, lại sức +24) · góc học công thức · ca phụ bếp (gầm cầu · mở 16h–1h)'),
+        di('tp_oc', 'oc_vao', 'Quán Ốc Cô Bảy', 'Nhà mặt tiền Xóm Lao Động: ăn ốc, nhậu, phụ bưng ốc (mở 15h–1h)'),
+        di('tp_kholanh', 'kholanh_vao', 'Kho Lạnh Bình Minh', 'Toà kho khu Kho Bãi: hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
+        di('tp_chodo', 'chodo_vao', 'Sạp Đồ Cũ Anh Tư', 'Nhà mặt tiền Khu Dân Cư: bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
+        di('tp_bida', 'bida_vao', 'CLB Bida Hạng Nhất', 'Nhà rộng nhất dãy Phố Trung Tâm: một ván ăn thua nhỏ (10h–2h)'),
         // ── trong nhà hàng ──
         { id: 'tp_lavabo', label: 'Bồn rửa tay trong nhà hàng', sub: 'Lắp bồn rửa (nếu chưa có) rồi đứng cạnh để thử rửa tay', run: () => {
           const g = ctx.g;

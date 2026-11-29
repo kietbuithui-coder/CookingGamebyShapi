@@ -14,6 +14,37 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 80',
+    tag: 'Chạy đỡ mất sức hơn 20% và CLB bida có ván bida thật: bàn 8 feet, sáu lỗ, ngắm hướng rồi giữ nút lấy lực',
+    items: [
+      'Thanh năng lượng khi CHẠY tụt chậm hơn 20%: từ 0,1 xuống 0,08 mỗi giây, thanh đầy chạy liền được 12,5 giây (trước 10 giây). Người đang thương hay hết pin vẫn đuối nhanh hơn, chỉ là nhẹ hơn trước.',
+      'BIDA giờ là một ván thật chứ không phải bấm nút cho có: bàn 8 feet (2,92 m × 1,56 m) có SÁU lỗ, bi cái trắng và ba bi màu đặt đúng chỗ.',
+      'Cách đánh: hai nút ◀ ▶ xoay hướng cơ — XOAY ĐƯỢC TRỌN VÒNG 360° (trước chỉ ±54°) — GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Bi lăn có ma sát, đập băng nảy lại, bi đụng bi truyền lực theo pháp tuyến — nên đánh một bi có thể đẩy bi khác vào lỗ như bida thật.',
+      'SÁU lượt một ván (trước ba) và luật ăn thua: vào CẢ 3 bi thì ăn cược, vào 2 bi là HOÀ — chú Chín trả lại tiền bàn — còn 1 bi trở xuống thì thua, mất 15.000₫ tiền bàn. Bi cái rơi lỗ là mất lượt đó và bi cái về chỗ cũ; vào hết ba bi thì ván dừng sớm.',
+      'Ván đấu dựng ngay quanh bàn thật trong CLB (neo `bida_ban` ở tâm bàn đầu tiên), người chơi đứng đầu bàn cầm cơ — không còn cảnh ván bida chạy ở chỗ khác trong quán.',
+      'Bàn bida nay được VẼ trên một khung 2D phủ giữa màn hình (đúng khuôn bàn cờ của Ông Tư): thấy trọn sáu lỗ, ba bi màu, bi cái, đường ngắm nét đứt và cây cơ lùi ra theo lực. Không còn dựa vào góc nhìn 3D nên không thể bị quầy hay tường che như hai bản trước.',
+      'Đường ngắm có vòng “bi ma” chỉ đúng chỗ bi cái sẽ chạm (bi khác hay băng), canh lực dễ hơn hẳn.',
+      'ĂN BUFFET giờ là mini-game thật: đứng trước băng chuyền GẮP 12 đĩa (giữ nút cho kim dâng, nhả đúng lúc) — dài hơn hẳn các ca làm việc ba lượt. Gắp càng nhiều đĩa càng no, điểm vui tới +44 (trước +14), lại sức tới +24 (trước +6) và có thêm chút nước. Tính tiền cuối bữa: bỏ dở giữa chừng không mất đồng nào.',
+      'Bi cái mạnh hơn 85%: cú hết tay bây giờ ~7,2 m/s nên lăn xa thêm đúng 85% — vượt được cả chiều dài bàn 2,92 m rồi nảy băng. Vật lý chia nhỏ bước khi bi chạy nhanh nên không xuyên qua bi khác.',
+      'Cây cơ không còn dính vào banh: bi lăn là cất cơ đi (đánh xong rút cơ), lúc ngắm thì đầu cơ lùi hẳn ra khỏi mặt bi và lùi thêm khi giữ lực.',
+      'Kim lực chạy chậm một nửa (2,2 giây mỗi chiều thay vì 1,1) nên canh tay dễ hơn nhiều.',
+      '“Ngồi uống nước, coi người ta chơi” giờ mở hẳn MỘT VÁN COI: chú Chín tự canh cơ sáu lượt, mình ngồi ghế xem rồi mới tính tiền nước — trước đây bấm xong chỉ thấy trừ tiền.',
+      'Bấm “Bỏ ra” giữa ván thì được trả lại tiền bàn (ván coi thì trả lại tiền nước); nếu ván không mở được vì lỗi gì đó cũng hoàn tiền và báo rõ, không im lặng mất tiền.',
+    ],
+  },
+  {
+    v: 'Lượt 79',
+    tag: 'Bốn quán ốc, kho lạnh, đồ cũ và bida rời khỏi dãy hàng dưới gầm cầu — mỗi quán về thay một căn nhà cũ trên mặt tiền phố',
+    items: [
+      'QUÁN ỐC CÔ BẢY dọn về một căn nhà mặt tiền Xóm Lao Động (cạnh đường ra gầm cầu): cửa cuốn, biển xanh, quầy ba nồi ốc sát mặt tiền và sáu bàn nhựa đỏ phía trong — khách ăn ốc ngồi thật.',
+      'KHO LẠNH BÌNH MINH về toà kho cũ ở khu Kho Bãi: mặt tiền rộng gần 10 m, quầy cân cá sát cửa, hai buồng lạnh inox phía sau, thùng xốp và đá cây dọc lối đi.',
+      'SẠP ĐỒ CŨ ANH TƯ về một căn nhà ở Khu Dân Cư gần vựa ve chai: quầy bày tivi, quạt, radio cũ, hai dãy giá treo đồ hai bên và chiếc xe đạp cũ dựng phía sau.',
+      'CLB BIDA HẠNG NHẤT về căn nhà rộng nhất dãy mặt tiền Phố Trung Tâm: quầy tính giờ ngay cửa, hai bàn bida nỉ xanh có đèn thả trần và kệ gậy dọc vách.',
+      'Bốn căn nhà cũ ở bốn chỗ đó đã bị xoá hẳn để lấy đất dựng quán — không còn dãy hàng ngang dưới gầm cầu nữa; chỉ BUFFET BĂNG CHUYỀN 99K ở lại gầm cầu như cũ.',
+      'Menu ẩn có thêm bốn mục đi nhanh tới từng quán mới, cả bốn đều đứng ngoài hè nhìn vô chứ không thả bạn vào giữa đống bàn ghế.',
+    ],
+  },
+  {
     v: 'Lượt 78',
     tag: 'Băng đảng khó lên bậc gấp ba, băng đối diện lấy 30% tiền ngân hàng đúng một lần, và tin xấu của băng giờ có đứa đàn em đi tới tận chỗ bạn',
     items: [
@@ -82,38 +113,6 @@ export const CHANGELOG: LogEntry[] = [
       'Trong cảnh đánh nhau: hai tới ba đứa xông vào, mỗi đứa là một người dựng bằng hình 3D chứ không phải khối hộp. Ba nút ĐẤM / ĐỠ ĐÒN / LÙI RA — đấm trúng thì đứa đó loạng choạng rồi gục, đỡ thì chỉ mất nửa máu, lùi thì hồi nhẹ máu nhưng chúng dồn nhanh hơn. Hạ hết thì thắng; máu về 0 thì thua.',
       'Ba lựa chọn trước khi đánh, không có cửa miễn phí: đánh tới (thắng được 40–145 nghìn và uy tín trong băng, thua mất 20–26 máu và 6 uy tín phố), bỏ chạy (giữ máu nhưng băng coi là nhát, −8 uy tín), hoặc dàn xếp bằng tiền (150–300 nghìn, không mất máu mà băng cho là hèn).',
       'Ba dáng người mới cho cảnh đánh nhau: ĐỠ ĐÒN (co hai tay che mặt, hơi cúi), TRÚNG ĐÒN (bật ngửa, tay vung, chân loạng choạng) và ĐE DOẠ (chồm tới, một tay chỉ thẳng mặt). Người đấm cũng chồm người tới theo cú đấm chứ không đứng im như tượng.',
-    ],
-  },
-  {
-    v: 'Lượt 72',
-    tag: 'Băng đảng thành con dao hai lưỡi: khách bỏ đi vì sợ băng, phí chỗ đội thêm, công an để ý mỗi ngày; cảnh đi làm việc có lựa chọn phải trả giá; bốn cách rời băng mà cách nào cũng mất; đụng độ băng đối thủ, đàn em đi theo, và app Sổ băng trên điện thoại',
-    items: [
-      'Băng đảng giờ có giá thật: theo băng thì khách bớt ghé quán (bậc 1 mất 6% khách, đại ca mất 36%), chủ mặt bằng biết mình có băng thì đòi thêm phí chỗ (tới 60% phí gốc), và mỗi ngày bị công an để ý thêm 1–6 điểm tuỳ bậc. Mấy con số này trừ thẳng vào doanh thu, nên tiền băng kiếm được không còn là tiền chùa.',
-      'Mỗi việc của băng giờ có một cảnh kể lại chuyến đi: canh kho lúc ba giờ sáng có hai thằng lạ đi ngang, bốc hàng thì thùng bung ra thấy hàng không nhãn, đi giao thì công an đứng ở ngã tư nhìn theo cái thùng, giữ hàng qua đêm thì có tiếng gõ cửa, đi thu nợ thì người nợ là bà bán tạp hoá biết mình từ hồi còn bán vé số.',
-      'Cảnh nào cũng bắt phải chọn: làm tới thì ăn thêm tiền nhưng mất tinh thần, có chuyến mất sức khoẻ và uy tín với phố; rút lui thì không mất tiền nhưng băng coi là nhát và trừ uy tín. Không còn cảnh nào bấm một cái là xong mà không có giá.',
-      'Rời băng không còn là nút “rửa tay” miễn phí. Bốn cách: trả nợ máu (mất 400.000₫), phản băng đi khai với công an (không mất tiền nhưng mất 25 uy tín ngoài phố và bị cả xóm nhớ mặt), bỏ đi đổi khu khác bán (mất 800.000₫), hoặc làm ăn thua lỗ để băng tự đuổi (mất nhiều tinh thần nhất). Cách nào cũng mất hết bậc đã gây dựng.',
-      'Đụng độ hai phe có thật: từ bậc 3 trở lên, bước sang địa bàn băng đối thủ là bị chặn. Nói chuyện phải phép thì bậc cao được nể, bậc thấp bị khinh; quay đầu thì không ai đụng mà băng mình trừ 10 uy tín; đứng lại thì hai bên xô nhau giữa đường — mất sức khoẻ, bị để ý, uy tín phố giảm, đổi lại băng mình ghi công.',
-      'Băng đòi phần thật: từ ngày thứ ba trong băng, mỗi ngày có thể có tin xấu — băng đòi phần tháng, đòi tiền chạy việc, khách quen sợ không dám ghé, hoặc công an gọi lên phường hỏi thăm. Nộp thì mất tiền mà yên, không nộp thì mất uy tín trong băng và bị để mắt.',
-      'Bậc 5 dắt được hai đàn em, đại ca dắt ba: đi đông thì tiền công bị chia thêm mà bị để ý gấp rưỡi, đổi lại bị bắt thì đàn em gánh bớt 35% tiền phạt mỗi đứa — và bị bắt là đàn em bỏ đi hết.',
-      'Điện thoại có thêm app Sổ băng, chỉ hiện khi đang theo băng: xem bậc, uy tín còn thiếu bao nhiêu, kho hàng cấm, và nhất là mục “cái giá đang phải chịu” — bao nhiêu phần trăm khách bỏ đi, phí chỗ đội thêm bao nhiêu, công an để ý bao nhiêu. Mua hàng và nhận việc vẫn phải ra chỗ đại ca.',
-      'Menu ẩn (bấm tám lần nút Cài đặt rồi nhập mã) có thêm mục theo băng để tự thấy mặt trái: mở bảng “cái giá”, mở sẵn một cảnh làm việc để thử hai lựa chọn, và bật thử một tin xấu của băng.',
-    ],
-  },
-  {
-    v: 'Lượt 71',
-    tag: 'Băng đảng: hai phe đối đầu, sáu bậc thăng chức theo uy tín, năm việc làm trả công theo ca, bốn món hàng cấm kèm án phạt nặng — bị bắt là mất hàng, mất tiền, vào buồng',
-    items: [
-      'Băng Hẻm Công Nhân (đại ca Hùng Sẹo, sào huyệt trong hẻm xóm lao động) và băng Chợ Cá (đại ca Bà Năm Lửa, sạp cá trong Chợ Xóm Chiều) là hai phe đối đầu. Muốn theo bên nào thì tới nói chuyện với đại ca bên đó, nộp tiền lễ rồi làm việc; đã theo bên này thì bên kia không nhận, và đi ngang địa bàn bên kia cũng bị nhìn mặt.',
-      'Theo băng thì lên bậc bằng uy tín chứ không mua bằng tiền: Đàn em mới → Thằng lính → Giữ hàng → Thu nợ → Cánh tay phải → Đại ca. Sáu bậc, mỗi bậc mở thêm việc và món hàng mới, nhưng băng cũng ăn chia phần nhiều hơn — bậc càng cao thì phần mình còn lại càng ít trên mỗi chuyến.',
-      'Sổ việc của băng có năm việc, mỗi việc một cái ca riêng: canh kho (30 phút), bốc hàng (chỉ 3–9 giờ sáng, đúng lúc xe về), chở hàng, giữ hàng qua đêm (trả bằng hàng chứ không bằng tiền) và đi thu nợ thuê (chỉ ban ngày). Mỗi việc có số ca tối đa trong ngày, tiền công, mức bị để ý và uy tín khác nhau.',
-      'Bốn món hàng cấm: thuốc lá lậu, rượu ngoại, pháo, hàng điện tử trôi nổi. Băng giữ hàng hộ trong kho chứ không bắt mình chở trong túi, và bậc thấp chưa được đụng món nặng.',
-      'Hình phạt nặng thật: bị công an khám thấy hàng cấm thì phạt theo giá trị hàng nhân hệ số từng món (pháo nặng nhất), cộng thêm giờ tạm giữ, mất sạch hàng, tụt uy tín trong băng và mất uy tín ngoài phố. Bắt một chuyến pháo là mất hơn tiền lời của ba chuyến giao hàng — nên giữ hàng cấm là chuyện có rủi ro thật, không phải món hời.',
-      'Bị khám bất ngờ: đang giữ hàng cấm thì mỗi giờ trong game đều có khả năng bị công an gọi lại, mức bị để ý càng cao thì càng dễ. Hộp thoại hiện rõ số hàng, tiền phạt và số giờ tù trước khi mình chọn nộp, cãi, chạy hay theo về phường.',
-      'Xem chi tiết băng ngay trong hội thoại: tên băng, đại ca, địa bàn, bậc đang đứng và cả sáu bậc kèm quyền lợi, phần ăn chia, số chuyến đã làm, kho hàng cấm còn bao nhiêu. Có thêm màn hình “phe phái” nói rõ bên nào giữ đâu và mình đang đứng ở đâu giữa hai bên.',
-      'Lên tới Đại ca thì mỗi ngày nhận được tiền bảo kê một góc chợ; ra băng (rửa tay) thì mất toàn bộ uy tín đã gây dựng và mất chỗ đứng trong băng.',
-      'Băng đảng có chuyện riêng ngoài đường: đàn em chạy tới kêu đi chuyến gấp, người của băng lại nhắc nộp phần, và băng đối thủ cho đàn em qua dằn mặt quầy của mình. Cả ba đều hiện trong bảng sự kiện của thành phố, và Ông Bảy ở gầm cầu cũng nói được — kèm nút chỉ đường tới đúng chỗ.',
-      'Bà Năm Lửa là nhân vật mới, đứng bán cá ở vựa đầu mối trong Chợ Xóm Chiều; Hùng Sẹo ngoài chuyện cho vay nóng nay nói thêm chuyện băng.',
-      'Menu ẩn (bấm tám lần nút Cài đặt rồi nhập mã) có thêm mục theo băng ngay tại chỗ: đứng trước mặt đại ca, theo băng, nhận một ca việc, mở sổ hàng cấm và xem bảng sáu bậc.',
     ],
   },
 ];
