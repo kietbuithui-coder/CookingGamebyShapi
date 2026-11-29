@@ -1916,6 +1916,8 @@ export class AnimSystem {
     const skip = new Set<THREE.Object3D>();
     this.grp.traverse((o) => skip.add(o));                      // bàn của chính ván này
     ctx.player.rig.root.traverse((o) => skip.add(o));            // thân người chơi
+    // Người đứng quanh bàn (chú Chín, khách chơi) không phải tường: đừng nép camera chỉ vì có người.
+    for (const n of ctx.npcs.list) n.rig.root.traverse((o) => skip.add(o));
     const hit = ray.intersectObjects(ctx.scene.children, true).find((h) => {
       if (h.distance < 0.2 || skip.has(h.object) || skip.has(h.object.parent as THREE.Object3D)) return false;
       // Bỏ qua đồ trong suốt (đèn quảng cáo, vòng đánh dấu nhiệm vụ, bóng đổ) — không phải tường.
