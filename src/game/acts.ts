@@ -905,15 +905,20 @@ export class Acts {
     return [
       {
         t: `Chơi một ván — ${money(R.BIDA_FEE)}`,
-        sub: 'Đánh khéo 3/3 thì ăn cược, dở quá thì mất tiền bàn',
+        sub: 'Bàn thật: ngắm hướng, giữ nút lấy lực rồi buông — vào 2 bi là ăn cược',
         off: !open || g.cash < R.BIDA_FEE,
         fn: () => {
           if (!R.spend(g, R.BIDA_FEE, 'other')) return;
-          R.advance(g, 20, this.act());
-          ctx.anim.startOddJob('CLB BIDA HẠNG NHẤT', ['Ngắm đường bi', 'Đánh nhẹ tay', 'Kết thúc ván'], 'ĐÁNH BI', 3, 3.0, (good, total) => {
+          R.advance(g, 25, this.act());
+          // Lượt 80: ván bida thật (bàn 3D, bi lăn, sáu lỗ). Neo `bida_ban` = tâm bàn trong CLB;
+          // không thấy neo (bản đồ cũ) thì cho ván chạy ngay trước mặt người chơi.
+          const a = ctx.world.anchors.bida_ban;
+          const cx = a ? a.x : ctx.player.x + Math.sin(ctx.player.yaw) * 2.2;
+          const cz = a ? a.z : ctx.player.z + Math.cos(ctx.player.yaw) * 2.2;
+          ctx.anim.startBida(cx, cz, n, (potted) => {
             R.consume(g, { e: -4, m: 6, t: -2 });
-            if (good >= 3) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
-            else if (good >= 2) { sfx('ok'); toast('Ván này hoà, chú Chín trả lại tiền bàn.', 'info', 'cash'); g.cash += R.BIDA_FEE; }
+            if (potted >= 2) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida ${potted}/3 bi: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
+            else if (potted === 1) { g.cash += R.BIDA_FEE; sfx('ok'); toast('Hoà ván — chú Chín trả lại tiền bàn, coi như làm quen bàn.', 'info', 'cash'); say('Một bi là được rồi, ván sau canh lực cho đều.'); }
             else { sfx('nope'); toast(`Thua ván bida, mất ${money(R.BIDA_FEE)} tiền bàn.`, 'warn', 'cash'); say('Từ từ em, bida là nghề canh tay, chơi hoài mới quen.'); }
           });
         },

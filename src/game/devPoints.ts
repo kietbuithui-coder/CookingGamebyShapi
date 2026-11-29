@@ -245,41 +245,31 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 79', id: 'mx_quan_oc_pho', anchor: 'v_oc', tone: 'green',
-      label: '① Quán ốc cô Bảy — nay là căn nhà mặt tiền Xóm Lao Động',
-      sub: 'Không còn dãy hàng dưới gầm cầu: quán ốc dời về căn nhà cũ ở Xóm Lao Động, có cửa cuốn, biển, quầy ba nồi ốc và sáu bàn nhựa đỏ trong nhà',
+      since: 'Lượt 80', id: 'mx_chay_bo_suc', anchor: 'v_mia_xe', tone: 'green',
+      label: '① Chạy thử: thanh năng lượng tụt chậm hơn 20%',
+      sub: 'Đứng ở chợ rồi giữ SHIFT (hoặc bật nút CHẠY trên điện thoại) mà chạy: thanh đầy chạy liền được 12,5 giây thay vì 10 giây — xem dòng chữ dưới thanh thể lực',
       run: () => {
-        if (!standAt('v_oc', 2.2, 'Quán ốc cô Bảy — mặt tiền Xóm Lao Động.')) return toast('Không thấy quán ốc.', 'warn');
-        const n = ctx.npcs.fixed.get('oc');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+        if (!standAt('v_mia_xe', 2.0, 'Chợ Xóm Chiều — chạy thử thanh năng lượng.')) return toast('Không thấy chợ.', 'warn');
+        toast('Giữ SHIFT để chạy: 0,08/giây (trước 0,1) ⇒ chạy liền 12,5 giây.', 'info', 'bolt', true);
       },
     },
     {
-      since: 'Lượt 79', id: 'mx_kho_lanh_pho', anchor: 'v_kholanh', tone: 'green',
-      label: '② Kho lạnh Bình Minh — toà kho cũ ở khu Kho Bãi',
-      sub: 'Mặt tiền rộng gần 10 m: quầy cân cá sát cửa, hai buồng lạnh inox phía sau, thùng xốp và đá cây dọc lối đi — bấm nói chuyện với chú Bình để mua sỉ',
+      since: 'Lượt 80', id: 'mx_bida_ban_that', anchor: 'bida_ban', tone: 'yellow',
+      label: '② Ván bida THẬT: bàn 8 feet, sáu lỗ, ngắm hướng và canh lực',
+      sub: 'Đứng cạnh bàn đầu tiên trong CLB: ◀ ▶ xoay hướng, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ — ba lượt, vào 2 bi là ăn cược',
       run: () => {
-        if (!standAt('v_kholanh', 2.2, 'Kho lạnh Bình Minh — khu Kho Bãi.')) return toast('Không thấy kho lạnh.', 'warn');
-        const n = ctx.npcs.fixed.get('kholanh');
+        if (!standAt('bida_ban', 2.4, 'CLB bida Hạng Nhất — bàn số 1.')) return toast('Không thấy bàn bida.', 'warn');
+        const n = ctx.npcs.fixed.get('bida');
         if (n) setTimeout(() => ctx.acts.talk(n), 140);
+        toast('Vô “Chơi một ván”: xoay hướng bằng ◀ ▶, giữ ĐÁNH cho lực dâng rồi buông.', 'info', 'skull', true);
       },
     },
     {
-      since: 'Lượt 79', id: 'mx_do_cu_pho', anchor: 'v_chodo', tone: 'yellow',
-      label: '③ Sạp đồ cũ anh Tư — nhà mặt tiền Khu Dân Cư',
-      sub: 'Quầy bày tivi/quạt/radio cũ, hai dãy giá treo đồ hai bên, xe đạp cũ dựng phía sau — bán ve chai giá cao hơn vựa, mua đồ cũ hên xui',
+      since: 'Lượt 80', id: 'mx_bida_hoc_co', anchor: 'bida_quay', tone: 'green',
+      label: '③ Học cầm cơ với chú Chín trước khi xuống tiền',
+      sub: 'Đứng trước quầy tính giờ: chọn “Hỏi chú Chín cách cầm cơ” (miễn phí) — chú chỉ cách canh lực và nhắm băng, rồi hẵng vô ván',
       run: () => {
-        if (!standAt('v_chodo', 2.2, 'Sạp đồ cũ anh Tư — Khu Dân Cư.')) return toast('Không thấy sạp đồ cũ.', 'warn');
-        const n = ctx.npcs.fixed.get('chodo');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
-      },
-    },
-    {
-      since: 'Lượt 79', id: 'mx_bida_pho', anchor: 'v_bida', tone: 'yellow',
-      label: '④ CLB bida Hạng Nhất — nhà rộng nhất dãy Phố Trung Tâm',
-      sub: 'Quầy tính giờ ngay cửa, hai bàn bida nỉ xanh có đèn thả trần, kệ gậy dọc vách — chơi một ván ăn thua nhỏ',
-      run: () => {
-        if (!standAt('v_bida', 2.2, 'CLB bida Hạng Nhất — Phố Trung Tâm.')) return toast('Không thấy CLB bida.', 'warn');
+        if (!standAt('bida_quay', 1.9, 'Quầy tính giờ của CLB bida.')) return toast('Không thấy quầy bida.', 'warn');
         const n = ctx.npcs.fixed.get('bida');
         if (n) setTimeout(() => ctx.acts.talk(n), 140);
       },

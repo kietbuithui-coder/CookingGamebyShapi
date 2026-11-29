@@ -14,6 +14,17 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 80',
+    tag: 'Chạy đỡ mất sức hơn 20% và CLB bida có ván bida thật: bàn 8 feet, sáu lỗ, ngắm hướng rồi giữ nút lấy lực',
+    items: [
+      'Thanh năng lượng khi CHẠY tụt chậm hơn 20%: từ 0,1 xuống 0,08 mỗi giây, thanh đầy chạy liền được 12,5 giây (trước 10 giây). Người đang thương hay hết pin vẫn đuối nhanh hơn, chỉ là nhẹ hơn trước.',
+      'BIDA giờ là một ván thật chứ không phải bấm nút cho có: bàn 8 feet (2,92 m × 1,56 m) có SÁU lỗ, bi cái trắng và ba bi màu đặt đúng chỗ.',
+      'Cách đánh: hai nút ◀ ▶ xoay hướng cơ, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Bi lăn có ma sát, đập băng nảy lại, bi đụng bi truyền lực theo pháp tuyến — nên đánh một bi có thể đẩy bi khác vào lỗ như bida thật.',
+      'Ba lượt một ván: vào 2 bi trở lên thì ăn cược, đúng 1 bi thì hoà (chú Chín trả lại tiền bàn), không bi nào thì mất tiền bàn. Bi cái rơi lỗ là mất lượt đó và bi cái về chỗ cũ.',
+      'Ván đấu dựng ngay quanh bàn thật trong CLB (neo `bida_ban` ở tâm bàn đầu tiên), người chơi đứng đầu bàn cầm cơ — không còn cảnh ván bida chạy ở chỗ khác trong quán.',
+    ],
+  },
+  {
     v: 'Lượt 79',
     tag: 'Bốn quán ốc, kho lạnh, đồ cũ và bida rời khỏi dãy hàng dưới gầm cầu — mỗi quán về thay một căn nhà cũ trên mặt tiền phố',
     items: [
@@ -94,21 +105,6 @@ export const CHANGELOG: LogEntry[] = [
       'Trong cảnh đánh nhau: hai tới ba đứa xông vào, mỗi đứa là một người dựng bằng hình 3D chứ không phải khối hộp. Ba nút ĐẤM / ĐỠ ĐÒN / LÙI RA — đấm trúng thì đứa đó loạng choạng rồi gục, đỡ thì chỉ mất nửa máu, lùi thì hồi nhẹ máu nhưng chúng dồn nhanh hơn. Hạ hết thì thắng; máu về 0 thì thua.',
       'Ba lựa chọn trước khi đánh, không có cửa miễn phí: đánh tới (thắng được 40–145 nghìn và uy tín trong băng, thua mất 20–26 máu và 6 uy tín phố), bỏ chạy (giữ máu nhưng băng coi là nhát, −8 uy tín), hoặc dàn xếp bằng tiền (150–300 nghìn, không mất máu mà băng cho là hèn).',
       'Ba dáng người mới cho cảnh đánh nhau: ĐỠ ĐÒN (co hai tay che mặt, hơi cúi), TRÚNG ĐÒN (bật ngửa, tay vung, chân loạng choạng) và ĐE DOẠ (chồm tới, một tay chỉ thẳng mặt). Người đấm cũng chồm người tới theo cú đấm chứ không đứng im như tượng.',
-    ],
-  },
-  {
-    v: 'Lượt 72',
-    tag: 'Băng đảng thành con dao hai lưỡi: khách bỏ đi vì sợ băng, phí chỗ đội thêm, công an để ý mỗi ngày; cảnh đi làm việc có lựa chọn phải trả giá; bốn cách rời băng mà cách nào cũng mất; đụng độ băng đối thủ, đàn em đi theo, và app Sổ băng trên điện thoại',
-    items: [
-      'Băng đảng giờ có giá thật: theo băng thì khách bớt ghé quán (bậc 1 mất 6% khách, đại ca mất 36%), chủ mặt bằng biết mình có băng thì đòi thêm phí chỗ (tới 60% phí gốc), và mỗi ngày bị công an để ý thêm 1–6 điểm tuỳ bậc. Mấy con số này trừ thẳng vào doanh thu, nên tiền băng kiếm được không còn là tiền chùa.',
-      'Mỗi việc của băng giờ có một cảnh kể lại chuyến đi: canh kho lúc ba giờ sáng có hai thằng lạ đi ngang, bốc hàng thì thùng bung ra thấy hàng không nhãn, đi giao thì công an đứng ở ngã tư nhìn theo cái thùng, giữ hàng qua đêm thì có tiếng gõ cửa, đi thu nợ thì người nợ là bà bán tạp hoá biết mình từ hồi còn bán vé số.',
-      'Cảnh nào cũng bắt phải chọn: làm tới thì ăn thêm tiền nhưng mất tinh thần, có chuyến mất sức khoẻ và uy tín với phố; rút lui thì không mất tiền nhưng băng coi là nhát và trừ uy tín. Không còn cảnh nào bấm một cái là xong mà không có giá.',
-      'Rời băng không còn là nút “rửa tay” miễn phí. Bốn cách: trả nợ máu (mất 400.000₫), phản băng đi khai với công an (không mất tiền nhưng mất 25 uy tín ngoài phố và bị cả xóm nhớ mặt), bỏ đi đổi khu khác bán (mất 800.000₫), hoặc làm ăn thua lỗ để băng tự đuổi (mất nhiều tinh thần nhất). Cách nào cũng mất hết bậc đã gây dựng.',
-      'Đụng độ hai phe có thật: từ bậc 3 trở lên, bước sang địa bàn băng đối thủ là bị chặn. Nói chuyện phải phép thì bậc cao được nể, bậc thấp bị khinh; quay đầu thì không ai đụng mà băng mình trừ 10 uy tín; đứng lại thì hai bên xô nhau giữa đường — mất sức khoẻ, bị để ý, uy tín phố giảm, đổi lại băng mình ghi công.',
-      'Băng đòi phần thật: từ ngày thứ ba trong băng, mỗi ngày có thể có tin xấu — băng đòi phần tháng, đòi tiền chạy việc, khách quen sợ không dám ghé, hoặc công an gọi lên phường hỏi thăm. Nộp thì mất tiền mà yên, không nộp thì mất uy tín trong băng và bị để mắt.',
-      'Bậc 5 dắt được hai đàn em, đại ca dắt ba: đi đông thì tiền công bị chia thêm mà bị để ý gấp rưỡi, đổi lại bị bắt thì đàn em gánh bớt 35% tiền phạt mỗi đứa — và bị bắt là đàn em bỏ đi hết.',
-      'Điện thoại có thêm app Sổ băng, chỉ hiện khi đang theo băng: xem bậc, uy tín còn thiếu bao nhiêu, kho hàng cấm, và nhất là mục “cái giá đang phải chịu” — bao nhiêu phần trăm khách bỏ đi, phí chỗ đội thêm bao nhiêu, công an để ý bao nhiêu. Mua hàng và nhận việc vẫn phải ra chỗ đại ca.',
-      'Menu ẩn (bấm tám lần nút Cài đặt rồi nhập mã) có thêm mục theo băng để tự thấy mặt trái: mở bảng “cái giá”, mở sẵn một cảnh làm việc để thử hai lựa chọn, và bật thử một tin xấu của băng.',
     ],
   },
 ];

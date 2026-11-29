@@ -195,6 +195,8 @@ export function buildBidaShop(b: Builder, w: number, d: number) {
     D.cyl(bx, 2.4, bz, 0.02, 1.5, 0x55585e, 4);
     L.cyl(bx, 1.84, bz, 0.36, 0.14, 0x2f6a3a, 8, 0.2);
     b.collide(bx - 0.78, bz - 1.18, bx + 0.78, bz + 1.18, 1.04);
+    // Bàn đầu tiên là bàn chơi thật: neo `bida_ban` = tâm bàn (mini-game bida lượt 80 dựng ván quanh neo này).
+    if (bz === 3.9) b.anchor('bida_ban', bx, 0.9, bz, 0);
   }
   // ghế chờ dọc vách trái + kệ gậy
   for (const z of [3.4, 7.0]) { D.box(0.65, 0.12, z, 0.5, 0.45, 0.5, 0x2f3a2f, 0x1e7a44, 0.04, true); b.collide(0.38, z - 0.28, 0.92, z + 0.28, 0.6); }

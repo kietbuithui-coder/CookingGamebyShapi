@@ -624,9 +624,15 @@ export function staminaRegenMul(g: Game): number {
 export function staminaRegen(g: Game, moving: boolean): number {
   return (moving ? 0.05 : 0.09) * staminaRegenMul(g);
 }
-/** Thể lực mất mỗi giây khi chạy — máu thấp/pin cạn thì mau đuối hơn, tối đa gấp 1,6 lần. */
+/**
+ * Thể lực mất mỗi giây khi chạy — máu thấp/pin cạn thì mau đuối hơn, tối đa gấp 1,6 lần.
+ *
+ * Lượt 80: người chơi dặn *“giảm độ tụt của thanh năng lượng đi 0,2 khi chạy”* ⇒ giảm 20%: gốc 0,1 → **0,08**
+ * mỗi giây. Thanh đầy chạy liền được 12,5 giây (trước 10 giây). Mọi hệ số theo máu/pin giữ nguyên.
+ */
+export const STAMINA_RUN_DRAIN = 0.08;
 export function staminaDrain(g: Game): number {
-  return 0.1 * clamp(1 + (1 - staminaHpMul(g)) * 0.6 + (1 - staminaEnergyMul(g)) * 0.4, 1, 1.6);
+  return STAMINA_RUN_DRAIN * clamp(1 + (1 - staminaHpMul(g)) * 0.6 + (1 - staminaEnergyMul(g)) * 0.4, 1, 1.6);
 }
 /** Chạy liên tục được bao nhiêu giây từ thanh đầy (thang 0–1) — để menu test và tài liệu so sánh. */
 export const staminaRunSecs = (g: Game) => 1 / staminaDrain(g);

@@ -1826,3 +1826,32 @@ không dùng nữa cũng bỏ.
 **Đo:** `tsc` sạch · **856/856 test (70 tệp)** · `npm run build` OK. Nhật ký lên **Lượt 79** (8 bản, Lượt 71 rơi
 ra); menu ẩn: 4 mục “vừa thay đổi” (`mx_quan_oc_pho`, `mx_kho_lanh_pho`, `mx_do_cu_pho`, `mx_bida_pho`) + 5 mục
 đi nhanh cũ đổi mô tả theo chỗ mới. Bài mới: `tests/street79.test.ts` (8 bài).
+
+---
+
+# Lượt 80 — chạy đỡ mất sức, CLB bida có ván bida thật
+
+**Thanh năng lượng khi chạy.** Người chơi: “giảm độ tụt của thanh năng lượng đi 0,2 khi chạy” ⇒ hiểu là **giảm
+20%** độ tụt: `STAMINA_RUN_DRAIN = 0.08` (trước 0,1), nên thanh đầy chạy liền **12,5 giây** thay vì 10 giây
+(`rules.staminaRunSecs`). Giữ nguyên `staminaRegen` 0,09/0,05 — chỉ đổi độ tụt, không đổi tốc độ hồi. Người đang
+thương / hết pin vẫn đuối nhanh hơn theo hệ số `clamp(1 + hp + energy, 1, 1.6)` ⇒ trần 0,128/giây.
+Test cứng số cũ (10 s, 0,16) trong `tests/stamina53.test.ts` đã sửa theo hằng số mới, thêm bài canh `staminaRunSecs ≈ 12,5`.
+
+**Bida: bỏ mini-game giữ/nhả, làm ván thật.** Trước đây “Chơi một ván” chỉ là một `startOddJob` canh tay. Nay
+`AnimSystem.startBida(cx, cz, npc, done)` dựng **bàn 8 feet thật** — `BIDA_HW 0.78 × BIDA_HL 1.46` (1,56 m × 2,92 m),
+bi `BIDA_R 0.028` (5,6 cm), **sáu lỗ** (`BIDA_POCKETS`: bốn góc + hai lỗ giữa hai băng dài; băng ngắn không có lỗ),
+một bi cái trắng + ba bi màu.
+
+- **Điều khiển:** ◀ ▶ xoay hướng cơ (±0,95 rad ≈ ±54°), **GIỮ** nút ĐÁNH cho lực dâng theo tam giác (2,2 s lên
+  hết), **NHẢ** để đánh. Lực 1,0–4,6 m/s (`1.0 + pow × 3.6`).
+- **Vật lý** (`bidaPhysics`): bi lăn có ma sát `exp(-2.1·dt)`, đập băng **nảy lại ×0,75** (−25% lực), bi đụng bi
+  truyền lực theo pháp tuyến (0,92 / 0,98), rơi lỗ thì tính bi và tắt bi đó.
+- **Luật:** 3 lượt (`bidaShots = 3`). Bi cái rơi lỗ ⇒ **mất lượt** và bi cái về chỗ cũ. `potted ≥ 2` ⇒ ăn cược
+  `BIDA_WIN` + rep 0,2; `= 1` ⇒ hoà, hoàn `BIDA_FEE`; `0` ⇒ mất tiền bàn. Ván nào cũng tốn `{e:-4, m:6, t:-2}`.
+- **Dựng quanh bàn thật:** `street79.ts` khai neo `bida_ban` ở tâm bàn đầu tiên (`bz === 3.9`, cao 0,9); `acts.ts`
+  dùng neo đó (thiếu neo thì rơi về `player + hướng × 2,2`) nên cảnh ván chạy đúng chỗ người chơi đứng, không
+  nhảy sang chỗ khác trong quán.
+
+**Đo:** `tsc` sạch · **864/864 test (71 tệp)** · `npm run build` OK. Nhật ký lên **Lượt 80** (8 bản, Lượt 72 rơi
+ra); menu ẩn: 3 mục mới (`mx_chay_bo_suc`, `mx_bida_ban_that`, `mx_bida_hoc_co`). Bài mới:
+`tests/bida80.test.ts` (8 bài — canh thanh năng lượng + canh ván bida).
