@@ -1876,3 +1876,28 @@ Người chơi gửi ảnh chụp: mở ván bida ra chỉ thấy **một mảng
 **Đo:** `tsc` sạch · test bida 13/13 · `npm run build` OK. Bài mới trong `tests/bida80.test.ts`: canh
 khoảng cách camera 1,75–2,35 m cho 6 hướng người chơi hay đứng, người chơi luôn xa hơn camera, FOV được
 truyền xuống `p.view`, và mặt nỉ của ván phải cao hơn mặt bàn cũ.
+
+## Sửa lần 2 — bàn bida vẽ trên khung 2D, không còn “bị tường che”
+
+Người chơi báo tiếp: *“cả chơi bida và xem đều không hoạt động (bị trừ tiền)”*. Nghĩa là tiền bàn vẫn
+bị trừ nhưng không thấy ván đâu. Đã kiểm bằng bài chạy thật trong node (`tests/bida80flow.test.ts`):
+logic ván chạy đúng, nên thủ phạm vẫn là **cảnh 3D** — dựng một bàn bida trong căn quán chật rồi trông
+vào camera là đánh cược, camera nép đâu cũng có thể rơi sau quầy/tủ.
+
+**Cách sửa:** bỏ hẳn bàn/bi/cơ dựng bằng hình khối 3D. Bàn nay do `src/game/bidaBoard.ts` **vẽ bằng
+canvas 2D** trên một khung phủ giữa màn hình (`.bida-wrap` / `.bida-canvas` trong `ui/style.css`, gắn
+vào `#cook .custom`) — cùng khuôn với bàn cờ của Ông Tư. Khung vẽ có: khung gỗ, mặt nỉ, **sáu lỗ**,
+ba bi màu đánh số 9–10–11, bi cái, **đường ngắm nét đứt + vòng “bi ma”** ở chỗ chạm đầu tiên
+(`firstContact`), cây cơ lùi ra theo lực. Vật lý vẫn tính bằng mét (`anim.bidaPhysics`), `toPx` chỉ đổi
+sang điểm ảnh ⇒ phần luật không biết gì về màn hình.
+
+**Lượt “ngồi coi” cũng là một ván thật:** `startBida(..., watch = true)` cho chú Chín tự canh cơ ba
+lượt (nhắm vào bi còn sống + lệch tay ngẫu nhiên), người chơi ngồi ghế xem; hết ván mới tính tiền
+nước. Trước đây bấm xong chỉ trừ 5.000₫ rồi im.
+
+**Không bao giờ mất tiền oan:** `bidaAbort()` (nút “Bỏ ra”) báo `done(-1, 0)` ⇒ lớp game hoàn tiền bàn
+(hoặc tiền nước ở ván coi); mở ván mà lỗi thì `try/catch` hoàn tiền + báo lỗi ra màn hình. Một cú đánh
+cũng không lăn quá 20 giây (`bidaShotT`) nên ván không kẹt ở “bi đang lăn”.
+
+**Đo:** `tsc` sạch · **879/879 test (74 tệp)** · `npm run build` OK. Bài mới: `tests/bida80flow.test.ts`
+(3 bài — chạy trọn 3 lượt rồi trả kết quả, ván coi tự đánh hết, bỏ ngang thì hoàn tiền).

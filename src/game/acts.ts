@@ -910,24 +910,57 @@ export class Acts {
         fn: () => {
           if (!R.spend(g, R.BIDA_FEE, 'other')) return;
           R.advance(g, 25, this.act());
-          // Lượt 80: ván bida thật (bàn 3D, bi lăn, sáu lỗ). Neo `bida_ban` = tâm bàn trong CLB;
-          // không thấy neo (bản đồ cũ) thì cho ván chạy ngay trước mặt người chơi.
+          // Lượt 80: ván bida thật (bàn 8 feet vẽ trên khung 2D, bi lăn, sáu lỗ). Neo `bida_ban` = tâm
+          // bàn trong CLB; không thấy neo (bản đồ cũ) thì cho ván chạy ngay trước mặt người chơi.
           const a = ctx.world.anchors.bida_ban;
           const cx = a ? a.x : ctx.player.x + Math.sin(ctx.player.yaw) * 2.2;
           const cz = a ? a.z : ctx.player.z + Math.cos(ctx.player.yaw) * 2.2;
-          ctx.anim.startBida(cx, cz, n, (potted) => {
+          const open = () => ctx.anim.startBida(cx, cz, n, (potted) => {
+            // Bỏ ván giữa chừng (nút Bỏ ra): trả lại tiền bàn, không tính là thua.
+            if (potted < 0) { g.cash += R.BIDA_FEE; toast('Bỏ ván giữa chừng — chú Chín trả lại tiền bàn.', 'info', 'cash'); return; }
             R.consume(g, { e: -4, m: 6, t: -2 });
             if (potted >= 2) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida ${potted}/3 bi: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
             else if (potted === 1) { g.cash += R.BIDA_FEE; sfx('ok'); toast('Hoà ván — chú Chín trả lại tiền bàn, coi như làm quen bàn.', 'info', 'cash'); say('Một bi là được rồi, ván sau canh lực cho đều.'); }
             else { sfx('nope'); toast(`Thua ván bida, mất ${money(R.BIDA_FEE)} tiền bàn.`, 'warn', 'cash'); say('Từ từ em, bida là nghề canh tay, chơi hoài mới quen.'); }
           });
+          // Người chơi báo “bấm vô bị trừ tiền mà không thấy gì”: nếu mở ván mà lỗi thì TRẢ LẠI tiền
+          // bàn và nói rõ, chứ không im lặng mất 15.000₫.
+          try {
+            open();
+          } catch (err) {
+            g.cash += R.BIDA_FEE;
+            ctx.anim.stop();
+            toast(`Không mở được ván bida — chú Chín trả lại ${money(R.BIDA_FEE)}. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'cash', true);
+          }
         },
       },
       {
         t: 'Ngồi uống nước, coi người ta chơi — 5.000₫',
         sub: 'Nghỉ chân, tinh thần lên',
         off: !open || g.cash < 5000,
-        fn: () => { if (!R.spend(g, 5000, 'food')) return; R.advance(g, 25, this.act()); R.consume(g, { t: 20, m: 9, e: 2 }); sfx('drink'); say('Ngồi đó đi, chú để đèn sáng cho coi.'); },
+        fn: () => {
+          if (!R.spend(g, 5000, 'food')) return;
+          R.advance(g, 25, this.act());
+          // Lượt 80 (sửa): trước đây bấm xong chỉ trừ tiền rồi… im — người chơi tưởng nút hỏng. Nay
+          // mở hẳn một ván để NGỒI COI: chú Chín tự canh cơ ba lượt, mình ngồi ghế xem, hết ván mới
+          // tính tiền nước.
+          const a = ctx.world.anchors.bida_ban;
+          const cx = a ? a.x : ctx.player.x + Math.sin(ctx.player.yaw) * 2.2;
+          const cz = a ? a.z : ctx.player.z + Math.cos(ctx.player.yaw) * 2.2;
+          try {
+            ctx.anim.startBida(cx, cz, n, (potted) => {
+              if (potted < 0) { g.cash += 5000; toast('Bỏ ngang — chú Chín trả lại tiền nước.', 'info', 'cash'); return; }
+              R.consume(g, { t: 20, m: 9, e: 2 });
+              sfx('drink');
+              if (potted > 0) { g.rep = clamp(g.rep + 0.05, 0, 100); toast(`Coi xong ván: chú Chín vào ${potted} bi. Ly nước mát, người khoẻ hẳn ra.`, 'good', 'drink', true); say('Ngồi coi vậy mới thấy cái hay — vô ít mà canh lực ngọt.'); }
+              else toast('Coi một ván mà không ai vào bi nào — chú Chín cười: “Bàn này khó ăn.” Người vẫn khoẻ hơn.', 'info', 'drink');
+            }, true);
+          } catch {
+            ctx.anim.stop();
+            toast('Không mở được ván coi — chú Chín trả lại tiền nước.', 'warn', 'cash');
+            g.cash += 5000;
+          }
+        },
       },
       {
         t: 'Hỏi chú Chín cách cầm cơ',

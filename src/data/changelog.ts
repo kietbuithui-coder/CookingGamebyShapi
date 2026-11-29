@@ -22,7 +22,10 @@ export const CHANGELOG: LogEntry[] = [
       'Cách đánh: hai nút ◀ ▶ xoay hướng cơ, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Bi lăn có ma sát, đập băng nảy lại, bi đụng bi truyền lực theo pháp tuyến — nên đánh một bi có thể đẩy bi khác vào lỗ như bida thật.',
       'Ba lượt một ván: vào 2 bi trở lên thì ăn cược, đúng 1 bi thì hoà (chú Chín trả lại tiền bàn), không bi nào thì mất tiền bàn. Bi cái rơi lỗ là mất lượt đó và bi cái về chỗ cũ.',
       'Ván đấu dựng ngay quanh bàn thật trong CLB (neo `bida_ban` ở tâm bàn đầu tiên), người chơi đứng đầu bàn cầm cơ — không còn cảnh ván bida chạy ở chỗ khác trong quán.',
-      'Camera ván nép sát bàn (2,35 m, vướng quầy/tủ kết thì tự nép vào) và người chơi đứng sau camera — hết cảnh mở ván ra chỉ thấy một mảng tường. Mặt nỉ của ván cũng nâng lên trên mặt bàn dựng sẵn của quán nên bi không bị chôn dưới tấm gỗ cũ.',
+      'Bàn bida nay được VẼ trên một khung 2D phủ giữa màn hình (đúng khuôn bàn cờ của Ông Tư): thấy trọn sáu lỗ, ba bi màu, bi cái, đường ngắm nét đứt và cây cơ lùi ra theo lực. Không còn dựa vào góc nhìn 3D nên không thể bị quầy hay tường che như hai bản trước.',
+      'Đường ngắm có vòng “bi ma” chỉ đúng chỗ bi cái sẽ chạm (bi khác hay băng), canh lực dễ hơn hẳn.',
+      '“Ngồi uống nước, coi người ta chơi” giờ mở hẳn MỘT VÁN COI: chú Chín tự canh cơ ba lượt, mình ngồi ghế xem rồi mới tính tiền nước — trước đây bấm xong chỉ thấy trừ tiền.',
+      'Bấm “Bỏ ra” giữa ván thì được trả lại tiền bàn (ván coi thì trả lại tiền nước); nếu ván không mở được vì lỗi gì đó cũng hoàn tiền và báo rõ, không im lặng mất tiền.',
     ],
   },
   {

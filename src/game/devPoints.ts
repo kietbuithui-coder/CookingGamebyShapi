@@ -256,7 +256,7 @@ function latestSteps(): DevStep[] {
     {
       since: 'Lượt 80', id: 'mx_bida_ban_that', anchor: 'bida_ban', tone: 'yellow',
       label: '② Ván bida THẬT: bàn 8 feet, sáu lỗ, ngắm hướng và canh lực',
-      sub: 'Đứng cạnh bàn đầu tiên trong CLB: ◀ ▶ xoay hướng, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ — camera nép sát bàn nên thấy trọn mặt nỉ, ba lượt, vào 2 bi là ăn cược',
+      sub: 'Đứng cạnh bàn đầu tiên trong CLB: bàn hiện trên khung 2D giữa màn hình — ◀ ▶ xoay hướng, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ, ba lượt, vào 2 bi là ăn cược',
       run: () => {
         if (!standAt('bida_ban', 2.4, 'CLB bida Hạng Nhất — bàn số 1.')) return toast('Không thấy bàn bida.', 'warn');
         const n = ctx.npcs.fixed.get('bida');
@@ -267,7 +267,7 @@ function latestSteps(): DevStep[] {
     {
       since: 'Lượt 80', id: 'mx_bida_hoc_co', anchor: 'bida_quay', tone: 'green',
       label: '③ Học cầm cơ với chú Chín trước khi xuống tiền',
-      sub: 'Đứng trước quầy tính giờ: chọn “Hỏi chú Chín cách cầm cơ” (miễn phí) — chú chỉ cách canh lực và nhắm băng, rồi hẵng vô ván',
+      sub: 'Đứng trước quầy tính giờ: chọn “Hỏi chú Chín cách cầm cơ” (miễn phí) hoặc “Ngồi uống nước coi người ta chơi” để xem một ván coi tự động',
       run: () => {
         if (!standAt('bida_quay', 1.9, 'Quầy tính giờ của CLB bida.')) return toast('Không thấy quầy bida.', 'warn');
         const n = ctx.npcs.fixed.get('bida');

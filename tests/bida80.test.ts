@@ -2,16 +2,21 @@
 //   1. “giảm độ tụt của thanh năng lượng đi 0,2 khi chạy” → giảm 20%: 0,1 → 0,08 mỗi giây.
 //   2. “mini game bida chuẩn” → ván bida thật: bàn 8 feet, sáu lỗ, ngắm hướng, giữ nút lấy lực, bi lăn
 //      có ma sát, đập băng nảy, bi đụng bi truyền lực.
-//   3. (sửa ngay sau đó) người chơi gửi ảnh: *“mini game bị tường che”* — camera cũ đứng 3,2 m sau tâm
-//      bàn nên rơi vào quầy/tủ kết của quán. Nay camera nép sát bàn, phép tính tách ra `game/bidaCam`.
+//   3. (sửa lần 1) người chơi gửi ảnh: *“mini game bị tường che”* — camera cũ đứng 3,2 m sau tâm bàn nên
+//      rơi vào quầy/tủ kết của quán ⇒ camera nép sát bàn (`game/bidaCam`).
+//   4. (sửa lần 2) người chơi báo *“cả chơi bida và xem đều không hoạt động (bị trừ tiền)”* ⇒ bàn được
+//      vẽ hẳn trên **khung canvas 2D** (`game/bidaBoard`), không phụ thuộc camera/tường nữa; lượt “ngồi
+//      uống nước coi người ta chơi” cũng mở một ván coi thật; mở ván lỗi thì **trả lại tiền**.
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error — chỉ dùng trong test
 import { readFileSync } from 'node:fs';
 import * as R from '../src/sim/rules';
 import { fresh } from './helpers';
 import { bidaCamPlan, BIDA_CAM_D, BIDA_CAM_D_MIN, BIDA_FOV } from '../src/game/bidaCam';
+import { bidaBoardLayout, firstContact, drawBidaBoard, BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS } from '../src/game/bidaBoard';
 
 const anim = readFileSync('src/game/anim.ts', 'utf8');
+const board = readFileSync('src/game/bidaBoard.ts', 'utf8');
 const acts = readFileSync('src/game/acts.ts', 'utf8');
 const street = readFileSync('src/world/street79.ts', 'utf8');
 
@@ -47,10 +52,10 @@ describe('ván bida thật (lượt 80)', () => {
   });
 
   it('bàn đúng cỡ 8 feet, có SÁU lỗ và bi cỡ thật', () => {
-    expect(anim).toMatch(/BIDA_HW = 0\.78/);           // 1,56 m bề ngang
-    expect(anim).toMatch(/BIDA_HL = 1\.46/);           // 2,92 m bề dài
-    expect(anim).toMatch(/BIDA_R = 0\.028/);           // bi 5,6 cm
-    const block = anim.slice(anim.indexOf('const BIDA_POCKETS'), anim.indexOf('];', anim.indexOf('const BIDA_POCKETS')));
+    expect(board).toMatch(/BIDA_HW = 0\.78/);          // 1,56 m bề ngang
+    expect(board).toMatch(/BIDA_HL = 1\.46/);          // 2,92 m bề dài
+    expect(board).toMatch(/BIDA_R = 0\.028/);          // bi 5,6 cm
+    const block = board.slice(board.indexOf('BIDA_POCKETS'), board.indexOf('];', board.indexOf('BIDA_POCKETS')));
     // Bỏ phần khai kiểu `[number, number][]` để không đếm nhầm nó thành lỗ.
     const pairs = block.slice(block.indexOf('= [') + 3).match(/\[[^\[\]]*\]/g) ?? [];
     // Bốn góc + hai lỗ giữa hai băng DÀI = 6 lỗ, đúng như bàn thật.
@@ -148,14 +153,76 @@ describe('camera ván bida không bị quầy/tường che (lượt 80, sửa)',
     expect(anim).toContain('plan.cam, plan.look, 120, n, plan.fov');
   });
 
-  it('mặt nỉ của ván cao hơn bàn dựng sẵn của quán ⇒ bi không bị chôn dưới mặt bàn cũ', () => {
-    // `street79` vẽ mặt nỉ ở 1,055 m và năm viên bi trang trí quanh 1,08 m.
-    const felt = street.slice(street.indexOf("for (const bz of [3.9, 7.3])"));
-    expect(felt).toContain('1.04');                       // mặt nỉ cũ
-    expect(anim).toContain('BIDA_FELT = 1.125');          // mặt nỉ của ván
-    expect(1.125).toBeGreaterThan(1.08);
-    // Bi của ván đặt trên mặt nỉ của ván, không phải theo toạ độ cứng 0,782.
-    expect(anim).toContain('BIDA_BALL_Y');
-    expect(anim).not.toContain('0.782');
+  it('bàn của ván không còn là hình khối 3D trong cảnh ⇒ không thể bị quầy/tường che nữa', () => {
+    // Bản 3D cũ: dựng bàn, bi, cơ bằng `addMesh` trong cảnh — camera đứng đâu là hỏng ở đó.
+    expect(anim).not.toContain('BIDA_FELT');
+    expect(anim).not.toContain('bidaStick');
+    expect(anim).not.toContain('bidaCueMesh');
+    // Nay bàn do khung vẽ 2D lo.
+    expect(anim).toContain("from './bidaBoard'");
+    expect(anim).toContain('drawBidaBoard(');
+    expect(anim).toContain("document.createElement('canvas')");
+    expect(anim).toContain("className = 'bida-wrap'");
+    // Dọn khung vẽ khi hết ván, không để canvas nằm lại trên màn hình.
+    expect(anim).toMatch(/stop\(\)[\s\S]{0,200}bidaBoardClose\(\)/);
+    expect(readFileSync('src/ui/style.css', 'utf8')).toContain('.bida-canvas');
+  });
+
+  it('khung vẽ chia đúng tỉ lệ bàn 1,56 × 2,92 m và luôn nằm gọn trong khung', () => {
+    for (const [w, h] of [[240, 414], [600, 300], [320, 240]] as const) {
+      const L = bidaBoardLayout(w, h);
+      const [x0, y0] = L.toPx(-BIDA_HW - 0.11, -BIDA_HL - 0.11);
+      const [x1, y1] = L.toPx(BIDA_HW + 0.11, BIDA_HL + 0.11);
+      expect(x0).toBeGreaterThanOrEqual(0); expect(x1).toBeLessThanOrEqual(w);
+      expect(y0).toBeGreaterThanOrEqual(0); expect(y1).toBeLessThanOrEqual(h);
+      // Tỉ lệ mét/điểm ảnh là một số duy nhất cho cả hai trục ⇒ bàn không bị kéo méo.
+      expect(x1 - x0).toBeCloseTo((BIDA_HW * 2 + 0.22) * L.scale, 6);
+      expect(Math.abs(y1 - y0)).toBeCloseTo((BIDA_HL * 2 + 0.22) * L.scale, 6);
+      // `v` dương là hướng LÊN trên màn hình.
+      expect(L.toPx(0, 1)[1]).toBeLessThan(L.toPx(0, 0)[1]);
+    }
+  });
+
+  it('đường ngắm biết chỗ chạm đầu tiên: băng hay bi khác', () => {
+    // Không có bi nào trên đường: chạm băng dài phía trên, cách tâm bi cái (1,46 − 0,028 + 0,85) m.
+    const cue = { u: 0, v: -0.85 };
+    expect(firstContact(cue, 0, 1, []).t).toBeCloseTo(BIDA_HL - BIDA_R + 0.85, 3);
+    // Có bi ngay trước mặt: dừng ở chỗ hai bi vừa chạm nhau.
+    const c = firstContact(cue, 0, 1, [{ u: 0, v: 0.3, color: '#fff', num: 9, alive: true }]);
+    expect(c.t).toBeCloseTo(1.15 - BIDA_R * 2, 3);
+    // Bi đã vào lỗ thì không cản đường nữa.
+    expect(firstContact(cue, 0, 1, [{ u: 0, v: 0.3, color: '#fff', num: 9, alive: false }]).t)
+      .toBeCloseTo(BIDA_HL - BIDA_R + 0.85, 3);
+  });
+
+  it('lượt “ngồi uống nước coi người ta chơi” nay mở một ván COI thật, không im lặng trừ 5.000₫', () => {
+    const watch = acts.slice(acts.indexOf('uống nước'), acts.indexOf('cách cầm cơ'));
+    expect(watch).toContain('}, true);');                     // tham số watch = true
+    expect(watch).toMatch(/R\.consume\(g, \{ t: 20/);         // hết ván mới tính tiền nước
+    expect(watch).toMatch(/catch[\s\S]{0,200}cash \+= 5000/);  // lỗi thì trả lại tiền nước
+    // Chế độ coi: máy tự canh cơ, chỉ có một nút “đang coi”.
+    expect(anim).toContain('bidaWatch');
+    expect(anim).toContain("'Đang coi chú Chín đánh…'");
+    expect(anim).toMatch(/if \(this\.bidaWatch && !this\.bidaRolling/);
+  });
+
+  it('mở ván mà lỗi thì trả lại tiền bàn chứ không im lặng mất 15.000₫', () => {
+    const at = acts.indexOf('const open = () =>');
+    const fn = acts.slice(at, at + 2200);
+    expect(fn).toContain('try {');
+    expect(fn).toMatch(/catch[\s\S]{0,200}g\.cash \+= R\.BIDA_FEE/);
+    expect(fn).toMatch(/Không mở được ván bida/);
+    // Ván không bao giờ lăn quá 20 giây ⇒ không kẹt ở “bi đang lăn”.
+    expect(anim).toContain('this.bidaShotT > 20');
+  });
+
+  it('canvas vẽ đủ sáu lỗ, ba bi màu, bi cái và cây cơ', () => {
+    expect(typeof drawBidaBoard).toBe('function');
+    expect(BIDA_POCKETS.length).toBe(6);
+    expect(board).toContain('BIDA_POCKETS');
+    expect(board).toContain('firstContact');
+    expect(anim).toMatch(/color: '#d9463c', num: 9/);
+    expect(anim).toMatch(/color: '#f5c531', num: 10/);
+    expect(anim).toMatch(/color: '#2f8fd5', num: 11/);
   });
 });
