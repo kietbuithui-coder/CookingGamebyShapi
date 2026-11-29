@@ -228,3 +228,21 @@ describe('camera ván bida không bị quầy/tường che (lượt 80, sửa)',
     expect(anim).toMatch(/color: '#2f8fd5', num: 11/);
   });
 });
+
+describe('gậy cơ và kim lực (lượt 80, sửa 4)', () => {
+  it('bi lăn là CẤT CƠ — cây cơ không bám theo banh chạy vòng quanh bàn', () => {
+    expect(board).toContain('if (!view.rolling && !view.watch)');
+    // Đầu cơ lùi khỏi tâm bi một khoảng hẳn hoi (2,2 lần bán kính VẼ), chưa kể lùi thêm khi giữ lực.
+    expect(board).toMatch(/const gap = ballR \* 2\.2 \+ view\.pow \* s \* 0\.11/);
+    expect(board).toContain('ccx - ux * gap');
+    expect(board).toContain('ccy - uy * gap');
+  });
+
+  it('kim lực chạy chậm một nửa và cú đánh nhẹ lại (trước bị “x2”)', () => {
+    expect(anim).toMatch(/bidaCharge % 4\.4\) \/ 2\.2/);          // 2,2 s mỗi chiều (trước 1,1)
+    expect(anim).not.toMatch(/bidaCharge % 2\.2\) \/ 1\.1/);
+    // Tốc độ bi: 0,9 – 3,9 m/s thay cho 1,0 – 4,6 m/s.
+    expect(anim).toContain('const sp = 0.9 + Math.max(0.06, this.bidaPow) * 3.0;');
+    expect(anim).not.toContain('* 3.6;');
+  });
+});

@@ -2008,8 +2008,10 @@ export class AnimSystem {
   private bidaTick(dt: number) {
     if (this.bidaAimDir) this.bidaAim = clamp(this.bidaAim + this.bidaAimDir * dt * 1.15, -0.95, 0.95);
     if (this.bidaCharging) {
+      // Lượt 80 (sửa 4): kim lực chạy CHẬM MỘT NỬA — người chơi kêu “lực x2”, tức là kim dâng nhanh
+      // gấp đôi mức canh tay được. Nay mỗi chiều 2,2 giây (trước 1,1) mới hết thang.
       this.bidaCharge += dt;
-      const ph = (this.bidaCharge % 2.2) / 1.1;
+      const ph = (this.bidaCharge % 4.4) / 2.2;
       this.bidaPow = ph < 1 ? ph : 2 - ph;
     }
     if (this.bidaRolling) this.bidaPhysics(dt);
@@ -2068,11 +2070,11 @@ export class AnimSystem {
     done?.(-1, 0);
   }
 
-  /** Buông cơ: lực đã canh thành tốc độ bi cái (1,0 – 4,6 m/s). */
+  /** Buông cơ: lực đã canh thành tốc độ bi cái (0,9 – 3,9 m/s; trước là 1,0 – 4,6 ⇒ yếu hơn ~15%). */
   private bidaShoot() {
     if (this.bidaRolling || this.bidaShots <= 0) return;
     this.bidaCharging = false;
-    const sp = 1.0 + Math.max(0.06, this.bidaPow) * 3.6;
+    const sp = 0.9 + Math.max(0.06, this.bidaPow) * 3.0;
     this.bidaCue.vu = Math.sin(this.bidaAim) * sp;
     this.bidaCue.vv = Math.cos(this.bidaAim) * sp;
     this.bidaPow = 0; this.bidaRolling = true;

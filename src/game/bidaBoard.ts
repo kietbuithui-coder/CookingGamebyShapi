@@ -96,32 +96,38 @@ export function drawBidaBoard(c2d: CanvasRenderingContext2D, w: number, h: numbe
     c2d.beginPath(); c2d.arc(x, y, ballR * 1.45, 0, Math.PI * 2); c2d.stroke();
   }
 
-  // ── đường ngắm: từ bi cái tới chỗ chạm đầu tiên (bi hoặc băng) ──
+  // ── đường ngắm + cây cơ: chỉ vẽ khi bi ĐANG ĐỨNG YÊN ──
+  // Lượt 80 (sửa 4): trước đây cây cơ vẫn vẽ bám theo bi cái trong lúc bi lăn ⇒ cây cơ “dính” vào
+  // banh, chạy vòng quanh bàn theo nó. Nay bi lăn là cất cơ đi (đúng như ngoài đời: đánh xong rút cơ).
   const dirU = Math.sin(view.aim), dirV = Math.cos(view.aim);
-  if (!view.rolling) {
+  if (!view.rolling && !view.watch) {
+    const [ccx, ccy] = px(view.cue.u, view.cue.v);
+    const ux = dirU, uy = -dirV;                       // hướng ngắm trên màn hình (v dương = đi lên)
+    // Đầu cơ cách mặt bi một khoảng RÕ RÀNG (2,2 lần đường kính vẽ), lùi thêm khi giữ lực.
+    const gap = ballR * 2.2 + view.pow * s * 0.11;
+    const len = s * 0.46;
     const hit = firstContact(view.cue, dirU, dirV, view.balls);
-    const [ax, ay] = px(view.cue.u + dirU * BIDA_R, view.cue.v + dirV * BIDA_R);
     const [bx, by] = px(view.cue.u + dirU * hit.t, view.cue.v + dirV * hit.t);
+    // đường ngắm: từ mép bi tới chỗ chạm đầu tiên
     c2d.setLineDash([s * 0.03, s * 0.025]);
     c2d.strokeStyle = 'rgba(255,255,255,.75)';
     c2d.lineWidth = Math.max(1.5, s * 0.008);
-    c2d.beginPath(); c2d.moveTo(ax, ay); c2d.lineTo(bx, by); c2d.stroke();
+    c2d.beginPath();
+    c2d.moveTo(ccx + ux * ballR, ccy + uy * ballR);
+    c2d.lineTo(bx, by);
+    c2d.stroke();
     c2d.setLineDash([]);
     // vòng “bi ma” đúng chỗ bi cái sẽ chạm
     c2d.strokeStyle = 'rgba(255,255,255,.9)';
     c2d.beginPath(); c2d.arc(bx, by, ballR, 0, Math.PI * 2); c2d.stroke();
-  }
-
-  // ── cây cơ: nằm sau bi cái, lùi ra theo lực đang canh ──
-  if (!view.watch) {
-    const back = 0.18 + view.pow * 0.16;
-    const [x0, y0] = px(view.cue.u - dirU * back, view.cue.v - dirV * back);
-    const [x1, y1] = px(view.cue.u - dirU * (back + 0.62), view.cue.v - dirV * (back + 0.62));
+    // cây cơ: cán gỗ, ngọn trắng — nằm sau bi, không chạm bi
     c2d.lineCap = 'round';
-    c2d.strokeStyle = '#e0c8a0'; c2d.lineWidth = Math.max(2, s * 0.016);
+    const x0 = ccx - ux * gap, y0 = ccy - uy * gap;
+    const x1 = ccx - ux * (gap + len * 0.45), y1 = ccy - uy * (gap + len * 0.45);
+    const x2 = ccx - ux * (gap + len), y2 = ccy - uy * (gap + len);
+    c2d.strokeStyle = '#e6d2ac'; c2d.lineWidth = Math.max(2, s * 0.016);
     c2d.beginPath(); c2d.moveTo(x0, y0); c2d.lineTo(x1, y1); c2d.stroke();
-    const [x2, y2] = px(view.cue.u - dirU * (back + 0.4), view.cue.v - dirV * (back + 0.4));
-    c2d.strokeStyle = '#4a2f1c'; c2d.lineWidth = Math.max(2, s * 0.016);
+    c2d.strokeStyle = '#4a2f1c';
     c2d.beginPath(); c2d.moveTo(x1, y1); c2d.lineTo(x2, y2); c2d.stroke();
   }
 
