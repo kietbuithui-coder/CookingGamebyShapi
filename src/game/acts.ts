@@ -905,7 +905,7 @@ export class Acts {
     return [
       {
         t: `Chơi một ván — ${money(R.BIDA_FEE)}`,
-        sub: 'Bàn thật: ngắm hướng, giữ nút lấy lực rồi buông — vào 2 bi là ăn cược',
+        sub: 'Bàn thật: ngắm hướng, giữ nút lấy lực rồi buông — vào cả 3 bi là ăn cược, 2 bi là hoà',
         off: !open || g.cash < R.BIDA_FEE,
         fn: () => {
           if (!R.spend(g, R.BIDA_FEE, 'other')) return;
@@ -919,9 +919,11 @@ export class Acts {
             // Bỏ ván giữa chừng (nút Bỏ ra): trả lại tiền bàn, không tính là thua.
             if (potted < 0) { g.cash += R.BIDA_FEE; toast('Bỏ ván giữa chừng — chú Chín trả lại tiền bàn.', 'info', 'cash'); return; }
             R.consume(g, { e: -4, m: 6, t: -2 });
-            if (potted >= 2) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida ${potted}/3 bi: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
-            else if (potted === 1) { g.cash += R.BIDA_FEE; sfx('ok'); toast('Hoà ván — chú Chín trả lại tiền bàn, coi như làm quen bàn.', 'info', 'cash'); say('Một bi là được rồi, ván sau canh lực cho đều.'); }
-            else { sfx('nope'); toast(`Thua ván bida, mất ${money(R.BIDA_FEE)} tiền bàn.`, 'warn', 'cash'); say('Từ từ em, bida là nghề canh tay, chơi hoài mới quen.'); }
+            // Lượt 80 (sửa 7) — luật ăn thua người chơi chốt lại: vào CẢ 3 bi mới ăn cược, vào 2 bi là
+            // HOÀ (chú Chín trả lại tiền bàn), còn 1 bi trở xuống thì vẫn tính thua — mất 15.000₫ tiền bàn.
+            if (potted >= 3) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida ${potted}/3 bi: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
+            else if (potted === 2) { g.cash += R.BIDA_FEE; sfx('ok'); toast('Hoà ván 2/3 bi — chú Chín trả lại tiền bàn, coi như làm quen bàn.', 'info', 'cash'); say('Hai bi là hoà rồi, ván sau ráng thêm một bi nữa nghen.'); }
+            else { sfx('nope'); toast(`Vào ${potted}/3 bi — thua ván, mất ${money(R.BIDA_FEE)} tiền bàn.`, 'warn', 'cash'); say(potted === 1 ? 'Một bi thì chưa tính, hai bi mới hoà. Canh lực cho đều đi em.' : 'Từ từ em, bida là nghề canh tay, chơi hoài mới quen.'); }
           });
           // Người chơi báo “bấm vô bị trừ tiền mà không thấy gì”: nếu mở ván mà lỗi thì TRẢ LẠI tiền
           // bàn và nói rõ, chứ không im lặng mất 15.000₫.

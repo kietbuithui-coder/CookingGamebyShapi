@@ -256,7 +256,7 @@ function latestSteps(): DevStep[] {
     {
       since: 'Lượt 80', id: 'mx_bida_ban_that', anchor: 'bida_ban', tone: 'yellow',
       label: '② Ván bida THẬT: bàn 8 feet, sáu lỗ, ngắm hướng và canh lực',
-      sub: 'Đứng cạnh bàn đầu tiên trong CLB: bàn hiện trên khung 2D giữa màn hình — ◀ ▶ xoay hướng, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ, xoay được trọn vòng, sáu lượt, vào 2 bi là ăn cược',
+      sub: 'Đứng cạnh bàn đầu tiên trong CLB: bàn hiện trên khung 2D giữa màn hình — ◀ ▶ xoay hướng, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ, xoay được trọn vòng, sáu lượt, vào cả 3 bi mới ăn cược (2 bi hoà)',
       run: () => {
         if (!standAt('bida_ban', 2.4, 'CLB bida Hạng Nhất — bàn số 1.')) return toast('Không thấy bàn bida.', 'warn');
         const n = ctx.npcs.fixed.get('bida');

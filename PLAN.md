@@ -1915,3 +1915,20 @@ Người chơi dặn: *“tăng góc xoay được thêm và cho tới 6 lượt
 - Chế độ ngồi coi cũng sáu lượt, và chú Chín nhắm thẳng bi còn sống (bỏ chặn ±54° cũ).
 
 **Đo:** `tsc` sạch · test bida 48/48 (bốn tệp liên quan) · `npm test` xanh · `npm run build` OK.
+
+## Sửa lần 7 — luật ăn thua chốt lại
+
+Người chơi dặn: *“hoà ván tính khi vào 2 trái, 1 trái vẫn tính lỗ 15k”*. Bảng thưởng trong `acts.bidaOpts`
+đổi thành ba bậc, khớp đúng câu đó (ván sáu lượt, ba bi mục tiêu):
+
+| vào lỗ | kết quả | tiền |
+|---|---|---|
+| 3/3 bi | **thắng** | ăn cược `BIDA_WIN` 40.000₫ (đã trừ 15.000₫ tiền bàn) + rep 0,2 |
+| 2/3 bi | **hoà** | chú Chín trả lại 15.000₫ tiền bàn |
+| 0–1 bi | **thua** | mất 15.000₫ tiền bàn |
+
+Trước đây 2 bi đã tính là ăn cược và 1 bi là hoà — nay dịch lên một bậc đúng như người chơi nói; câu thoại
+của chú Chín cũng đổi theo (vào 1 bi: *“Một bi thì chưa tính, hai bi mới hoà”*). Mô tả trong hộp thoại, nhật
+ký và mục Test ẩn đều sửa cho khớp; bài test canh ba bậc (`potted >= 3`, `potted === 2`, còn lại thua).
+
+**Đo:** `tsc` sạch · test bida + changelog + devPoints 50/50 · `npm test` xanh · build OK.

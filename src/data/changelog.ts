@@ -20,7 +20,7 @@ export const CHANGELOG: LogEntry[] = [
       'Thanh năng lượng khi CHẠY tụt chậm hơn 20%: từ 0,1 xuống 0,08 mỗi giây, thanh đầy chạy liền được 12,5 giây (trước 10 giây). Người đang thương hay hết pin vẫn đuối nhanh hơn, chỉ là nhẹ hơn trước.',
       'BIDA giờ là một ván thật chứ không phải bấm nút cho có: bàn 8 feet (2,92 m × 1,56 m) có SÁU lỗ, bi cái trắng và ba bi màu đặt đúng chỗ.',
       'Cách đánh: hai nút ◀ ▶ xoay hướng cơ — XOAY ĐƯỢC TRỌN VÒNG 360° (trước chỉ ±54°) — GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Bi lăn có ma sát, đập băng nảy lại, bi đụng bi truyền lực theo pháp tuyến — nên đánh một bi có thể đẩy bi khác vào lỗ như bida thật.',
-      'SÁU lượt một ván (trước ba): vào 2 bi trở lên thì ăn cược, đúng 1 bi thì hoà (chú Chín trả lại tiền bàn), không bi nào thì mất tiền bàn. Bi cái rơi lỗ là mất lượt đó và bi cái về chỗ cũ; vào hết ba bi thì ván dừng sớm.',
+      'SÁU lượt một ván (trước ba) và luật ăn thua: vào CẢ 3 bi thì ăn cược, vào 2 bi là HOÀ — chú Chín trả lại tiền bàn — còn 1 bi trở xuống thì thua, mất 15.000₫ tiền bàn. Bi cái rơi lỗ là mất lượt đó và bi cái về chỗ cũ; vào hết ba bi thì ván dừng sớm.',
       'Ván đấu dựng ngay quanh bàn thật trong CLB (neo `bida_ban` ở tâm bàn đầu tiên), người chơi đứng đầu bàn cầm cơ — không còn cảnh ván bida chạy ở chỗ khác trong quán.',
       'Bàn bida nay được VẼ trên một khung 2D phủ giữa màn hình (đúng khuôn bàn cờ của Ông Tư): thấy trọn sáu lỗ, ba bi màu, bi cái, đường ngắm nét đứt và cây cơ lùi ra theo lực. Không còn dựa vào góc nhìn 3D nên không thể bị quầy hay tường che như hai bản trước.',
       'Đường ngắm có vòng “bi ma” chỉ đúng chỗ bi cái sẽ chạm (bi khác hay băng), canh lực dễ hơn hẳn.',

@@ -100,11 +100,18 @@ describe('ván bida thật (lượt 80)', () => {
     expect(acts).toMatch(/Math\.sin\(ctx\.player\.yaw\) \* 2\.2/);
   });
 
-  it('ăn cược theo số bi vào lỗ: 2 bi trở lên thắng, 1 bi hoà, 0 bi thua', () => {
-    const fn = acts.slice(acts.indexOf('ctx.anim.startBida('), acts.indexOf('Ngồi uống nước'));
-    expect(fn).toMatch(/potted >= 2/);
-    expect(fn).toMatch(/potted === 1/);
+  it('luật ăn thua: vào CẢ 3 bi mới ăn cược, 2 bi là hoà, 1 bi trở xuống vẫn thua 15.000₫', () => {
+    const at = acts.indexOf('const open = () =>');
+    const fn = acts.slice(at, acts.indexOf('Ngồi uống nước', at));
+    expect(fn).toMatch(/if \(potted >= 3\)/);                 // cả 3 bi ⇒ thắng, ăn cược
     expect(fn).toContain('R.BIDA_WIN');
+    expect(fn).toMatch(/else if \(potted === 2\)/);           // 2 bi ⇒ hoà, hoàn tiền bàn
+    expect(fn).toMatch(/potted === 2\)[\s\S]{0,160}cash \+= R\.BIDA_FEE/);
+    // 1 bi trở xuống ⇒ THUA, không hoàn tiền bàn.
+    expect(fn).toMatch(/else \{[\s\S]{0,200}thua ván, mất \$\{money\(R\.BIDA_FEE\)\}/);
+    expect(fn).not.toMatch(/potted >= 2/);                     // không còn cấp bậc cũ
+    expect(fn).not.toMatch(/else if \(potted === 1\)/);
+    expect(fn).toMatch(/potted === 1 \? 'Một bi thì chưa tính, hai bi mới hoà/);
   });
 });
 
