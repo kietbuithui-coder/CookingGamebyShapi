@@ -61,83 +61,90 @@ export interface BidaView {
 /** Vẽ cả bàn: khung gỗ, nỉ, sáu lỗ, bi, đường ngắm, cây cơ. */
 export function drawBidaBoard(c2d: CanvasRenderingContext2D, w: number, h: number, view: BidaView) {
   const L = bidaBoardLayout(w, h), s = L.scale, px = L.toPx;
+  // Đường kính bi thật ở cỡ này chỉ ~7 điểm ảnh (bàn 1,78 m vẽ trong ~240 px) — nhỏ tới mức không thấy
+  // để mà ngắm, nên bi được vẽ to hơn thực tế một chút; vị trí vẫn đúng từng mét.
+  const ballR = Math.max(6, BIDA_R * s * 1.7);
   c2d.clearRect(0, 0, w, h);
-  c2d.save();
-  c2d.translate(L.cx, L.cy);
 
   // ── khung gỗ + mặt nỉ ──
-  const ow = (BIDA_HW + BIDA_RAIL) * s, ol = (BIDA_HL + BIDA_RAIL) * s;
+  const hw = (BIDA_HW + BIDA_RAIL) * s, hl = (BIDA_HL + BIDA_RAIL) * s;
+  const [cx, cy] = px(0, 0);
   c2d.fillStyle = '#3c2413';
-  roundRect(c2d, -ow, -ol, ow * 2, ol * 2, s * 0.09);
+  roundRect(c2d, cx - hw, cy - hl, hw * 2, hl * 2, s * 0.09);
   c2d.fill();
   c2d.fillStyle = '#5a3a22';
-  roundRect(c2d, -ow + s * 0.035, -ol + s * 0.035, (ow - s * 0.035) * 2, (ol - s * 0.035) * 2, s * 0.07);
+  roundRect(c2d, cx - hw + s * 0.035, cy - hl + s * 0.035, (hw - s * 0.035) * 2, (hl - s * 0.035) * 2, s * 0.07);
   c2d.fill();
+  const [fx, fy] = px(-BIDA_HW, BIDA_HL);
+  const feltW = BIDA_HW * 2 * s, feltH = BIDA_HL * 2 * s;
   c2d.fillStyle = '#1e7a44';
-  c2d.fillRect(-BIDA_HW * s, -BIDA_HL * s, BIDA_HW * 2 * s, BIDA_HL * 2 * s);
+  c2d.fillRect(fx, fy, feltW, feltH);
   // vệt sáng trên mặt nỉ cho có khối
-  const g = c2d.createLinearGradient(-BIDA_HW * s, -BIDA_HL * s, BIDA_HW * s, BIDA_HL * s);
+  const g = c2d.createLinearGradient(fx, fy, fx + feltW, fy + feltH);
   g.addColorStop(0, 'rgba(255,255,255,.10)');
   g.addColorStop(0.55, 'rgba(255,255,255,0)');
   g.addColorStop(1, 'rgba(0,0,0,.14)');
   c2d.fillStyle = g;
-  c2d.fillRect(-BIDA_HW * s, -BIDA_HL * s, BIDA_HW * 2 * s, BIDA_HL * 2 * s);
+  c2d.fillRect(fx, fy, feltW, feltH);
 
   // ── sáu lỗ ──
   for (const [pu, pv] of BIDA_POCKETS) {
     const [x, y] = px(pu, pv);
     c2d.fillStyle = '#14161a';
-    c2d.beginPath(); c2d.arc(x, y, BIDA_R * s * 2.6, 0, Math.PI * 2); c2d.fill();
-    c2d.strokeStyle = 'rgba(0,0,0,.5)'; c2d.lineWidth = Math.max(1, s * 0.006);
-    c2d.beginPath(); c2d.arc(x, y, BIDA_R * s * 2.6, 0, Math.PI * 2); c2d.stroke();
+    c2d.beginPath(); c2d.arc(x, y, ballR * 1.45, 0, Math.PI * 2); c2d.fill();
+    c2d.strokeStyle = 'rgba(0,0,0,.45)'; c2d.lineWidth = Math.max(1, s * 0.005);
+    c2d.beginPath(); c2d.arc(x, y, ballR * 1.45, 0, Math.PI * 2); c2d.stroke();
   }
 
   // ── đường ngắm: từ bi cái tới chỗ chạm đầu tiên (bi hoặc băng) ──
   const dirU = Math.sin(view.aim), dirV = Math.cos(view.aim);
   if (!view.rolling) {
     const hit = firstContact(view.cue, dirU, dirV, view.balls);
-    const [ax, ay] = px(view.cue.u, view.cue.v);
+    const [ax, ay] = px(view.cue.u + dirU * BIDA_R, view.cue.v + dirV * BIDA_R);
     const [bx, by] = px(view.cue.u + dirU * hit.t, view.cue.v + dirV * hit.t);
     c2d.setLineDash([s * 0.03, s * 0.025]);
-    c2d.strokeStyle = 'rgba(255,255,255,.72)';
+    c2d.strokeStyle = 'rgba(255,255,255,.75)';
     c2d.lineWidth = Math.max(1.5, s * 0.008);
     c2d.beginPath(); c2d.moveTo(ax, ay); c2d.lineTo(bx, by); c2d.stroke();
     c2d.setLineDash([]);
     // vòng “bi ma” đúng chỗ bi cái sẽ chạm
     c2d.strokeStyle = 'rgba(255,255,255,.9)';
-    c2d.beginPath(); c2d.arc(bx, by, BIDA_R * s, 0, Math.PI * 2); c2d.stroke();
+    c2d.beginPath(); c2d.arc(bx, by, ballR, 0, Math.PI * 2); c2d.stroke();
   }
-
-  // ── bi ──
-  const ball = (u: number, v: number, r: number, fill: string, num?: number) => {
-    const [x, y] = px(u, v);
-    c2d.beginPath(); c2d.arc(x, y, r, 0, Math.PI * 2);
-    c2d.fillStyle = 'rgba(0,0,0,.28)'; c2d.fill();
-    c2d.beginPath(); c2d.arc(x, y - r * 0.12, r, 0, Math.PI * 2);
-    c2d.fillStyle = fill; c2d.fill();
-    c2d.strokeStyle = 'rgba(0,0,0,.35)'; c2d.lineWidth = Math.max(1, r * 0.12); c2d.stroke();
-    if (num) {
-      c2d.fillStyle = '#fff';
-      c2d.font = `700 ${Math.max(7, Math.round(r * 0.95))}px system-ui, sans-serif`;
-      c2d.textAlign = 'center'; c2d.textBaseline = 'middle';
-      c2d.fillText(String(num), x, y - r * 0.12);
-    }
-  };
-  for (const b of view.balls) if (b.alive) ball(b.u, b.v, BIDA_R * s, b.color, b.num);
-  ball(view.cue.u, view.cue.v, BIDA_R * s, '#f6f4ec');
 
   // ── cây cơ: nằm sau bi cái, lùi ra theo lực đang canh ──
   if (!view.watch) {
-    const back = 0.5 + view.pow * 0.22;
+    const back = 0.18 + view.pow * 0.16;
     const [x0, y0] = px(view.cue.u - dirU * back, view.cue.v - dirV * back);
-    const [x1, y1] = px(view.cue.u - dirU * (back + 0.9), view.cue.v - dirV * (back + 0.9));
-    c2d.strokeStyle = '#e0c8a0'; c2d.lineWidth = Math.max(2, s * 0.016); c2d.lineCap = 'round';
+    const [x1, y1] = px(view.cue.u - dirU * (back + 0.62), view.cue.v - dirV * (back + 0.62));
+    c2d.lineCap = 'round';
+    c2d.strokeStyle = '#e0c8a0'; c2d.lineWidth = Math.max(2, s * 0.016);
     c2d.beginPath(); c2d.moveTo(x0, y0); c2d.lineTo(x1, y1); c2d.stroke();
+    const [x2, y2] = px(view.cue.u - dirU * (back + 0.4), view.cue.v - dirV * (back + 0.4));
     c2d.strokeStyle = '#4a2f1c'; c2d.lineWidth = Math.max(2, s * 0.016);
-    const [x2, y2] = px(view.cue.u - dirU * (back + 0.52), view.cue.v - dirV * (back + 0.52));
     c2d.beginPath(); c2d.moveTo(x1, y1); c2d.lineTo(x2, y2); c2d.stroke();
   }
-  c2d.restore();
+
+  // ── bi ──
+  const ball = (u: number, v: number, fill: string, num?: number) => {
+    const [x, y] = px(u, v);
+    c2d.beginPath(); c2d.arc(x, y + ballR * 0.18, ballR, 0, Math.PI * 2);
+    c2d.fillStyle = 'rgba(0,0,0,.3)'; c2d.fill();
+    c2d.beginPath(); c2d.arc(x, y, ballR, 0, Math.PI * 2);
+    c2d.fillStyle = fill; c2d.fill();
+    c2d.strokeStyle = 'rgba(0,0,0,.38)'; c2d.lineWidth = Math.max(1, ballR * 0.14); c2d.stroke();
+    // chấm sáng nhỏ cho bi tròn trịa
+    c2d.beginPath(); c2d.arc(x - ballR * 0.3, y - ballR * 0.32, ballR * 0.3, 0, Math.PI * 2);
+    c2d.fillStyle = 'rgba(255,255,255,.55)'; c2d.fill();
+    if (num) {
+      c2d.fillStyle = '#fff';
+      c2d.font = `700 ${Math.max(8, Math.round(ballR * 1.15))}px system-ui, sans-serif`;
+      c2d.textAlign = 'center'; c2d.textBaseline = 'middle';
+      c2d.fillText(String(num), x, y);
+    }
+  };
+  for (const b of view.balls) if (b.alive) ball(b.u, b.v, b.color, b.num);
+  ball(view.cue.u, view.cue.v, '#f6f4ec');
 }
 
 /**
