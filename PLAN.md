@@ -1975,3 +1975,21 @@ túi từ trước đó, nên bấm một cái là ăn tiền mà không xúc x�
 
 **Đo:** `tsc` sạch · `tests/quitpay80.test.ts` 7 bài mới · `tests/jobs59.test.ts` cập nhật theo chỗ trả
 công mới · `npm test` xanh · build OK.
+
+## Sửa lần 10 — mở menu ẩn cho chắc tay
+
+Người chơi báo *“không vào được”* khi định vào menu ẩn.
+
+**Nguyên nhân:** `id="dev-unlock"` nằm trên `<span>` **bọc mỗi chữ “Cài đặt”**, còn cái bánh răng
+(`${ic('gear')}`) nằm NGOÀI span đó. Trên điện thoại chỗ dễ bấm nhất là bánh răng / khoảng trống của tiêu
+đề ⇒ bấm 8 lần mà chỉ vài lần rơi vào chữ, không đủ 8 ⇒ không thấy bàn phím mã. Thêm nữa bấm nhanh 8 lần
+dễ bị trình duyệt hiểu là chạm-đúp-phóng-to và nuốt cú bấm, và cả 8 lần bấm **không có phản hồi nào** nên
+không biết đã trúng hay chưa.
+
+**Sửa** (`ui/panels.ts`, phần Cài đặt):
+- Gắn `id="dev-unlock"` lên **cả `<h2>` tiêu đề** (bánh răng, chữ, khoảng trống đều tính), bỏ id khỏi span.
+- `touch-action: manipulation` + `user-select: none` ⇒ bấm nhanh không bị nuốt.
+- Mỗi lần bấm có tiếng “tách”; **từ lần thứ 4** hiện toast *“Còn N lần bấm nữa là hiện bàn phím mã.”*
+- Vẫn 8 lần (`DEV_TAPS = 8`) cho khó bấm nhầm; mã vẫn `777123`, sai 5 lần khoá 30 giây.
+
+**Đo:** `tsc` sạch · `tests/devpoints.test.ts` thêm 3 bài (vùng bấm, touch-action, phản hồi) · `npm test` xanh.

@@ -303,3 +303,25 @@ describe('menu ẩn — mục đi nhanh khớp dữ liệu thật (lượt 67)',
     expect(ui).not.toContain('(7 lần + mã PIN)');
   });
 });
+
+describe('mở menu ẩn phải bấm trúng (lượt 80 sửa 10)', () => {
+  const ui = readFileSync('src/ui/panels.ts', 'utf8');
+
+  it('vùng bấm là CẢ tiêu đề “Cài đặt”, không chỉ mấy chữ — bấm vào cái bánh răng cũng tính', () => {
+    expect(ui).toContain("const devTitle = M.querySelector('.panel header h2') as HTMLElement | null;");
+    expect(ui).toContain("devTitle.id = 'dev-unlock';");
+    // Trước đây id nằm trên <span> bọc mỗi chữ “Cài đặt”, còn `ic('gear')` nằm ngoài ⇒ bấm vào bánh
+    // răng (chỗ dễ bấm nhất) không được tính, tám lần bấm mà không thấy gì.
+    expect(ui).not.toContain('<span id="dev-unlock"');
+    expect(ui).toMatch(/draw\(`\$\{ic\('gear'\)\} Cài đặt`/);
+  });
+
+  it('bấm nhanh không bị chạm-đúp-phóng-to nuốt cú bấm: touch-action là manipulation', () => {
+    expect(ui).toContain("devTitle.style.touchAction = 'manipulation';");
+  });
+
+  it('từ lần bấm thứ tư có phản hồi: tiếng “tách” và báo còn mấy lần', () => {
+    expect(ui).toMatch(/devTaps\+\+;\s*\n\s*sfx\('ui'\);/);
+    expect(ui).toContain('Còn ${DEV_TAPS - devTaps} lần bấm nữa là hiện bàn phím mã.');
+  });
+});
