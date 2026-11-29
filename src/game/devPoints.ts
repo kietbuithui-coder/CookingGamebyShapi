@@ -657,6 +657,7 @@ function latestSteps(): DevStep[] {
 
 export function getDevSections(): DevSection[] {
   // Mọi mục đi nhanh đều đứng CẠNH một cái neo thật (`tpNear`) và khai `anchor` để test canh neo còn tồn tại.
+  // Năm chỗ chợ đêm (lượt 77) trỏ vào neo `*_quay` — chỗ KHÁCH đứng trước quầy, không phải chỗ người bán đứng sau quầy.
   // Không mục nào được đụng tới `g.min` — đi nhanh chỉ đổi chỗ đứng, không đổi giờ trong ngày.
   // Thêm nhân vật ngoài phố chỉ cần thêm một dòng ở đây.
   const di = (id: string, anchor: string, label: string, sub: string, opt: { d?: number } = {}) =>
@@ -706,11 +707,11 @@ export function getDevSections(): DevSection[] {
         di('tp_cafe', 'v_cafe', 'Quán cà phê', 'Uống cà phê, nghe tin trong xóm'),
         di('tp_scrap2', 'v_scrap2', 'Vựa ve chai Bà Chín', 'Khu Dân Cư — bán ve chai cho tiện, khỏi chạy về Xóm Lao Động'),
         // ── lượt 77: khu chợ đêm gầm cầu, ngay cạnh lều người chơi ──
-        di('tp_buffet', 'v_buffet', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (mở 16h–1h)'),
-        di('tp_oc', 'v_oc', 'Quán Ốc Cô Bảy', 'Ăn ốc, nhậu với mấy anh xe ôm, phụ bưng ốc (mở 15h–1h)'),
-        di('tp_kholanh', 'v_kholanh', 'Kho Lạnh Bình Minh', 'Hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
-        di('tp_chodo', 'v_chodo', 'Sạp Đồ Cũ Anh Tư', 'Bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
-        di('tp_bida', 'v_bida', 'CLB Bida Hạng Nhất', 'Chơi một ván ăn thua nhỏ, uống nước coi người ta chơi (10h–2h)'),
+        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (mở 16h–1h)'),
+        di('tp_oc', 'oc_vao', 'Quán Ốc Cô Bảy', 'Ăn ốc, nhậu với mấy anh xe ôm, phụ bưng ốc (mở 15h–1h)'),
+        di('tp_kholanh', 'kholanh_vao', 'Kho Lạnh Bình Minh', 'Hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
+        di('tp_chodo', 'chodo_vao', 'Sạp Đồ Cũ Anh Tư', 'Bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
+        di('tp_bida', 'bida_vao', 'CLB Bida Hạng Nhất', 'Chơi một ván ăn thua nhỏ, uống nước coi người ta chơi (10h–2h)'),
         // ── trong nhà hàng ──
         { id: 'tp_lavabo', label: 'Bồn rửa tay trong nhà hàng', sub: 'Lắp bồn rửa (nếu chưa có) rồi đứng cạnh để thử rửa tay', run: () => {
           const g = ctx.g;

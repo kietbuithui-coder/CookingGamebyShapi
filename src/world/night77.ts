@@ -91,6 +91,7 @@ export function buildNight77(b: Builder) {
     b.collide(x - w / 2, zf - 0.45, x + w / 2, zf + 0.45, 1.05);
     b.anchor('v_buffet', x + 2.4, 0.12, zf + 0.55, Math.PI);          // anh Hai buffet đứng sau băng chuyền
     b.anchor('buffet_quay', x + 2.4, 0.9, zf - 1.3, 0);               // khách đứng trước quầy
+    b.anchor('buffet_vao', x, 0.12, zf - 4.25, Math.PI);               // chỗ đứng nhìn vô quán (đích đi nhanh)
     b.world.roofs.push({ x0: x - w / 2, z0: zf - 4.6, x1: x + w / 2, z1: zf + 0.6 });
     // GÓC HỌC CÔNG THỨC: bàn dài có bếp, bảng công thức, ghế cao — người chơi vô đây học nghề
     const lx = x + w / 2 - 0.1, lz = zf - 2.2;
@@ -114,6 +115,7 @@ export function buildNight77(b: Builder) {
     counter(b, x, zf, w, 0x7a5c40);
     b.anchor('v_oc', x + w / 2 - 0.9, 0.12, zf + 0.62, Math.PI);             // cô Bảy đứng sau quầy, quay ra đường
     b.anchor('oc_quay', x, 0.9, zf - 1.15, 0);                        // khách đứng trước quầy
+    b.anchor('oc_vao', x, 0.12, zf - 3.7, Math.PI);                    // chỗ đứng nhìn vô quán
     // nồi ốc luộc bốc khói, chảo ốc xào, khay ốc hấp
     for (const [dx, col] of [[-2.6, 0x6a4a2a], [0, 0x8a5a2a], [2.6, 0x5a3a1a]] as const) {
       D.cyl(x + dx, 1.18, zf, 0.4, 0.3, 0x55585e, 12, 0.4);
@@ -151,6 +153,7 @@ export function buildNight77(b: Builder) {
     counter(b, x, zf - 1.4, w, STEEL);
     b.anchor('v_kholanh', x + w / 2 - 0.9, 0.12, zf - 0.78, Math.PI);  // chú Bình đứng sau quầy cân cá
     b.anchor('kholanh_quay', x, 0.9, zf - 2.6, 0);                     // khách đứng trước quầy
+    b.anchor('kholanh_vao', x, 0.12, zf - 4.15, Math.PI);               // chỗ đứng nhìn vô kho
     D.box(x - 3.0, 1.12, zf - 1.4, 0.9, 0.14, 0.6, STEEL, 0xd9dee3, 0.03, true);
     D.cyl(x - 3.0, 1.26, zf - 1.5, 0.16, 0.05, 0x55585e, 10);
     for (let i = 0; i < 4; i++) D.sph(x - 3.6 + i * 0.4, 1.24, zf - 1.6, 0.13, 0.06, 0.18, 0xcfd8dc, 8);       // đá vụn
@@ -176,6 +179,7 @@ export function buildNight77(b: Builder) {
     counter(b, x, zf, w, 0x6a7a8a);
     b.anchor('v_chodo', x + w / 2 - 0.9, 0.12, zf + 0.62, Math.PI);          // anh Tư đứng sau sạp
     b.anchor('chodo_quay', x, 0.9, zf - 1.15, 0);                     // khách đứng trước sạp
+    b.anchor('chodo_vao', x, 0.12, zf - 3.9, Math.PI);                  // chỗ đứng nhìn vô sạp
     const junkCols = [0x3a3d42, 0xb9b6ae, 0x8a5a3a, 0xdfe6ea, 0xc8402f, 0x6a8a5a];
     for (let i = 0; i < 10; i++) {
       const dx = x - w / 2 + 0.9 + i * ((w - 1.8) / 9), c = junkCols[i % junkCols.length];
@@ -212,6 +216,7 @@ export function buildNight77(b: Builder) {
     counter(b, x, zf, w, 0x3a5a3a);
     b.anchor('v_bida', x + w / 2 - 0.9, 0.12, zf + 0.62, Math.PI);           // chú Chín đứng sau quầy tính giờ
     b.anchor('bida_quay', x, 0.9, zf - 1.15, 0);                      // khách đứng trước quầy
+    b.anchor('bida_vao', x, 0.12, zf - 4.15, Math.PI);                  // chỗ đứng nhìn vô CLB
     D.box(x + 2.6, 1.18, zf, 1.2, 0.7, 0.3, 0x2f3a2f, 0x1e7a44, 0.03, true);
     for (let i = 0; i < 4; i++) D.rod(x + 2.2 + i * 0.25, 1.55, zf - 0.05, 0.012, 0.9, 0xc9aa7a, 0.06 * i, 0.1, 3);
     b.signAt(x, 2.5, zf - 0.42, 3.6, 0.6, 'CLB BIDA HẠNG NHẤT', { bg: '#111820', fg: '#7fe0a0', sub: 'Bàn giờ · cá độ nhỏ · nước ngọt', subFg: '#ffd24d' }, 0, -1, 72);
