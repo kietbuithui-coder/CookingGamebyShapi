@@ -791,6 +791,8 @@ export function buildPlace(b: Builder, l: Lot, R: RNG) {
         // bàn ghi tên (thấy rõ trong ảnh chụp mini-game). Nay neo ở SAU bàn, chân chạm đất, và `yaw = 0`
         // = hướng nhìn về phía khách (cùng quy ước với neo xe mía/quán mía) để camera mini-game tính đúng.
         b.anchor('site_phu', cx, 0.13, cz - 0.55, 0);
+        // Neo riêng cho cảnh xúc: cách bàn điểm danh, ở gần đống cát trong công trình.
+        b.anchor('site_work', 11.0, 0.13, 4.4, 0);
         b.anchor('v_site', cx + 0.35, 0.13, cz + 1.15, Math.PI);
       }
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) L.box(1.5 + i * 4.3, 0, 3 + j * 3.4, 0.4, 9.6, 0.4, 0xa9a6a0, undefined, 0.15);

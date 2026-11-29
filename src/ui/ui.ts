@@ -188,7 +188,33 @@ export class UI {
       }
       clearTimeout(quitT); delete quit.dataset.arm; quit.innerHTML = QUIT_HTML; this.onCookBtn?.('quit', true);
     };
-    C.querySelector('.btns')!.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { e.preventDefault(); this.onCookBtn?.(b.dataset.id!, true); } });
+    const cookBtns = C.querySelector('.btns') as HTMLElement;
+    let sitePointer: number | null = null, siteBlockClickUntil = 0;
+    // Khi nhả xẻng cuối, cảnh đóng ngay dưới ngón tay; chặn click tổng hợp xuyên xuống nút chạy.
+    document.addEventListener('click', (e) => { if (performance.now() < siteBlockClickUntil) { siteBlockClickUntil = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    cookBtns.addEventListener('pointerdown', (e) => {
+      const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+      e.preventDefault();
+      if (ctx.anim?.kind === 'site_phu' && b.dataset.id === 'b0') {
+        if (sitePointer !== null) return;
+        sitePointer = e.pointerId;
+        try { cookBtns.setPointerCapture(e.pointerId); } catch { /* thiết bị không hỗ trợ */ }
+      }
+      this.onCookBtn?.(b.dataset.id!, true);
+    });
+    const releaseSite = (e: PointerEvent) => {
+      if (sitePointer !== e.pointerId) return;
+      e.preventDefault(); e.stopPropagation();
+      sitePointer = null;
+      if (ctx.anim?.kind === 'site_phu') {
+        this.onCookBtn?.('b0', false);
+        if (!ctx.anim.active && e.type === 'pointerup') siteBlockClickUntil = performance.now() + 500;
+      }
+    };
+    cookBtns.addEventListener('pointerup', releaseSite);
+    cookBtns.addEventListener('pointercancel', releaseSite);
+    window.addEventListener('blur', () => { if (sitePointer !== null) { sitePointer = null; if (ctx.anim?.kind === 'site_phu') this.onCookBtn?.('b0', false); } });
+    window.addEventListener('keyup', (e) => { if (ctx.anim?.kind === 'site_phu' && [' ', 'e', 'enter', '1'].includes(e.key.toLowerCase())) this.onCookBtn?.('b0', false); });
     const sl = C.querySelector('.slider') as HTMLElement, setS = (e: PointerEvent) => { const r = sl.getBoundingClientRect(), v = clamp(1 - (e.clientY - r.top) / r.height); this.sliderV = v; (sl.firstElementChild as HTMLElement).style.bottom = v * 100 + '%'; this.onCookSlide?.(v); };
     sl.addEventListener('pointerdown', (e) => { sl.setPointerCapture(e.pointerId); setS(e); }); sl.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setS(e); });
     this.applyTouchBtns();

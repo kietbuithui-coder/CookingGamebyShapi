@@ -243,6 +243,17 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 78', id: 'mx_phu_ho_mot_nut', tone: 'yellow',
+      label: 'Thử phụ hồ: một nút giữ và nhả',
+      sub: 'Đứng cạnh cai công trình, xin ca 7–16h; giữ nút xúc rồi nhả vào vạch vàng, ba xe năm xẻng; bỏ ca vẫn bị chốt tiền đất.',
+      run: () => {
+        g().st.energy = Math.max(g().st.energy, 80);
+        if (!standAt('v_site', 1.7, 'Công trình — hỏi cai công trình về ca phụ hồ.')) return toast('Không thấy công trình.', 'warn');
+        const n = ctx.npcs.fixed.get('site');
+        if (n) setTimeout(() => ctx.acts.talk(n), 120);
+      },
+    },
+    {
       since: 'Lượt 78', id: 'mx_chao_hang_bang', tone: 'yellow',
       label: 'Thử đi chào hàng cho mối cà phê',
       sub: 'Dựng băng và một cây thuốc trong kho, đưa tới chủ cà phê Sân Vườn; chạm “Chào hàng” để xem giá, xác suất và mức bị để ý trước khi chọn.',

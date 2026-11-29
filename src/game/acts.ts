@@ -688,7 +688,7 @@ export class Acts {
     return [
       {
         t: 'Xin một ca phụ hồ — nặng nhưng trả liền',
-        sub: !open ? `Công trình nhận người 7h–16h (bây giờ ${Math.floor(h)}h)` : left <= 0 ? `Hôm nay nhận đủ ${R.SITE_SHIFTS_DAY} ca rồi` : `${R.SITE_SHIFT_MIN} phút · ${money(R.SITE_WAGE_MIN)}–${money(R.SITE_WAGE_MAX)} · còn ${left}/${R.SITE_SHIFTS_DAY} ca`,
+        sub: !open ? `Công trình nhận người 7h–16h (bây giờ ${Math.floor(h)}h)` : left <= 0 ? `Hôm nay nhận đủ ${R.SITE_SHIFTS_DAY} ca rồi` : `${R.SITE_SHIFT_MIN} phút · ${money(R.SITE_WAGE_MIN)}–${money(R.SITE_WAGE_MAX)} · hao 24 sức, đói/khát và bẩn · thưởng tối đa 4.000₫, làm hỏng hoặc bỏ ca trừ tối đa 2.000₫ · còn ${left}/${R.SITE_SHIFTS_DAY} ca`,
         off: !open || left <= 0 || g.st.energy < 30,
         fn: () => this.siteShift(n),
       },
@@ -761,8 +761,8 @@ export class Acts {
     const left = R.siteShiftsLeft(g);
     ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
     sfx('fix');
-    toast(`Phụ hồ một ca: nhận ${money(pay)}. Bụi đất bám đầy người nhưng có tiền cầm tay.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.SITE_SHIFTS_DAY} ca của ngày.`), 'good', 'cash', true);
-    ctx.npcs.say(n, 'Được đó, làm không nghỉ tay. Cầm tiền đi, mai còn việc tui kêu.', 3, 1);
+    toast(`Công phụ hồ tạm ứng ${money(pay)}. Xúc xong hoặc bỏ ca sẽ chốt thưởng / trừ tiền đất.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.SITE_SHIFTS_DAY} ca của ngày.`), 'good', 'cash', true);
+    ctx.npcs.say(n, 'Vào xúc ba xe nhé. Xong ca tao tính thưởng hoặc trừ tiền đất.', 3, 1);
     // Lượt 70: ca phụ hồ nay có mini-game xúc đất (1–2 phút thật). Điểm khéo tay cộng/trừ vào công ở `siteBonusPay`.
     ctx.anim.startSiteShift(n);
   }

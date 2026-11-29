@@ -12,7 +12,7 @@
 
 ## Đợt 3 — làm kỹ hai mini-game nghề
 - [ ] Bốc cá ở chợ: thêm thao tác, phản hồi, hình ảnh và cái giá rõ ràng; kiểm trên màn hình cảm ứng.
-- [ ] Công trình: làm kỹ hơn nhưng chỉ có một nút chơi; kiểm trọn ca, bỏ ca và thanh toán.
+- [x] Công trình: một nút giữ/nhả để xúc, cảnh có xe cút kít và đống cát, ba xe năm xẻng, đẩy xe có chuyển động; giữ quá lâu tính xẻng hỏng, bỏ ca vẫn chốt thưởng/phạt. Đã thử trọn ca bằng chạm, bỏ ca, màn ngang/dọc và điểm thử menu ẩn.
 
 ## Đợt 4 — mini-game cho các giao dịch buôn bán
 - [ ] Rà toàn bộ thao tác mua, bán, giao hàng và nghề kinh doanh chưa có mini-game. Lập danh sách cụ thể, chia đợt theo luồng; thiết kế tránh bắt người chơi lặp trò dài cho từng món, vẫn nói rõ cái giá.

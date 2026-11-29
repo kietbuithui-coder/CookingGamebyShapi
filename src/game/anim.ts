@@ -386,6 +386,7 @@ export class AnimSystem {
 
   stop() {
     if (!this.active) return;
+    const siteResult = this.kind === 'site_phu' ? this.siteCartsForBonus() : null;
     this.active = false;
     this.kind = '';
     for (const o of this.meshes) {
@@ -421,6 +422,8 @@ export class AnimSystem {
     const gid = this.gangJob, gcb = this.gangDone;
     this.gangJob = ''; this.gangDone = null; this.gangHolding = false; this.gangHazard = null;
     if (gid && gcb) gcb(gid, Math.min(this.gangGood, GANG_MINIS[gid].rounds), GANG_MINIS[gid].rounds);
+    // Bỏ giữa ca cũng chốt công: xe chưa xong tính hỏng, không né tiền đất bằng cách thoát.
+    if (siteResult !== null) ctx.acts.siteBonusPay(siteResult, SITE_LOADS);
   }
 
   // ── 1. Nhảy hip-hop cùng Bin dưới gầm cầu ──────────────────────────────────────────
@@ -1062,7 +1065,7 @@ export class AnimSystem {
    * Đủ `SITE_LOADS` lượt là hết ca; số lượt chuẩn quyết định tiền thưởng cuối ca (`R.siteBonus`).
    */
   startSiteShift(n: Npc) {
-    const a = ctx.world.anchors.site_phu ?? { x: 5.2, y: 0.9, z: 1.5, yaw: Math.PI };
+    const a = ctx.world.anchors.site_work ?? ctx.world.anchors.site_phu ?? { x: 5.2, y: 0.9, z: 1.5, yaw: Math.PI };
     // `a` = chỗ đứng sau bàn ghi tên, `a.yaw` = hướng người phụ trách nhìn ra (về phía lối vào).
     // Lượt 70: bản đầu đặt camera SAU LƯNG người chơi nên khung hình đầy mặt bàn ghi tên, không thấy
     // việc mình đang làm. Nay camera lùi về phía lối vào, lệch hông để thấy cả người xúc lẫn xe cút kít.
@@ -1081,7 +1084,7 @@ export class AnimSystem {
       8.0, n,
     );
     n.pose = 'work';
-    this.siteLoad = 0; this.siteFill = 0; this.siteHolding = false; this.siteT = 0; this.siteSaid = '';
+    this.siteLoad = 0; this.siteFill = 0; this.siteGood = 0; this.siteHalf = 0; this.siteHolding = false; this.siteT = 0; this.siteSaid = '';
     this.siteShovel = 0; this.siteCartGood = 0; this.siteCarts = 0; this.siteCartsGood = 0; this.sitePush = 0; this.sitePushing = false;
     this.sitePts = [
       [a.x + fx * 1.15 + sx * 0.15, a.z + fz * 1.15 + sz * 0.15, a.yaw + Math.PI],
@@ -1089,28 +1092,26 @@ export class AnimSystem {
       [a.x + fx * 1.05 + sx * 0.35, a.z + fz * 1.05 + sz * 0.35, a.yaw + Math.PI - 0.2],
     ];
     this.siteAt = [a.x, a.y, a.z];
+    // Xe cút kít và đống cát thực trong cảnh; xe chạy theo nhịp đẩy, không chỉ thay chữ trên nút.
+    const bx = a.x + fx * 0.6 + sx * 0.9, bz = a.z + fz * 0.6 + sz * 0.9;
+    this.addMesh((m) => {
+      m.box(0, 0.48, 0, 0.8, 0.24, 1.0, 0x9a6b3b, 0xc19561);
+      m.box(0, 0.35, 0, 0.92, 0.12, 1.1, 0x366a68, 0x548b83);
+      m.cyl(0, 0.18, 0.4, 0.18, 0.10, 0x22252a, 10);
+      m.box(-0.48, 0.35, -0.5, 0.08, 0.08, 1.0, 0x544438);
+      m.box(0.48, 0.35, -0.5, 0.08, 0.08, 1.0, 0x544438);
+    }, bx, 0.13, bz, a.yaw);
+    this.addMesh((m) => { m.sph(0, 0.20, 0, 0.8, 0.3, 0.65, 0xbc9868, 10); }, a.x + fx * 1.2 - sx * 0.75, 0.13, a.z + fz * 1.2 - sz * 0.75);
     this.siteBtn();
   }
 
-  /**
-   * Nút của mini-game phụ hồ: GIỮ để xúc, NHẢ để đổ. `setBtns` chỉ báo lúc bấm xuống nên nút này tự gắn
-   * `onCookBtn` (có cả nhánh nhả tay là bấm nút “BUÔNG XẺNG”).
-   */
+  /** Một nút duy nhất: chạm giữ để xúc, nhả tay để đổ; nút Bỏ dở góc màn hình vẫn dùng để thoát. */
   private siteBtn() {
-    const xeng = this.sitePushing
-      ? 'ĐANG ĐẨY XE RA CÔNG TRÌNH…'
-      : `XÚC ĐẤT (giữ) — xe ${Math.min(this.siteCarts + 1, SITE_LOADS)}/${SITE_LOADS} · xẻng ${Math.min(this.siteShovel + 1, SITE_SHOVELS)}/${SITE_SHOVELS}`;
-    this.setBtns([
-      { label: xeng, hot: true, fn: () => this.siteGrip() },
-      { label: 'BUÔNG XẺNG (đổ đất)', hot: false, fn: () => this.siteDrop() },
-      { label: 'Nghỉ giữa ca', hot: false, fn: () => this.stop() },
-    ]);
+    const xeng = this.sitePushing ? 'ĐANG ĐẨY XE…' : `GIỮ XÚC · NHẢ ĐỔ — xe ${Math.min(this.siteCarts + 1, SITE_LOADS)}/${SITE_LOADS} · xẻng ${Math.min(this.siteShovel + 1, SITE_SHOVELS)}/${SITE_SHOVELS}`;
+    this.setBtns([{ label: xeng, hot: true, fn: () => this.siteGrip() }]);
     ctx.ui.onCookBtn = (id, down) => {
-      if (!down) return;
-      if (id === 'quit') { this.stop(); return; }
-      if (id === 'b0') this.siteGrip();
-      else if (id === 'b1') this.siteDrop();
-      else if (id === 'b2') this.stop();
+      if (id === 'quit' && down) { this.stop(); return; }
+      if (id === 'b0') { if (down) this.siteGrip(); else this.siteDrop(); }
     };
   }
 
@@ -1164,14 +1165,11 @@ export class AnimSystem {
 
   /** Hết ba xe: khen/chê theo số xe đầy vừa rồi trả thưởng theo `R.siteBonus`. */
   private siteFinish() {
-    // Điểm cuối ca quy đổi về thang 5 như cũ: xe đầy vừa × (5 / số xe).
-    const good = Math.round((this.siteCartsForBonus() * 5) / SITE_LOADS);
     const ratio = this.siteCartsForBonus() / SITE_LOADS;
     ctx.g.wd.siteCups = this.siteCartsForBonus();
     if (this.npc) ctx.npcs.say(this.npc, ratio >= 0.6 ? 'Được, xúc gọn lắm. Mai ra sớm làm tiếp nghen.'
       : 'Từ từ thôi, đất rơi vãi hết trơn. Cầm tiền, lần sau canh tay cho đều.', 3.2, 1);
     this.flt(this.siteAt[0], 2.15, this.siteAt[2], `Hết ca — ${this.siteCartsForBonus()}/${SITE_LOADS} xe đầy vừa!`, ratio >= 0.6 ? 'good' : 'info');
-    ctx.acts.siteBonusPay(good, 5);
     this.stop();
   }
 
@@ -2121,6 +2119,8 @@ export class AnimSystem {
       if (this.sitePushing) {
         // Nhịp đẩy xe: chạy một vòng 3,4 giây rồi quay lại chỗ xúc xe mới.
         this.sitePush += dt / SITE_PUSH_SECS;
+        const cart = this.meshes[0], site = ctx.world.anchors.site_work ?? ctx.world.anchors.site_phu;
+        if (cart && site) { const sx = -Math.cos(site.yaw), sz = Math.sin(site.yaw); const move = Math.sin(Math.min(1, this.sitePush) * Math.PI) * 0.7; cart.position.x = site.x + Math.sin(site.yaw) * 0.6 + sx * (0.9 + move); cart.position.z = site.z + Math.cos(site.yaw) * 0.6 + sz * (0.9 + move); }
         if (this.sitePush >= 1) {
           this.sitePush = 0; this.sitePushing = false;
           sfx('thud');
@@ -2136,12 +2136,13 @@ export class AnimSystem {
           this.siteFill += dt / SITE_LOAD_SECS;
           if (this.siteFill >= 1) {
             // Đầy tràn: dừng ở 1 và tự đổ — coi như mất xẻng, không cho bấm lại nữa.
-            this.siteFill = 1; this.siteHolding = false;
+            this.siteFill = 1;
             this.siteDrop();
+            return;
           }
         }
         ctx.ui.cookProg(this.siteFill, SITE_FILL_MIN, SITE_FILL_MAX, `xe ${Math.min(this.siteCarts + 1, SITE_LOADS)}/${SITE_LOADS} · xẻng ${Math.min(this.siteShovel + 1, SITE_SHOVELS)}/${SITE_SHOVELS} · đầy ${Math.round(this.siteFill * 100)}%`);
-        ctx.ui.cookHint(this.siteHolding ? 'Đang xúc… NHẢ ra khi kim vào VÙNG VÀNG!' : 'GIỮ nút “XÚC ĐẤT” rồi canh kim, buông đúng vùng vàng — một xe năm xẻng.');
+        ctx.ui.cookHint(this.siteHolding ? 'Đang xúc… NHẢ ra khi kim vào VÙNG VÀNG!' : 'GIỮ nút “GIỮ XÚC” rồi nhả đúng vùng vàng — một xe năm xẻng.');
         if (rp) rp.pitch = -0.1 + 0.3 * Math.sin(this.siteFill * Math.PI);
       }
     } else if (this.kind === 'gang_gac' || this.kind === 'gang_boc' || this.kind === 'gang_giao') {
