@@ -40,9 +40,9 @@ const fakePlayer = () => ({
   view() {}, place() {}, actPose: null, actRigPos: null,
 });
 
-const setup = () => {
+const setup = (scene = new THREE.Scene()) => {
   Object.assign(ctx, {
-    scene: new THREE.Scene(), player: fakePlayer(), mode: 'play',
+    scene, camera: new THREE.PerspectiveCamera(), player: fakePlayer(), mode: 'play',
     ui: {
       onCookBtn: null, cookShow() {}, cookHint() {}, cookProg() {}, cookHeat() {}, cookSlider() {},
       cookCard() {}, cookButtons() {}, float() {}, setHud() {}, hitFlash() {}, cookHide() {},
@@ -99,4 +99,24 @@ it('bỏ ván giữa chừng (nút Bỏ ra) thì dọn khung vẽ và báo −1 
   expect(anim.active).toBe(false);
   expect(outs).toEqual([{ p: -1, s: 0 }]);       // −1 = bỏ ngang ⇒ hoàn tiền
   expect(custom.children.every((c: any) => c.removed)).toBe(true);
+});
+
+it('cảnh có Sprite (bảng chữ nổi) không làm hỏng ván — lượt 80 sửa lần 3', () => {
+  // `Sprite.raycast` đọc `raycaster.camera.matrixWorld`; tia canh camera mà không gán camera thì nổ
+  // “Cannot read properties of null (reading 'matrixWorld')” và người chơi chỉ thấy trừ tiền.
+  const bare = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, -1));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial());
+  sprite.position.set(9.5, 1.5, -19.5);
+  expect(() => bare.intersectObjects([sprite], true)).toThrow();      // đúng cái lỗi cũ
+
+  const scene = new THREE.Scene();
+  scene.add(sprite);
+  setup(scene);
+  const anim = new AnimSystem();
+  const outs: number[] = [];
+  anim.startBida(9.54, -19.1, null, (potted) => outs.push(potted));
+  expect(anim.active).toBe(true);
+  expect(custom.children.length).toBeGreaterThan(0);
+  ctx.ui.onCookBtn?.('quit', true);                                    // bỏ ngang ⇒ trả lại tiền
+  expect(outs).toEqual([-1]);
 });

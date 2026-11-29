@@ -1976,24 +1976,32 @@ export class AnimSystem {
    * ở bất cứ CLB nào mà không phải đo tay từng bàn.
    */
   private bidaClearDist(cx: number, cz: number, px: number, pz: number, fallbackYaw: number): number {
-    const plan = bidaCamPlan(cx, cz, px, pz, fallbackYaw);
-    const yaw = plan.yaw, s = Math.sin(yaw), c = Math.cos(yaw);
-    const from = new THREE.Vector3(cx, BIDA_CAM_Y, cz);
-    const ray = new THREE.Raycaster(from, new THREE.Vector3(-s, 0, -c), 0, BIDA_CAM_D);
-    const skip = new Set<THREE.Object3D>();
-    this.grp.traverse((o) => skip.add(o));                       // bàn của chính ván này
-    ctx.player.rig.root.traverse((o) => skip.add(o));             // thân người chơi
-    // Người đứng quanh bàn (chú Chín, khách chơi) không phải tường: đừng nép camera chỉ vì có người.
-    for (const n of ctx.npcs.list) n.rig.root.traverse((o) => skip.add(o));
-    const hit = ray.intersectObjects(ctx.scene.children, true).find((h) => {
-      if (h.distance < 0.2 || skip.has(h.object) || skip.has(h.object.parent as THREE.Object3D)) return false;
-      // Bỏ qua đồ trong suốt (đèn quảng cáo, vòng đánh dấu nhiệm vụ, bóng đổ) — không phải tường.
-      const m = (h.object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-      const one = Array.isArray(m) ? m[0] : m;
-      return !one || !one.transparent;
-    });
-    if (!hit) return BIDA_CAM_D;
-    return clamp(hit.distance - 0.3, BIDA_CAM_D_MIN, BIDA_CAM_D);
+    // Camera chỉ để cảnh nền cho đẹp (bàn chơi đã là khung 2D) ⇒ hỏng gì ở đây cũng KHÔNG được làm
+    // hỏng ván. Lượt 80 sửa lần 3: cảnh có `Sprite`, mà `Sprite.raycast` đọc `raycaster.camera.matrixWorld`
+    // — quên gán camera là nổ “Cannot read properties of null (reading 'matrixWorld')” ngay khi mở ván.
+    try {
+      const plan = bidaCamPlan(cx, cz, px, pz, fallbackYaw);
+      const yaw = plan.yaw, s = Math.sin(yaw), c = Math.cos(yaw);
+      const ray = new THREE.Raycaster(new THREE.Vector3(cx, BIDA_CAM_Y, cz), new THREE.Vector3(-s, 0, -c), 0, BIDA_CAM_D);
+      ray.camera = ctx.camera;
+      const skip = new Set<THREE.Object3D>();
+      this.grp.traverse((o) => skip.add(o));                       // bàn của chính ván này
+      ctx.player.rig.root.traverse((o) => skip.add(o));             // thân người chơi
+      // Người đứng quanh bàn (chú Chín, khách chơi) không phải tường: đừng nép camera chỉ vì có người.
+      for (const n of ctx.npcs.list) n.rig.root.traverse((o) => skip.add(o));
+      const hit = ray.intersectObjects(ctx.scene.children, true).find((h) => {
+        if (h.distance < 0.2 || skip.has(h.object) || skip.has(h.object.parent as THREE.Object3D)) return false;
+        if (h.object instanceof THREE.Sprite) return false;          // bảng chữ nổi, không phải tường
+        // Bỏ qua đồ trong suốt (đèn quảng cáo, vòng đánh dấu nhiệm vụ, bóng đổ) — không phải tường.
+        const m = (h.object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        const one = Array.isArray(m) ? m[0] : m;
+        return !one || !one.transparent;
+      });
+      if (!hit) return BIDA_CAM_D;
+      return clamp(hit.distance - 0.3, BIDA_CAM_D_MIN, BIDA_CAM_D);
+    } catch {
+      return BIDA_CAM_D;
+    }
   }
 
   /** Mỗi khung hình: xoay hướng, dâng lực, chạy vật lý (hoặc để máy tự đánh khi ngồi coi), rồi vẽ bàn. */
