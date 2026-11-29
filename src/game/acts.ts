@@ -583,7 +583,19 @@ export class Acts {
         { t: 'Mua một ly trà đá — 3.000₫', sub: `Khát ${Math.round(Math.max(0, (1 - g.st.thirst / STAT_MAX) * 100))}%`, off: g.cash < 3000,
           fn: () => { if (!R.spend(g, 3000, 'food')) return; R.consume(g, { t: 18, m: 3 }); sfx('drink'); say('Ly này cô thêm đá cho mát. Ngồi chơi chút đi con.'); ctx.anim.startIcedTea(n); } },
         { t: 'Phụ bưng trà đá một buổi — 40 phút', sub: h >= 6 && h < 21 ? 'Công 12.000₫, hơi mệt' : 'Ngoài giờ cô bán', off: !(h >= 6 && h < 21) || g.st.energy < 18,
-          fn: () => { R.advance(g, 40, this.act()); R.earn(g, 12000, 'side'); R.consume(g, { e: -9, t: -6, m: 2 }); sfx('coin'); ctx.ui.float('+12.000₫', n, 'good'); say('Giỏi quá. Cầm lấy, mai ghé nữa nghen con.'); ctx.anim.startTeaShift(n); } },
+          fn: () => {
+            // Lượt 80 sửa 9: công trả khi bưng ĐỦ BA bàn; bấm “Kết thúc ca” giữa chừng thì không có gì.
+            try {
+              ctx.anim.startTeaShift(n, () => {
+                R.advance(g, 40, this.act()); R.earn(g, 12000, 'side'); R.consume(g, { e: -9, t: -6, m: 2 });
+                sfx('coin'); ctx.ui.float('+12.000₫', n, 'good'); toast('Phụ bưng trà đá xong buổi: nhận 12.000₫.', 'good', 'cash', true);
+                say('Giỏi quá. Cầm lấy, mai ghé nữa nghen con.');
+              });
+            } catch (err) {
+              ctx.anim.stop();
+              toast(`Không mở được buổi bưng trà — chưa mất gì. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'clock', true);
+            }
+          } },
       ];
       case 'rap': return [
         { t: 'Nhảy thử một bài theo nhịp', sub: g.st.energy < 12 ? 'Đang mệt quá' : 'Vui thì vui, hơi tốn sức', off: g.st.energy < 12,
@@ -1035,6 +1047,14 @@ export class Acts {
    */
   miaBonusPay(good: number, cups: number) {
     const g = this.g, bonus = R.miaBonus(good, cups);
+    // Lượt 80 sửa 9 — công ca trả ở đây (xong ca) chứ không trả trước như bản cũ:
+    const pay = R.miaWage(g.rep);
+    R.advance(g, R.MIA_SHIFT_MIN, this.act());
+    R.earn(g, pay, 'side');
+    R.consume(g, { e: -14, t: -6, hy: -3, m: 1 });
+    g.wd.miaShifts = (g.wd.miaShifts ?? 0) + 1;
+    const left = R.miaShiftsLeft(g);
+    toast(`Phụ bán nước mía xong ca: nhận ${money(pay)}. Tay mỏi nhừ nhưng có tiền.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.MIA_SHIFTS_DAY} ca của ngày rồi.`), 'good', 'cash', true);
     if (bonus > 0) { R.earn(g, bonus, 'side'); toast(`Chủ quán thưởng thêm ${money(bonus)} vì rót khéo — ${good}/${cups} ly không tràn.`, 'good', 'cash', true); }
     else if (bonus < 0) { R.spend(g, -bonus, 'other'); toast(`Ép tràn mất ${money(-bonus)} tiền mía, chủ trừ vào công. Lần sau bấm đúng vùng xanh nghen.`, 'warn', 'cash', true); }
     g.wd.miaCups = 0;
@@ -1054,7 +1074,22 @@ export class Acts {
     if (!R.siteOpenAt(hourOf(g))) { toast('Công trình chỉ nhận người 7h–16h.', 'info', 'clock'); return; }
     if (R.siteShiftsLeft(g) <= 0) { toast(`Hôm nay bạn đã làm đủ ${R.SITE_SHIFTS_DAY} ca phụ hồ rồi — mai ra sớm nha.`, 'info', 'clock'); return; }
     if (g.st.energy < 30) { toast('Kiệt sức rồi, khuân gạch kiểu này thì ngã giữa công trình. Ăn ngủ rồi quay lại.', 'bad', 'bolt'); return; }
+    // Lượt 80 (sửa 9) — NGƯỜI CHƠI BÁO: *“chỉ cần ấn nút nghỉ việc / nghỉ ca ở chỗ thi công hồ là có
+    // tiền”*. Trước đây nhận ca là trả công ngay rồi mới mở mini-game xúc đất, nên bấm “Nghỉ ca” một
+    // cái là tiền vào túi mà không phải xúc xẻng nào. Nay **công trả khi XONG CA** (`siteShiftDone`):
+    // bỏ dở giữa chừng thì không có đồng nào, cũng không mất một ca trong ngày lẫn sức lực.
     const pay = R.siteWage(Math.random());
+    try {
+      ctx.anim.startSiteShift(n, (good, loads) => this.siteShiftDone(n, pay, good, loads));
+    } catch (err) {
+      ctx.anim.stop();
+      toast(`Không mở được ca phụ hồ — chưa mất ca nào, cũng chưa mất sức. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'clock', true);
+    }
+  }
+
+  /** Xong ca phụ hồ mới trả công: công ca (cộng/trừ khéo tay), hao sức, tính một ca trong ngày. */
+  siteShiftDone(n: Npc, pay: number, good: number, loads: number) {
+    const g = this.g;
     R.advance(g, R.SITE_SHIFT_MIN, this.act());
     R.earn(g, pay, 'side');
     // Nặng nhất trong ba nghề phụ: tốn sức, bẩn người, nhưng đói nhanh nên cũng phải ăn.
@@ -1063,10 +1098,10 @@ export class Acts {
     const left = R.siteShiftsLeft(g);
     ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
     sfx('fix');
-    toast(`Phụ hồ một ca: nhận ${money(pay)}. Bụi đất bám đầy người nhưng có tiền cầm tay.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.SITE_SHIFTS_DAY} ca của ngày.`), 'good', 'cash', true);
+    toast(`Phụ hồ xong ca: nhận ${money(pay)}. Bụi đất bám đầy người nhưng có tiền cầm tay.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.SITE_SHIFTS_DAY} ca của ngày.`), 'good', 'cash', true);
     ctx.npcs.say(n, 'Được đó, làm không nghỉ tay. Cầm tiền đi, mai còn việc tui kêu.', 3, 1);
-    // Lượt 70: ca phụ hồ nay có mini-game xúc đất (1–2 phút thật). Điểm khéo tay cộng/trừ vào công ở `siteBonusPay`.
-    ctx.anim.startSiteShift(n);
+    // Điểm khéo tay cộng/trừ thêm vào công — luật tiền nằm ở `R.siteBonus` (xem `siteBonusPay`).
+    this.siteBonusPay(good, loads);
   }
 
   /** Một ca phụ bán nước mía: rửa mía, ép, rót ly, lau bàn — có tiền công và hao sức. */
@@ -1075,17 +1110,14 @@ export class Acts {
     if (R.miaShiftsLeft(g) <= 0) { toast(`Hôm nay bạn đã phụ bán đủ ${R.MIA_SHIFTS_DAY} ca nước mía rồi — mai quay lại nhé.`, 'info', 'clock'); return; }
     if (!R.miaOpenAt(hourOf(g), where)) { toast('Ngoài giờ bán, chủ quán chưa cần người.', 'info', 'clock'); return; }
     if (g.st.energy < 22) { toast('Mệt quá, đứng ép mía cả tiếng không nổi. Ăn ngủ rồi quay lại.', 'bad', 'bolt'); return; }
-    const pay = R.miaWage(g.rep);
-    R.advance(g, R.MIA_SHIFT_MIN, this.act());
-    R.earn(g, pay, 'side');
-    R.consume(g, { e: -14, t: -6, hy: -3, m: 1 });
-    g.wd.miaShifts = (g.wd.miaShifts ?? 0) + 1;
-    const left = R.miaShiftsLeft(g);
-    ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
-    sfx('coin');
-    toast(`Phụ bán nước mía một ca: nhận ${money(pay)}. Tay mỏi nhừ nhưng có tiền.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ${R.MIA_SHIFTS_DAY} ca của ngày rồi.`), 'good', 'cash', true);
-    ctx.npcs.say(n, 'Giỏi lắm, khách đông mà con làm gọn. Cầm lấy, mai ghé nữa nghen.', 3, 1);
-    ctx.anim.startMiaShift(n, where);
+    // Lượt 80 sửa 9: công ca trả khi XONG CA (trong `miaBonusPay`) — bấm “Bỏ dở” giữa ca thì không có
+    // đồng nào, cũng không mất ca trong ngày. Trước đây tiền vào túi ngay lúc nhận ca.
+    try {
+      ctx.anim.startMiaShift(n, where);
+    } catch (err) {
+      ctx.anim.stop();
+      toast(`Không mở được ca nước mía — chưa mất ca nào. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'clock', true);
+    }
   }
   private gardenCafeOpts(n?: Npc): Opt[] {
     const g = this.g, h = hourOf(g), say = (t: string) => { if (n) ctx.npcs.say(n, t, 2.8, 1); };
@@ -1908,6 +1940,14 @@ export class Acts {
   /** Tiền boa ca chạy bàn theo mini-game bưng khay (lượt 77) — luật ở `R.cafeBonus`. */
   cafeBonusPay(good: number, tables: number) {
     const g = this.g, bonus = R.cafeBonus(good, tables);
+    // Lượt 80 sửa 9 — công ca trả ở đây (xong ca), xem `cafeShift`:
+    const pay = this.cafePay();
+    R.advance(g, 60, this.act());
+    R.earn(g, pay, 'side');
+    R.consume(g, { e: -18, h: -3, t: -7, m: -2 });
+    g.wd.cafeShifts = (g.wd.cafeShifts ?? 0) + 1;
+    const left = R.cafeShiftsLeft(g);
+    toast(`Chạy bàn xong ca: nhận ${money(pay)} công.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ca hôm nay rồi (${R.CAFE_SHIFTS_DAY} ca/ngày).`), 'good', 'cash', true);
     if (bonus > 0) { R.earn(g, bonus, 'side'); toast(`Khách boa thêm ${money(bonus)} vì bưng khéo — ${good}/${tables} bàn không đổ.`, 'good', 'cash', true); }
     else if (bonus < 0) { R.spend(g, -bonus, 'other'); toast(`Làm đổ mất ${money(-bonus)} tiền ly tách, chủ trừ vào công. Lần sau giữ khay cho vững nghen.`, 'warn', 'cash', true); }
     ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
@@ -1930,6 +1970,12 @@ export class Acts {
   /** Tiền thưởng ca bốc cá theo mini-game vác khay (lượt 77) — luật ở `R.dockBonus`. */
   dockBonusPay(good: number, crates: number) {
     const g = this.g, bonus = R.dockBonus(good, crates);
+    // Lượt 80 sửa 9 — công ca trả ở đây (xong ca), xem `dockShift`:
+    const pay = R.dockWage(Math.random());
+    R.advance(g, 110, this.act()); R.earn(g, pay, 'side'); R.consume(g, { e: -30, h: -6, t: -9, hy: -4 });
+    g.wd.cargoShifts = (g.wd.cargoShifts ?? 0) + 1;
+    const left = R.dockShiftsLeft(g);
+    toast(`Bốc cá xong ca: nhận ${money(pay)}. Vai rã rời nhưng đủ tiền chợ.` + (left > 0 ? ` Còn ${left} ca sáng nay.` : ` Hết ${R.DOCK_SHIFTS_DAY} ca của ngày rồi.`), 'good', 'cash', true);
     if (bonus > 0) { R.earn(g, bonus, 'side'); toast(`Anh Sáu thưởng thêm ${money(bonus)} vì đặt khay gọn — ${good}/${crates} khay không rơi cá.`, 'good', 'cash', true); }
     else if (bonus < 0) { R.spend(g, -bonus, 'other'); toast(`Làm rơi cá mất ${money(-bonus)} tiền hàng, anh Sáu trừ vào công. Lần sau đặt cho nhẹ tay nghen.`, 'warn', 'cash', true); }
     ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
@@ -1940,16 +1986,14 @@ export class Acts {
     if (R.cafeShiftsLeft(g) <= 0) { toast(`Hôm nay bạn đã chạy đủ ${R.CAFE_SHIFTS_DAY} ca rồi — chủ quán sợ mang tiếng bóc lột, mai quay lại nhé.`, 'info', 'clock'); return; }
     if (g.st.energy < 28) { toast('Mệt quá rồi, xin ca này chủ quán cũng không dám nhận. Ăn ngủ rồi quay lại.', 'bad', 'bolt'); return; }
     if (h < (garden ? 6.5 : 6) || h >= 22) { toast(`Quán chỉ nhận người chạy bàn từ ${garden ? '6h30' : '6h'} tới 22h.`, 'info', 'clock'); return; }
-    // Lượt 77: tiền công trả trước, tiền boa theo mini-game bưng khay (trước là boa ngẫu nhiên).
-    const pay = this.cafePay();
-    R.advance(g, 60, this.act());
-    R.earn(g, pay, 'side');
-    R.consume(g, { e: -18, h: -3, t: -7, m: -2 });
-    g.wd.cafeShifts = (g.wd.cafeShifts ?? 0) + 1;
-    const left = R.cafeShiftsLeft(g);
-    ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
-    sfx('coin'); toast(`Chạy bàn một ca: nhận ${money(pay)} công. Bưng khéo thì khách boa thêm.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ca hôm nay rồi (${R.CAFE_SHIFTS_DAY} ca/ngày).`), 'good', 'cash', true);
-    ctx.anim.startCafeShift(garden);
+    // Lượt 80 sửa 9: công ca trả khi XONG CA (trong `cafeBonusPay`), không trả trước — trước đây bấm
+    // “Bỏ dở” ngay khi vừa nhận ca là vẫn có tiền công mà không phải bưng khay nào.
+    try {
+      ctx.anim.startCafeShift(garden);
+    } catch (err) {
+      ctx.anim.stop();
+      toast(`Không mở được ca chạy bàn — chưa mất ca nào. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'clock', true);
+    }
   }
   /** Ca bốc vác ở cầu cảng — việc nặng, trả cao, chỉ buổi sáng. */
   dockShift() {
@@ -1957,13 +2001,13 @@ export class Acts {
     if (h < 4.5 || h >= 10) { toast('Ca bốc hàng ở cảng chỉ chạy 4h30–10h sáng.', 'info'); return; }
     if (R.dockShiftsLeft(g) <= 0) { toast(`Hôm nay bạn đã bốc đủ ${R.DOCK_SHIFTS_DAY} ca cá rồi — anh Sáu Lực không dám nhận thêm, mai ra sớm nha.`, 'info', 'clock'); return; }
     if (g.st.energy < 35) { toast('Kiệt sức rồi, ca này không vác nổi. Ăn ngủ rồi quay lại.', 'bad'); return; }
-    const pay = R.dockWage(Math.random());
-    R.advance(g, 110, this.act()); R.earn(g, pay, 'side'); R.consume(g, { e: -30, h: -6, t: -9, hy: -4 });
-    g.wd.cargoShifts = (g.wd.cargoShifts ?? 0) + 1;
-    const left = R.dockShiftsLeft(g);
-    ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
-    sfx('coin'); toast(`Bốc cá lên xe cả ca: nhận ${money(pay)}. Vai rã rời nhưng đủ tiền chợ.` + (left > 0 ? ` Còn ${left} ca sáng nay.` : ` Hết ${R.DOCK_SHIFTS_DAY} ca của ngày rồi.`), 'good', 'cash', true);
-    ctx.anim.startDockShift();
+    // Lượt 80 sửa 9: công trả khi XONG CA (trong `dockBonusPay`), không trả trước.
+    try {
+      ctx.anim.startDockShift();
+    } catch (err) {
+      ctx.anim.stop();
+      toast(`Không mở được ca bốc cá — chưa mất ca nào. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'clock', true);
+    }
   }
   canSleep(where: string): string | null {
     const g = this.g; if (where === 'gamcau' || where === 'ghe') return null;

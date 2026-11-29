@@ -439,6 +439,9 @@ export class AnimSystem {
       this.placing = false;
       this.savedPos = null;
     }
+    // Không để sót hàm “xong ca” nào: dọn khung là mọi callback trả công phải rỗng, nếu không thì lần
+    // sau mở lại mini-game có thể trả công hai lần (hoặc trả cho ca đã bỏ dở).
+    this.siteDone = null; this.hrDone = null;
     ctx.ui.onCookBtn = null;
     ctx.ui.cookHide();
   }
@@ -1081,7 +1084,10 @@ export class AnimSystem {
    * Giữ tới đầy tràn thì mất lượt (đất rơi ra ngoài), nhả non thì xe chưa đầy (được nửa phần).
    * Đủ `SITE_LOADS` lượt là hết ca; số lượt chuẩn quyết định tiền thưởng cuối ca (`R.siteBonus`).
    */
-  startSiteShift(n: Npc) {
+  /** Hàm hết ca do lớp game truyền vào — chỉ gọi khi XONG ca (bỏ dở thì không gọi, xem `siteBtn`). */
+  private siteDone: ((good: number, loads: number) => void) | null = null;
+
+  startSiteShift(n: Npc, done: (good: number, loads: number) => void) {
     const a = ctx.world.anchors.site_phu ?? { x: 5.2, y: 0.9, z: 1.5, yaw: Math.PI };
     // `a` = chỗ đứng sau bàn ghi tên, `a.yaw` = hướng người phụ trách nhìn ra (về phía lối vào).
     // Lượt 70: bản đầu đặt camera SAU LƯNG người chơi nên khung hình đầy mặt bàn ghi tên, không thấy
@@ -1101,6 +1107,7 @@ export class AnimSystem {
       8.0, n,
     );
     n.pose = 'work';
+    this.siteDone = done;
     this.siteLoad = 0; this.siteFill = 0; this.siteHolding = false; this.siteT = 0; this.siteSaid = '';
     this.siteShovel = 0; this.siteCartGood = 0; this.siteCarts = 0; this.siteCartsGood = 0; this.sitePush = 0; this.sitePushing = false;
     this.sitePts = [
@@ -1124,7 +1131,9 @@ export class AnimSystem {
       : `${cart.name.toUpperCase()} (giữ) — xe ${Math.min(this.siteCarts + 1, SITE_LOADS)}/${SITE_LOADS} · xẻng ${Math.min(this.siteShovel + 1, SITE_SHOVELS)}/${SITE_SHOVELS}`;
     this.setBtns([{ label, hot: true, fn: () => this.siteGrip() }]);
     ctx.ui.onCookBtn = (id, down) => {
-      if (id === 'quit') { this.stop(); return; }
+      // Bỏ dở giữa ca: KHÔNG trả công (lượt 80 sửa 9 — trước đây bấm “Nghỉ ca” là tiền công đã vào túi
+      // từ lúc nhận ca, thành ra cứ bấm nghỉ là có tiền mà không phải xúc xẻng nào).
+      if (id === 'quit') { this.siteDone = null; this.stop(); return; }
       if (id === 'b0') { if (down) this.siteGrip(); else this.siteDrop(); }
     };
   }
@@ -1187,8 +1196,12 @@ export class AnimSystem {
     if (this.npc) ctx.npcs.say(this.npc, ratio >= 0.6 ? 'Được, xúc gọn lắm. Mai ra sớm làm tiếp nghen.'
       : 'Từ từ thôi, đất rơi vãi hết trơn. Cầm tiền, lần sau canh tay cho đều.', 3.2, 1);
     this.flt(this.siteAt[0], 2.15, this.siteAt[2], `Hết ca — ${this.siteCartsForBonus()}/${SITE_LOADS} xe đầy vừa!`, ratio >= 0.6 ? 'good' : 'info');
-    ctx.acts.siteBonusPay(good, 5);
+    // Xong ca mới trả công: lớp game nhận điểm khéo tay rồi tự cộng công, trừ sức, tính ca (xem
+    // `acts.siteShiftDone`). Trước đây tiền công trả ngay khi nhận ca nên bấm “Nghỉ ca” là có tiền.
+    const cb = this.siteDone;
+    this.siteDone = null;
     this.stop();
+    cb?.(good, SITE_LOADS);
   }
 
   /** Số xe đầy vừa của ca — tính lại từ số xẻng chuẩn để không phải thêm biến đếm thứ ba. */
@@ -1267,7 +1280,8 @@ export class AnimSystem {
   }
 
   // ── 7b. Phụ bưng trà đá chỗ Cô Thắm ───────────────────────────────────────────────
-  startTeaShift(n: Npc) {
+  /** `done` chạy khi bưng đủ ba bàn; bấm “Kết thúc ca” giữa chừng thì không gọi ⇒ không có công. */
+  startTeaShift(n: Npc, done?: () => void) {
     const steps = ['Bàn khách 1', 'Bàn khách 2', 'Thu dọn ly'];
     this.begin(
       'phu_tra_da',
@@ -1283,7 +1297,7 @@ export class AnimSystem {
       [-33.6, 53.05, -Math.PI / 2],
       [-33.6, 53.75, -Math.PI / 2],
       [-34.1, 53.4, -Math.PI / 2],
-    ]);
+    ], done);
   }
 
   // ── 7c. Uống nước mía (lượt 69) — ở xe mía trong chợ và ở quán Nước Mía 3K ────────────────
@@ -2235,7 +2249,7 @@ export class AnimSystem {
     this.hrStart('delivery_tip', 'GIAO HÀNG TỚI CỬA NHÀ', steps, 'TRAO GÓI HÀNG', 3, [0.6, 0.85], 2.5, (good, total) => ctx.acts.deliveryBonusPay(good, total));
   }
 
-  private setupShiftBtn(title: string, steps: string[], btnLabel: string, sound: string, pts: [number, number, number][]) {
+  private setupShiftBtn(title: string, steps: string[], btnLabel: string, sound: string, pts: [number, number, number][], onDone?: () => void) {
     this.setBtns([
       {
         label: `${btnLabel} (${this.step + 1}/${steps.length})`,
@@ -2254,9 +2268,11 @@ export class AnimSystem {
           if (this.step >= steps.length) {
             sfx('coin');
             this.stop();
+            // Lượt 80 sửa 9: công chỉ trả khi làm ĐỦ các bước — nút “Kết thúc ca” thì không gọi `onDone`.
+            onDone?.();
           } else {
             ctx.ui.cookShow(title, steps, this.step);
-            this.setupShiftBtn(title, steps, btnLabel, sound, pts);
+            this.setupShiftBtn(title, steps, btnLabel, sound, pts, onDone);
           }
         },
       },
