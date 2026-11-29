@@ -76,15 +76,23 @@ describe('mã nguồn: trần việc làm phải áp ở mọi cửa vào', () =
     const next = src.indexOf('\n  }', i);
     return src.slice(i, next);
   };
-  it('cafeShift chặn khi hết ca, và tăng bộ đếm sau khi nhận ca', () => {
+  // Lượt 80 sửa 9: bộ đếm ca dời sang hàm trả công cuối ca (`cafeBonusPay` / `dockBonusPay`) — công chỉ
+  // trả khi làm xong ca, nên ca chỉ được tính khi xong. Chốt chặn trần ngày vẫn nằm ở cửa vào.
+  it('cafeShift chặn khi hết ca; bộ đếm tăng ở chỗ trả công cuối ca', () => {
     const f = body('cafeShift', 'private cafeShift(garden = false) {');
     expect(f).toContain('R.cafeShiftsLeft(g) <= 0');
-    expect(f).toContain('g.wd.cafeShifts = (g.wd.cafeShifts ?? 0) + 1');
+    expect(f).not.toContain('R.earn(g, pay');                  // không trả công trước khi làm
+    const pay = body('cafeBonusPay', '  cafeBonusPay(good: number, tables: number) {');
+    expect(pay).toContain('g.wd.cafeShifts = (g.wd.cafeShifts ?? 0) + 1');
+    expect(pay).toContain("R.earn(g, pay, 'side')");
   });
-  it('dockShift chặn khi hết ca, và tăng bộ đếm sau khi nhận ca', () => {
+  it('dockShift chặn khi hết ca; bộ đếm tăng ở chỗ trả công cuối ca', () => {
     const f = body('dockShift', '  dockShift() {');
     expect(f).toContain('R.dockShiftsLeft(g) <= 0');
-    expect(f).toContain('g.wd.cargoShifts = (g.wd.cargoShifts ?? 0) + 1');
+    expect(f).not.toContain('R.earn(g, pay');
+    const pay = body('dockBonusPay', '  dockBonusPay(good: number, crates: number) {');
+    expect(pay).toContain('g.wd.cargoShifts = (g.wd.cargoShifts ?? 0) + 1');
+    expect(pay).toContain("R.earn(g, pay, 'side')");
   });
   it('dockDrop chặn bao vượt trần (kể cả khi đã lỡ lấy bao trên vai), dockTake cũng chặn', () => {
     const drop = body('dockDrop', '  dockDrop() {');

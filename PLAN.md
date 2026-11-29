@@ -1953,3 +1953,25 @@ Trước đây “Ăn buffet — 99.000₫” là **một cú bấm ăn liền**
   “không hoạt động” dù mở được.
 
 **Đo:** `tsc` sạch · `tests/buffet82.test.ts` 7 bài mới · `npm test` 893/893 (75 tệp) · build OK.
+
+## Sửa lần 9 — hết lỗi “bấm nút nghỉ ca là có tiền”
+
+Người chơi báo: *“chỉ cần ấn nút nghỉ việc nghỉ ca gì đó ở chỗ thi công hồ là có tiền”*.
+
+**Nguyên nhân:** `acts.siteShift` trả **toàn bộ tiền công ngay khi nhận ca** (`R.earn(g, pay)` + `R.advance` +
+`R.consume`) rồi mới mở mini-game xúc đất. Nút **“Bỏ dở”** của khung chỉ gọi `anim.stop()` — tiền đã vào
+túi từ trước đó, nên bấm một cái là ăn tiền mà không xúc xẻng nào.
+
+**Sửa:** công chỉ trả khi **xong ca**.
+
+- `anim.startSiteShift(n, done)`: `done(good, loads)` chỉ chạy trong `siteFinish()` (đủ ba xe). Nút “Bỏ dở”
+  đặt `siteDone = null` rồi mới `stop()`; `stop()` cũng dọn `siteDone`/`hrDone` để không trả hai lần.
+- `acts.siteShiftDone(n, pay, good, loads)` mới là chỗ `R.earn` + `R.advance` + `R.consume` + đếm ca +
+  `siteBonusPay` (thưởng/phạt khéo tay). Bỏ dở ⇒ không tiền, không mất ca, không mất sức.
+- **Cùng lỗi, sửa luôn:** ca nước mía (`miaBonusPay`), ca chạy bàn (`cafeBonusPay`), ca bốc cá ở cảng
+  (`dockBonusPay`) — công dời vào hàm cuối ca; và buổi bưng trà đá (`setupShiftBtn(..., onDone)` chỉ gọi
+  khi bưng đủ ba bàn).
+- Mở mini-game lỗi thì `try/catch` báo rõ “chưa mất ca nào” (không trừ gì).
+
+**Đo:** `tsc` sạch · `tests/quitpay80.test.ts` 7 bài mới · `tests/jobs59.test.ts` cập nhật theo chỗ trả
+công mới · `npm test` xanh · build OK.
