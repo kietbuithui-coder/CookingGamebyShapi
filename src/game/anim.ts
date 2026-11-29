@@ -14,7 +14,7 @@ import { STAT_MAX } from '../sim/state';
 import { LOTS, groundY, toWorld } from '../world/layout';
 import { BIDA_CAM_D, BIDA_CAM_D_MIN, BIDA_CAM_Y, bidaCamPlan } from './bidaCam';
 // Bàn bida: kích thước, sáu lỗ và cách VẼ bàn nhìn từ trên (lượt 80, sửa lần 2 — xem `bidaBoard.ts`).
-import { BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS, BIDA_SHOTS, BIDA_AIM_SPEED, wrapAngle, drawBidaBoard } from './bidaBoard';
+import { BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS, BIDA_SHOTS, BIDA_AIM_SPEED, BIDA_HIT_POWER, wrapAngle, drawBidaBoard } from './bidaBoard';
 /**
  * MINI-GAME ÉP MÍA (lượt 70) — hằng số để test và UI đọc chung một nguồn.
  * `MIA_CUPS`: một ca phải rót đủ bao nhiêu ly. `MIA_ZONE`: vùng xanh trên thanh lực (0..1) — bấm trong
@@ -2072,11 +2072,14 @@ export class AnimSystem {
     done?.(-1, 0);
   }
 
-  /** Buông cơ: lực đã canh thành tốc độ bi cái (0,9 – 3,9 m/s; trước là 1,0 – 4,6 ⇒ yếu hơn ~15%). */
+  /**
+   * Buông cơ: lực đã canh thành tốc độ bi cái (1,7 – 7,2 m/s). Lượt 80 (sửa 6): người chơi đòi mạnh
+   * hơn 85% ⇒ nhân `BIDA_HIT_POWER = 1,85`; ma sát hàm mũ nên quãng đường cũng dài thêm đúng 85%.
+   */
   private bidaShoot() {
     if (this.bidaRolling || this.bidaShots <= 0) return;
     this.bidaCharging = false;
-    const sp = 0.9 + Math.max(0.06, this.bidaPow) * 3.0;
+    const sp = (0.9 + Math.max(0.06, this.bidaPow) * 3.0) * BIDA_HIT_POWER;
     this.bidaCue.vu = Math.sin(this.bidaAim) * sp;
     this.bidaCue.vv = Math.cos(this.bidaAim) * sp;
     this.bidaPow = 0; this.bidaRolling = true;
@@ -2084,8 +2087,21 @@ export class AnimSystem {
     sfx('thud');
   }
 
-  /** Một bước vật lý: ma sát, đập băng, bi đụng bi, rơi lỗ. */
+  /**
+   * Vật lý mỗi khung hình, chia nhỏ bước khi bi chạy nhanh (lượt 80 sửa 6). Ở 7,2 m/s và 60 khung hình
+   * mỗi giây, bi đi 0,12 m mỗi bước — dài hơn cả đường kính bi (5,6 cm) nên có thể “xuyên” qua bi khác
+   * mà không va chạm. Chia thành n bước sao cho mỗi bước đi chưa quá 0,8 bán kính.
+   */
   private bidaPhysics(dt: number) {
+    const v = (o: { vu: number; vv: number }) => Math.hypot(o.vu, o.vv);
+    const maxV = Math.max(v(this.bidaCue), ...this.bidaBalls.map((b) => (b.alive ? v(b) : 0)));
+    const n = Math.min(8, Math.max(1, Math.ceil((maxV * dt) / (BIDA_R * 0.8))));
+    for (let i = 0; i < n; i++) this.bidaStep(dt / n);
+  }
+
+  /** Một bước vật lý: ma sát, đập băng, bi đụng bi, rơi lỗ. */
+  private bidaStep(dt: number) {
+    if (!this.bidaRolling) return;
     const k = Math.exp(-2.1 * dt), cue = this.bidaCue;
     // Chốt an toàn: một cú đánh không bao giờ lăn quá 20 giây (fps tụt hay ma sát tính sai thì ván
     // vẫn chạy tiếp, không kẹt ở “bi đang lăn” mãi).

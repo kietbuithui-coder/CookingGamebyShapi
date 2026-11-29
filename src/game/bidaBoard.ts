@@ -27,6 +27,12 @@ export const BIDA_SHOTS = 6;
  * `BIDA_AIM_SPEED` là tốc độ xoay khi giữ ◀ ▶ (rad/giây) — một vòng 2π mất ~3,3 giây.
  */
 export const BIDA_AIM_SPEED = 1.9;
+/**
+ * Hệ số lực của cú đánh. Lượt 80 (sửa 6): người chơi đòi bi cái “đi xa hơn và mạnh hơn 85%” ⇒ nhân
+ * tốc độ bi cái lên 1,85. Vì ma sát là hàm mũ (quãng đường tỉ lệ với tốc độ đầu), nhân 1,85 là bi
+ * cái lăn xa thêm đúng 85% — một cú hết tay bây giờ vượt được cả chiều dài bàn (2,92 m).
+ */
+export const BIDA_HIT_POWER = 1.85;
 /** Gói góc về khoảng (−π, π] để xoay vòng tròn mà không phải chặn hai đầu. */
 export function wrapAngle(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a));

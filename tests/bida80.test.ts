@@ -15,7 +15,7 @@ import { fresh } from './helpers';
 import { bidaCamPlan, BIDA_CAM_D, BIDA_CAM_D_MIN, BIDA_FOV } from '../src/game/bidaCam';
 import {
   bidaBoardLayout, firstContact, drawBidaBoard, wrapAngle,
-  BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS, BIDA_SHOTS, BIDA_AIM_SPEED,
+  BIDA_HW, BIDA_HL, BIDA_R, BIDA_POCKETS, BIDA_SHOTS, BIDA_AIM_SPEED, BIDA_HIT_POWER,
 } from '../src/game/bidaBoard';
 
 const anim = readFileSync('src/game/anim.ts', 'utf8');
@@ -244,8 +244,8 @@ describe('gậy cơ và kim lực (lượt 80, sửa 4)', () => {
   it('kim lực chạy chậm một nửa và cú đánh nhẹ lại (trước bị “x2”)', () => {
     expect(anim).toMatch(/bidaCharge % 4\.4\) \/ 2\.2/);          // 2,2 s mỗi chiều (trước 1,1)
     expect(anim).not.toMatch(/bidaCharge % 2\.2\) \/ 1\.1/);
-    // Tốc độ bi: 0,9 – 3,9 m/s thay cho 1,0 – 4,6 m/s.
-    expect(anim).toContain('const sp = 0.9 + Math.max(0.06, this.bidaPow) * 3.0;');
+    // Tốc độ gốc 0,9 – 3,9 m/s (thay cho 1,0 – 4,6 m/s), rồi nhân hệ số lực 1,85 (xem bài dưới).
+    expect(anim).toContain('const sp = (0.9 + Math.max(0.06, this.bidaPow) * 3.0) * BIDA_HIT_POWER;');
     expect(anim).not.toContain('* 3.6;');
   });
 });
@@ -271,5 +271,25 @@ describe('xoay trọn vòng và sáu lượt đánh (lượt 80, sửa 5)', () =
     let a = 0;
     for (let i = 0; i < 200; i++) a = wrapAngle(a + 0.37);
     expect(Math.abs(a)).toBeLessThanOrEqual(Math.PI + 1e-9);
+  });
+});
+
+describe('bi cái mạnh hơn 85% (lượt 80, sửa 6)', () => {
+  it('hệ số lực 1,85 — quãng đường cũng dài thêm đúng 85% vì ma sát hàm mũ', () => {
+    expect(BIDA_HIT_POWER).toBeCloseTo(1.85, 5);
+    // Ma sát `exp(-2.1·t)` ⇒ bi đi được v0/2,1 mét. Cú hết tay: 7,2 m/s ⇒ ~3,4 m, dài hơn bàn 2,92 m.
+    const vMax = (0.9 + 1.0 * 3.0) * BIDA_HIT_POWER;
+    expect(vMax).toBeGreaterThan(7);
+    expect(vMax / 2.1).toBeGreaterThan(BIDA_HL * 2);          // vượt cả chiều dài bàn
+    // So với bản trước (3,9 m/s): xa hơn 85%.
+    expect(vMax / 3.9).toBeCloseTo(1.85, 5);
+    expect(anim).toContain(') * BIDA_HIT_POWER;');
+  });
+
+  it('bi chạy nhanh thì chia nhỏ bước vật lý — không xuyên qua bi khác', () => {
+    expect(anim).toContain('for (let i = 0; i < n; i++) this.bidaStep(dt / n);');
+    expect(anim).toContain('Math.ceil((maxV * dt) / (BIDA_R * 0.8))');
+    expect(anim).toContain('if (!this.bidaRolling) return;');   // bước thừa không trừ lượt lần hai
+    expect(anim).toMatch(/private bidaStep\(dt: number\)/);
   });
 });
