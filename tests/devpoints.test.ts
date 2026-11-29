@@ -235,7 +235,7 @@ describe('menu ẩn — mục đi nhanh khớp dữ liệu thật (lượt 67)',
   const anchorsInCode = () => {
     // Lượt 69: thêm `mia` — xe nước mía và quán Nước Mía 3K dựng trong tệp riêng `src/world/mia.ts`.
     // Lượt 77: thêm `night77` — khu chợ đêm gầm cầu (buffet, ốc, kho lạnh, sạp đồ cũ, bida) dựng ở tệp riêng.
-    const src = ['city', 'places', 'side', 'mia', 'night77'].map((f) => readFileSync(`src/world/${f}.ts`, 'utf8')).join('\n');
+    const src = ['city', 'places', 'side', 'mia', 'night77', 'street79'].map((f) => readFileSync(`src/world/${f}.ts`, 'utf8')).join('\n');
     const out = new Set<string>();
     for (const m of src.matchAll(/anchor\(\s*'([^']+)'/g)) out.add(m[1]);
     // Neo dựng qua biến: `b.anchor('v_' + shop, …)` và `'v_' + (l.id ?? 'scrap')` ⇒ khai tường minh.

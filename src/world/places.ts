@@ -10,6 +10,7 @@ import { GEAR_LIST } from '../data/gear';
 import { ingModel, gearModel, potModel, plasticStool, plasticTable, fridgeModel, basketModel } from '../gfx/props';
 import type { SignStyle } from '../gfx/tex';
 import { buildMiaShop } from './mia';
+import { buildOcShop, buildColdShop, buildOldShop, buildBidaShop } from './street79';
 
 export interface Open { x0: number; x1: number; sill?: number; top?: number; }
 interface ShellOpt { w: number; d: number; di: number; h1: number; H: number; col: number; inner: number; floor: number | 'tile'; ceil?: number; opens: Open[]; roof?: number; }
@@ -974,6 +975,11 @@ export function buildPlace(b: Builder, l: Lot, R: RNG) {
       buildMiaShop(b, w, d);
       break;
     }
+    // ── Lượt 79: bốn quán đổi từ gầm cầu về mặt tiền phố, dựng trong khung lô của căn nhà cũ ──
+    case 'quanoc': { buildOcShop(b, w, d); break; }
+    case 'kholanh': { buildColdShop(b, w, d); break; }
+    case 'dosacu': { buildOldShop(b, w, d); break; }
+    case 'bida': { buildBidaShop(b, w, d); break; }
     case 'spot': {
       // khoảng trống lùi vào để đặt quầy hàng
       const H = 7.2, col = 0xbfb6a6;

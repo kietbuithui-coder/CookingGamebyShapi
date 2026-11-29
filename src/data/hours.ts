@@ -15,6 +15,9 @@ export const PLACE_HOURS: Record<string, [number, number]> = { equip: [7, 20], b
   chu_ba: [5, 22.5],
   // Lượt 69: hai chỗ bán nước mía. Giờ ở đây phải khớp `MIA_CART_HOURS`/`MIA_SHOP_HOURS` trong `sim/rules.ts`
   // (test canh) — chợ họp sáng tới chiều tối, quán trên phố mở tới 21h.
-  mia_xe: [6, 18.5], mia_quan: [7, 21] };
+  mia_xe: [6, 18.5], mia_quan: [7, 21],
+  // Lượt 79: bốn quán đổi từ gầm cầu về mặt tiền phố. Giờ phải khớp `rules.ts` (`OC_HOURS`, `COLD_HOURS`,
+  // `OLD_HOURS`, `BIDA_HOURS`) — test canh; cửa cuốn đóng/mở theo bảng này.
+  quanoc: [15, 24], kholanh: [4, 21], dosacu: [7, 23], bida: [10, 24] };
 /** Nơi không ghi giờ thì coi như mở cả ngày (bảng tin việc làm, chùa, công viên…). */
 export const placeHours = (id: string): [number, number] | undefined => PLACE_HOURS[id];

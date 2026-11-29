@@ -1788,3 +1788,41 @@ hộp thoại mở từ trên trời, người chơi không thấy ai tới).
 **Đo:** `tsc` sạch · **848/848 test (69 tệp)** · `npm run build` OK. Bài mới: `tests/gang78.test.ts` (17 bài).
 Nhật ký trong game lên bản **Lượt 78** (8 bản, bản Lượt 70 rơi ra); menu ẩn đổi 3 mục “Vừa thay đổi”
 (`mx_bang_bac_x3`, `mx_bang_lay_tien`, `mx_dan_em_di_toi`).
+
+## Lượt 79 — bốn quán rời gầm cầu, về thay bốn căn nhà cũ trên mặt tiền phố
+
+Người chơi: *“trừ vị trí quán buffet, còn lại mình không hài lòng cả. Mình muốn thay những toà hoặc cấu trúc cũ có
+sẵn trên phố, xoá chúng đi và thay thế bằng 4 cái mới thêm.”*
+
+**Giữ nguyên:** BUFFET BĂNG CHUYỀN 99K ở gầm cầu (kèm góc học công thức, ghế khách ngồi, `cafeSeat` venue `buffet`).
+
+**Bốn quán dời về nhà cũ.** Vẫn thủ thuật của `miaLot` (lượt 69): **đổi `kind` của lô có sẵn** trong
+`layout.planLots()` — không thêm lô, nên `planLots()` không lệch một con số RNG nào (`LOTS.length` vẫn 145,
+`thoitrang`/`mia_quan` vẫn nguyên).
+
+| lô | chỗ | bề rộng | kind / id |
+|---|---|---|---|
+| `02S at=34.1` | mặt tiền nam Xóm Lao Động (cạnh đường ra gầm cầu) | 5,13 m | `quanoc` / `oc_shop` |
+| `22S at=12.3` | toà kho cũ khu Kho Bãi | 9,87 m | `kholanh` / `cold_shop` |
+| `21S at=29.7` | nhà ở Khu Dân Cư (gần vựa ve chai) | 5,59 m | `dosacu` / `old_shop` |
+| `11N at=29.5` | mặt tiền bắc Phố Trung Tâm | 6,08 m | `bida` / `bida_shop` |
+
+**Dựng cảnh:** `world/street79.ts` — bốn builder toạ độ lô (x 0…w, z 0…d) theo đúng khuôn `buildMiaShop`:
+`shell()` (thềm, hai vách, vách sau, mái, sàn gạch) + `counter()` + `front()` (biển, mái hiên, cửa cuốn).
+Quán ốc: ba nồi ốc trên quầy + sáu bàn nhựa + ghế khai `cafeSeat` venue `oc`. Kho lạnh: quầy cân cá, hai buồng
+lạnh inox, thùng xốp/đá cây. Đồ cũ: quầy bày tivi–quạt–radio, hai dãy giá treo, xe đạp cũ. Bida: quầy tính giờ +
+hai bàn nỉ xanh có đèn thả trần + kệ gậy. **Quầy không kê hết bề ngang** — chừa lối đi để khách vô tới bàn.
+
+**Neo:** `v_<id>` = chỗ người bán đứng sau quầy, `<id>_quay` = chỗ khách đứng, `<id>_vao` = **ngoài hè** (đích của
+mục đi nhanh, thả xuống chỗ trống chứ không thả vào giữa bàn ghế). Tên neo giữ nguyên nên `landmarks.ts`,
+`people.ts`, `devPoints` tele và `interact` không phải sửa gì.
+
+**Gầm cầu:** `night77.ts` chỉ còn buffet; bốn khối dựng cũ (ốc/kho/đồ cũ/bida) đã xoá, `counter()`/`table2()`
+không dùng nữa cũng bỏ.
+
+**Giờ mở cửa:** `data/hours.ts` thêm `quanoc [15,24] · kholanh [4,21] · dosacu [7,23] · bida [10,24]`, khớp
+`rules.ocOpenAt/coldOpenAt/oldOpenAt/bidaOpenAt` (test canh: trong giờ bảng nói mở thì luật cũng phải nói mở).
+
+**Đo:** `tsc` sạch · **856/856 test (70 tệp)** · `npm run build` OK. Nhật ký lên **Lượt 79** (8 bản, Lượt 71 rơi
+ra); menu ẩn: 4 mục “vừa thay đổi” (`mx_quan_oc_pho`, `mx_kho_lanh_pho`, `mx_do_cu_pho`, `mx_bida_pho`) + 5 mục
+đi nhanh cũ đổi mô tả theo chỗ mới. Bài mới: `tests/street79.test.ts` (8 bài).

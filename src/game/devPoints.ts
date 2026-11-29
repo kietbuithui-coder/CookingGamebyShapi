@@ -245,40 +245,43 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 78', id: 'mx_bang_bac_x3', anchor: 'v_ba_nam', tone: 'green',
-      label: '① Bảng bậc băng giờ khó gấp ba — xem sổ của bà Năm',
-      sub: 'Nói chuyện với bà Năm Lửa rồi mở “Sổ băng”: Thằng lính 120 uy tín, Giữ hàng 360, Thu nợ 780, Cánh tay phải 1.380, Đại ca 2.160',
+      since: 'Lượt 79', id: 'mx_quan_oc_pho', anchor: 'v_oc', tone: 'green',
+      label: '① Quán ốc cô Bảy — nay là căn nhà mặt tiền Xóm Lao Động',
+      sub: 'Không còn dãy hàng dưới gầm cầu: quán ốc dời về căn nhà cũ ở Xóm Lao Động, có cửa cuốn, biển, quầy ba nồi ốc và sáu bàn nhựa đỏ trong nhà',
       run: () => {
-        if (!standAt('v_ba_nam', 2.0, 'Sạp cá bà Năm — sổ băng.')) return toast('Không thấy bà Năm.', 'warn');
-        const n = ctx.npcs.fixed.get('ba_nam');
+        if (!standAt('v_oc', 2.2, 'Quán ốc cô Bảy — mặt tiền Xóm Lao Động.')) return toast('Không thấy quán ốc.', 'warn');
+        const n = ctx.npcs.fixed.get('oc');
         if (n) setTimeout(() => ctx.acts.talk(n), 140);
-        toast('Bậc mới: 120 · 360 · 780 · 1.380 · 2.160 uy tín (khó gấp ba).', 'info', 'skull', true);
       },
     },
     {
-      since: 'Lượt 78', id: 'mx_bang_lay_tien', anchor: 'v_shark', tone: 'red',
-      label: '② Thử vụ băng đối diện lấy 30% tiền ngân hàng',
-      sub: 'Đứng ở Hùng Sẹo, bấm là nạp sẵn 200.000₫ vô ngân hàng, xoá cờ “đã bị lấy” rồi để yên vài giây — một đứa đàn em băng đối diện sẽ đi tới và lấy 30%',
+      since: 'Lượt 79', id: 'mx_kho_lanh_pho', anchor: 'v_kholanh', tone: 'green',
+      label: '② Kho lạnh Bình Minh — toà kho cũ ở khu Kho Bãi',
+      sub: 'Mặt tiền rộng gần 10 m: quầy cân cá sát cửa, hai buồng lạnh inox phía sau, thùng xốp và đá cây dọc lối đi — bấm nói chuyện với chú Bình để mua sỉ',
       run: () => {
-        const gg = g();
-        if (!gg.gang) return toast('Chưa theo băng nào — vô băng với Hùng Sẹo trước đã.', 'warn');
-        gg.bank = Math.max(gg.bank, 200000);
-        delete gg.flags.rivalRob;
-        toast(`Đã để ${money(gg.bank)} trong ngân hàng, chờ đàn em băng đối diện tới lấy 30%.`, 'info', 'cash', true);
-        if (!standAt('v_shark', 2.0, 'Hùng Sẹo — chờ băng đối diện tới lấy tiền.')) toast('Không thấy Hùng Sẹo.', 'warn');
+        if (!standAt('v_kholanh', 2.2, 'Kho lạnh Bình Minh — khu Kho Bãi.')) return toast('Không thấy kho lạnh.', 'warn');
+        const n = ctx.npcs.fixed.get('kholanh');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
       },
     },
     {
-      since: 'Lượt 78', id: 'mx_dan_em_di_toi', anchor: 'v_m_kho', tone: 'yellow',
-      label: '③ Bị băng “hỏi thăm”: đàn em đi bộ tới tận chỗ bạn',
-      sub: 'Đứng ở bến cá và bấm: đặt sẵn một tin xấu của băng để thấy đứa đàn em từ trong hẻm đi tới đứng trước mặt rồi mới mở hộp thoại (không mở từ xa nữa)',
+      since: 'Lượt 79', id: 'mx_do_cu_pho', anchor: 'v_chodo', tone: 'yellow',
+      label: '③ Sạp đồ cũ anh Tư — nhà mặt tiền Khu Dân Cư',
+      sub: 'Quầy bày tivi/quạt/radio cũ, hai dãy giá treo đồ hai bên, xe đạp cũ dựng phía sau — bán ve chai giá cao hơn vựa, mua đồ cũ hên xui',
       run: () => {
-        const gg = g();
-        if (!gg.gang) return toast('Chưa theo băng nào — tin xấu chỉ có khi đang ở trong băng.', 'warn');
-        gg.gang.trouble = 'nop_phan';
-        gg.gang.since = Math.min(gg.gang.since, gg.day - 3);
-        if (!standAt('v_m_kho', 2.2, 'Bến cá — chờ đàn em băng đi tới.')) toast('Không thấy bến cá.', 'warn');
-        toast('Tin xấu đã treo: đứng yên vài giây, đàn em băng sẽ đi tới trước mặt.', 'info', 'skull', true);
+        if (!standAt('v_chodo', 2.2, 'Sạp đồ cũ anh Tư — Khu Dân Cư.')) return toast('Không thấy sạp đồ cũ.', 'warn');
+        const n = ctx.npcs.fixed.get('chodo');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 79', id: 'mx_bida_pho', anchor: 'v_bida', tone: 'yellow',
+      label: '④ CLB bida Hạng Nhất — nhà rộng nhất dãy Phố Trung Tâm',
+      sub: 'Quầy tính giờ ngay cửa, hai bàn bida nỉ xanh có đèn thả trần, kệ gậy dọc vách — chơi một ván ăn thua nhỏ',
+      run: () => {
+        if (!standAt('v_bida', 2.2, 'CLB bida Hạng Nhất — Phố Trung Tâm.')) return toast('Không thấy CLB bida.', 'warn');
+        const n = ctx.npcs.fixed.get('bida');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
       },
     },
   ];
@@ -337,11 +340,11 @@ export function getDevSections(): DevSection[] {
         di('tp_cafe', 'v_cafe', 'Quán cà phê', 'Uống cà phê, nghe tin trong xóm'),
         di('tp_scrap2', 'v_scrap2', 'Vựa ve chai Bà Chín', 'Khu Dân Cư — bán ve chai cho tiện, khỏi chạy về Xóm Lao Động'),
         // ── lượt 77: khu chợ đêm gầm cầu, ngay cạnh lều người chơi ──
-        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (mở 16h–1h)'),
-        di('tp_oc', 'oc_vao', 'Quán Ốc Cô Bảy', 'Ăn ốc, nhậu với mấy anh xe ôm, phụ bưng ốc (mở 15h–1h)'),
-        di('tp_kholanh', 'kholanh_vao', 'Kho Lạnh Bình Minh', 'Hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
-        di('tp_chodo', 'chodo_vao', 'Sạp Đồ Cũ Anh Tư', 'Bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
-        di('tp_bida', 'bida_vao', 'CLB Bida Hạng Nhất', 'Chơi một ván ăn thua nhỏ, uống nước coi người ta chơi (10h–2h)'),
+        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (gầm cầu · mở 16h–1h)'),
+        di('tp_oc', 'oc_vao', 'Quán Ốc Cô Bảy', 'Nhà mặt tiền Xóm Lao Động: ăn ốc, nhậu, phụ bưng ốc (mở 15h–1h)'),
+        di('tp_kholanh', 'kholanh_vao', 'Kho Lạnh Bình Minh', 'Toà kho khu Kho Bãi: hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
+        di('tp_chodo', 'chodo_vao', 'Sạp Đồ Cũ Anh Tư', 'Nhà mặt tiền Khu Dân Cư: bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
+        di('tp_bida', 'bida_vao', 'CLB Bida Hạng Nhất', 'Nhà rộng nhất dãy Phố Trung Tâm: một ván ăn thua nhỏ (10h–2h)'),
         // ── trong nhà hàng ──
         { id: 'tp_lavabo', label: 'Bồn rửa tay trong nhà hàng', sub: 'Lắp bồn rửa (nếu chưa có) rồi đứng cạnh để thử rửa tay', run: () => {
           const g = ctx.g;

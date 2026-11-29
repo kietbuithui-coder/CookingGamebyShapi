@@ -14,6 +14,18 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 79',
+    tag: 'Bốn quán ốc, kho lạnh, đồ cũ và bida rời khỏi dãy hàng dưới gầm cầu — mỗi quán về thay một căn nhà cũ trên mặt tiền phố',
+    items: [
+      'QUÁN ỐC CÔ BẢY dọn về một căn nhà mặt tiền Xóm Lao Động (cạnh đường ra gầm cầu): cửa cuốn, biển xanh, quầy ba nồi ốc sát mặt tiền và sáu bàn nhựa đỏ phía trong — khách ăn ốc ngồi thật.',
+      'KHO LẠNH BÌNH MINH về toà kho cũ ở khu Kho Bãi: mặt tiền rộng gần 10 m, quầy cân cá sát cửa, hai buồng lạnh inox phía sau, thùng xốp và đá cây dọc lối đi.',
+      'SẠP ĐỒ CŨ ANH TƯ về một căn nhà ở Khu Dân Cư gần vựa ve chai: quầy bày tivi, quạt, radio cũ, hai dãy giá treo đồ hai bên và chiếc xe đạp cũ dựng phía sau.',
+      'CLB BIDA HẠNG NHẤT về căn nhà rộng nhất dãy mặt tiền Phố Trung Tâm: quầy tính giờ ngay cửa, hai bàn bida nỉ xanh có đèn thả trần và kệ gậy dọc vách.',
+      'Bốn căn nhà cũ ở bốn chỗ đó đã bị xoá hẳn để lấy đất dựng quán — không còn dãy hàng ngang dưới gầm cầu nữa; chỉ BUFFET BĂNG CHUYỀN 99K ở lại gầm cầu như cũ.',
+      'Menu ẩn có thêm bốn mục đi nhanh tới từng quán mới, cả bốn đều đứng ngoài hè nhìn vô chứ không thả bạn vào giữa đống bàn ghế.',
+    ],
+  },
+  {
     v: 'Lượt 78',
     tag: 'Băng đảng khó lên bậc gấp ba, băng đối diện lấy 30% tiền ngân hàng đúng một lần, và tin xấu của băng giờ có đứa đàn em đi tới tận chỗ bạn',
     items: [
@@ -97,23 +109,6 @@ export const CHANGELOG: LogEntry[] = [
       'Bậc 5 dắt được hai đàn em, đại ca dắt ba: đi đông thì tiền công bị chia thêm mà bị để ý gấp rưỡi, đổi lại bị bắt thì đàn em gánh bớt 35% tiền phạt mỗi đứa — và bị bắt là đàn em bỏ đi hết.',
       'Điện thoại có thêm app Sổ băng, chỉ hiện khi đang theo băng: xem bậc, uy tín còn thiếu bao nhiêu, kho hàng cấm, và nhất là mục “cái giá đang phải chịu” — bao nhiêu phần trăm khách bỏ đi, phí chỗ đội thêm bao nhiêu, công an để ý bao nhiêu. Mua hàng và nhận việc vẫn phải ra chỗ đại ca.',
       'Menu ẩn (bấm tám lần nút Cài đặt rồi nhập mã) có thêm mục theo băng để tự thấy mặt trái: mở bảng “cái giá”, mở sẵn một cảnh làm việc để thử hai lựa chọn, và bật thử một tin xấu của băng.',
-    ],
-  },
-  {
-    v: 'Lượt 71',
-    tag: 'Băng đảng: hai phe đối đầu, sáu bậc thăng chức theo uy tín, năm việc làm trả công theo ca, bốn món hàng cấm kèm án phạt nặng — bị bắt là mất hàng, mất tiền, vào buồng',
-    items: [
-      'Băng Hẻm Công Nhân (đại ca Hùng Sẹo, sào huyệt trong hẻm xóm lao động) và băng Chợ Cá (đại ca Bà Năm Lửa, sạp cá trong Chợ Xóm Chiều) là hai phe đối đầu. Muốn theo bên nào thì tới nói chuyện với đại ca bên đó, nộp tiền lễ rồi làm việc; đã theo bên này thì bên kia không nhận, và đi ngang địa bàn bên kia cũng bị nhìn mặt.',
-      'Theo băng thì lên bậc bằng uy tín chứ không mua bằng tiền: Đàn em mới → Thằng lính → Giữ hàng → Thu nợ → Cánh tay phải → Đại ca. Sáu bậc, mỗi bậc mở thêm việc và món hàng mới, nhưng băng cũng ăn chia phần nhiều hơn — bậc càng cao thì phần mình còn lại càng ít trên mỗi chuyến.',
-      'Sổ việc của băng có năm việc, mỗi việc một cái ca riêng: canh kho (30 phút), bốc hàng (chỉ 3–9 giờ sáng, đúng lúc xe về), chở hàng, giữ hàng qua đêm (trả bằng hàng chứ không bằng tiền) và đi thu nợ thuê (chỉ ban ngày). Mỗi việc có số ca tối đa trong ngày, tiền công, mức bị để ý và uy tín khác nhau.',
-      'Bốn món hàng cấm: thuốc lá lậu, rượu ngoại, pháo, hàng điện tử trôi nổi. Băng giữ hàng hộ trong kho chứ không bắt mình chở trong túi, và bậc thấp chưa được đụng món nặng.',
-      'Hình phạt nặng thật: bị công an khám thấy hàng cấm thì phạt theo giá trị hàng nhân hệ số từng món (pháo nặng nhất), cộng thêm giờ tạm giữ, mất sạch hàng, tụt uy tín trong băng và mất uy tín ngoài phố. Bắt một chuyến pháo là mất hơn tiền lời của ba chuyến giao hàng — nên giữ hàng cấm là chuyện có rủi ro thật, không phải món hời.',
-      'Bị khám bất ngờ: đang giữ hàng cấm thì mỗi giờ trong game đều có khả năng bị công an gọi lại, mức bị để ý càng cao thì càng dễ. Hộp thoại hiện rõ số hàng, tiền phạt và số giờ tù trước khi mình chọn nộp, cãi, chạy hay theo về phường.',
-      'Xem chi tiết băng ngay trong hội thoại: tên băng, đại ca, địa bàn, bậc đang đứng và cả sáu bậc kèm quyền lợi, phần ăn chia, số chuyến đã làm, kho hàng cấm còn bao nhiêu. Có thêm màn hình “phe phái” nói rõ bên nào giữ đâu và mình đang đứng ở đâu giữa hai bên.',
-      'Lên tới Đại ca thì mỗi ngày nhận được tiền bảo kê một góc chợ; ra băng (rửa tay) thì mất toàn bộ uy tín đã gây dựng và mất chỗ đứng trong băng.',
-      'Băng đảng có chuyện riêng ngoài đường: đàn em chạy tới kêu đi chuyến gấp, người của băng lại nhắc nộp phần, và băng đối thủ cho đàn em qua dằn mặt quầy của mình. Cả ba đều hiện trong bảng sự kiện của thành phố, và Ông Bảy ở gầm cầu cũng nói được — kèm nút chỉ đường tới đúng chỗ.',
-      'Bà Năm Lửa là nhân vật mới, đứng bán cá ở vựa đầu mối trong Chợ Xóm Chiều; Hùng Sẹo ngoài chuyện cho vay nóng nay nói thêm chuyện băng.',
-      'Menu ẩn (bấm tám lần nút Cài đặt rồi nhập mã) có thêm mục theo băng ngay tại chỗ: đứng trước mặt đại ca, theo băng, nhận một ca việc, mở sổ hàng cấm và xem bảng sáu bậc.',
     ],
   },
 ];
