@@ -37,14 +37,18 @@ export interface GangRank {
 /**
  * Sáu bậc. Người chơi vào băng là **đàn em mới**, lên tới **đại ca** phải làm đủ việc và đủ uy tín —
  * không mua được bằng tiền, để “thăng chức” có nghĩa.
+ *
+ * **Lượt 78 — khó hơn 200%:** người chơi dặn “tiến trình thăng cấp khó hơn 200%”. Ba bậc giữa và hai bậc
+ * cuối nhân ba mốc uy tín (40 → 120, 120 → 360, 260 → 780, 460 → 1380, 720 → 2160), nên đường từ đàn em lên
+ * đại ca dài gấp ba. Công việc vẫn trả uy tín y như cũ — nghĩa là phải cày nhiều chuyến hơn hẳn mới lên bậc.
  */
 export const GANG_RANKS: GangRank[] = [
   { tier: 1, name: 'Đàn em mới', respect: 0, cut: 0, perk: 'Được nhận việc lặt vặt: canh gác, bốc hàng.' },
-  { tier: 2, name: 'Thằng lính', respect: 40, cut: 0.05, perk: 'Được mua hàng cấm của băng với giá gốc.' },
-  { tier: 3, name: 'Giữ hàng', respect: 120, cut: 0.08, perk: 'Giữ hàng qua đêm mà không bị băng đòi lại; lãi mỗi chuyến tăng.' },
-  { tier: 4, name: 'Thu nợ', respect: 260, cut: 0.12, perk: 'Được đi thu nợ thuê — người ta trả cho băng, mình ăn phần trăm.' },
-  { tier: 5, name: 'Cánh tay phải', respect: 460, cut: 0.2, perk: 'Dắt được hai đàn em đi giao hàng: chuyến lớn hơn, bị bắt thì có đứa gánh.' },
-  { tier: 6, name: 'Đại ca', respect: 720, cut: 0.3, perk: 'Đứng tên một góc chợ: mỗi ngày có tiền bảo kê chảy về, nhưng công an để ý gấp đôi.' },
+  { tier: 2, name: 'Thằng lính', respect: 120, cut: 0.05, perk: 'Được mua hàng cấm của băng với giá gốc.' },
+  { tier: 3, name: 'Giữ hàng', respect: 360, cut: 0.08, perk: 'Giữ hàng qua đêm mà không bị băng đòi lại; lãi mỗi chuyến tăng.' },
+  { tier: 4, name: 'Thu nợ', respect: 780, cut: 0.12, perk: 'Được đi thu nợ thuê — người ta trả cho băng, mình ăn phần trăm.' },
+  { tier: 5, name: 'Cánh tay phải', respect: 1380, cut: 0.2, perk: 'Dắt được hai đàn em đi giao hàng: chuyến lớn hơn, bị bắt thì có đứa gánh.' },
+  { tier: 6, name: 'Đại ca', respect: 2160, cut: 0.3, perk: 'Đứng tên một góc chợ: mỗi ngày có tiền bảo kê chảy về, nhưng công an để ý gấp đôi.' },
 ];
 
 export interface GangDef {
@@ -355,6 +359,21 @@ export const GANG_TROUBLE: GangTrouble[] = [
     refuse: { respect: 0, heat: 14, rep: -4, mood: -6 }, minTier: 2,
   },
 ];
+
+// ─────────────────── BĂNG ĐỐI DIỆN LẤY TIỀN NGÂN HÀNG (lượt 78) ───────────────────
+/**
+ * Người chơi dặn: *“làm tb trừ tiền người chơi nếu người chơi đang ở 1 trong 2 băng — trừ 1 lần duy nhất 30%
+ * tài sản trong ngân hàng của player với nội dung là băng đối diện đã lấy tiền”*.
+ *
+ * Khác `GANG_TROUBLE` ở hai điểm, cả hai đều là ý của người chơi:
+ *   • **Chỉ một lần trong đời chơi** (`g.flags.rivalRob`) — không lặp lại mỗi ngày, không phụ thuộc bậc.
+ *   • **Lấy thẳng trong ngân hàng**, không đụng tiền mặt trong túi: đây là cái giá của việc gửi tiền ở nơi
+ *     băng đối diện biết. Tiền mặt trong túi thì băng không mó tới (đúng “tài sản trong ngân hàng”).
+ */
+export const RIVAL_ROB_RATE = 0.3;
+/** Ngân hàng phải có ít nhất chừng này thì mới đáng cho băng đối diện đi một chuyến. */
+export const RIVAL_ROB_MIN = 20000;
+export const RIVAL_ROB_TITLE = 'Băng đối diện đã lấy tiền';
 
 // ───────────────────────── ĐE DOẠ NGƯỜI LẠ (bậc 4+) ─────────────────────────
 /**

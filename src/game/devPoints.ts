@@ -37,10 +37,13 @@ export const DEV_BUILD_TAG = CHANGELOG[0]?.tag ?? '';
  *
  * Lượt 64 — người chơi báo “chỉ nhập được số 7, chưa có nút xoá, mã quá dễ đoán”:
  * - Mã cũ `7777`: gõ tới đâu so tới đó nên chữ số ĐẦU TIÊN khác 7 là bị xoá ngay ⇒ tưởng bàn phím hỏng.
- * - Nay mã 6 số không lặp (`438 291`), và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
+ * - Nay mã 6 số, và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
  * - Số SAI thì KHÔNG nói sai ở số nào (không dò ra mã bằng cách thử từng số), xoá sạch và bắt gõ lại.
+ *
+ * Lượt 77 — người chơi dặn đổi mã thành `777123` (mã dễ nhớ cho người làm game). Vẫn 6 số và vẫn chỉ so
+ * khi gõ đủ, nên lỗi “chỉ nhập được số 7” của mã `7777` cũ không quay lại.
  */
-export const DEV_PIN = '438291';
+export const DEV_PIN = '777123';
 /** Độ dài mã PIN — dùng chung cho bàn phím số và test. */
 export const DEV_PIN_LEN = DEV_PIN.length;
 
@@ -242,379 +245,41 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 76', id: 'mx_bo_thanh_tren', tone: 'green',
-      label: '① Đã bỏ dải thanh trên cùng — bảy nút nổi trở lại như cũ',
-      sub: 'Người chơi dặn “không muốn cái thanh ở trên, trả lại như cũ”: thanh tiền · giờ · ☰ và ngăn kéo đã gỡ hẳn, màn hình chỉ còn bảy nút ở góc phải như trước lượt 73',
+      since: 'Lượt 78', id: 'mx_bang_bac_x3', anchor: 'v_ba_nam', tone: 'green',
+      label: '① Bảng bậc băng giờ khó gấp ba — xem sổ của bà Năm',
+      sub: 'Nói chuyện với bà Năm Lửa rồi mở “Sổ băng”: Thằng lính 120 uy tín, Giữ hàng 360, Thu nợ 780, Cánh tay phải 1.380, Đại ca 2.160',
       run: () => {
-        ctx.ui.closePanel();
-        toast('Đã bỏ dải thanh trên cùng: bảy nút nổi ở góc phải trên như cũ, mọi máy đều vậy.', 'good', 'gear', true);
-      },
-    },
-    {
-      since: 'Lượt 76', id: 'mx_cham_bay_nut', tone: 'yellow',
-      label: '② Chạm thử: bảy nút nổi mở bảng ngay, ở yên',
-      sub: 'Mở Túi đồ rồi Sổ tay bằng chính hàng nút ở góc phải — bảng phải mở và Ở LẠI (lỗi “hiện ra rồi tự đóng” của lượt 75 không được tái phát khi gỡ ngăn kéo)',
-      run: () => {
-        ctx.ui.closePanel();
-        if (!ctx.g.phone) ctx.g.phone = { id: 'napgap', battery: 100 };
-        setTimeout(() => ctx.ui.panel('bag'), 200);
-        toast('Chạm Túi đồ rồi Sổ tay: bảng mở ra và ở yên, chạm lại đúng nút đó thì đóng.', 'good', 'bag', true);
-      },
-    },
-    {
-      since: 'Lượt 76', id: 'mx_hang_nut_man_doc', tone: 'yellow',
-      label: '③ Xoay dọc xem hàng bảy nút có đè thanh chỉ số không',
-      sub: 'Hàng nút cũ được canh lại ở lượt 75: màn dọc nó nằm dưới sáu thanh đói/khát/sức bền và trên ô mục tiêu — xoay máy dọc để tự thấy',
-      run: () => {
-        ctx.ui.closePanel();
-        toast('Hàng bảy nút: màn dọc nằm dưới khối chỉ số, màn ngang sát mép phải. Xoay máy để xem.', 'info', 'map', true);
-      },
-    },
-    {
-      since: 'Lượt 74', id: 'mx_dan_em', tone: 'yellow',
-      label: '① Đàn em đi theo — bậc 6, ba đứa sau lưng',
-      sub: 'Dựng ván bậc 6 của băng Hẻm rồi dắt 3 đàn em: ba người thật đi theo hai bên sườn, bật góc nhìn thứ ba (V) là thấy; vào menu đại ca để đổi 0/1/2/3 đứa',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 900); gg.gang.tier = 6; }
-        GANGSIM.setCrew(gg, 3);
-        ctx.player.place(-52, 12, Math.PI);
-        ctx.set.cam3 = true;
-        ctx.acts.way = null;
-        ctx.ui.closePanel();
-        toast('Đã dắt 3 đàn em ở Chợ Xóm Chiều — bật góc nhìn thứ ba (V) là thấy họ đi theo.', 'good', 'skull', true);
-      },
-    },
-    {
-      since: 'Lượt 74', id: 'mx_tra_dua', tone: 'red',
-      label: '② Băng đối thủ kéo tới trả đũa',
-      sub: 'Đã ba lần “đứng lại không nhường” ở địa bàn bên kia: dựng sẵn vết trả đũa rồi mở ván — ba đứa cầm gậy, ba nút như cũ; thắng thì vết vơi đi một',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 900); gg.gang.tier = 6; }
-        gg.flags.retaliate = 2; gg.flags.gangFightDay = -1; gg.wanted = Math.min(gg.wanted, 20);
-        ctx.ui.closeDialog(); ctx.ui.closePanel();
-        setTimeout(() => ctx.acts.openFight(FIGHT_ESCALATE), 300);
-        toast('Bên kia đã ghi tên mày vào sổ — họ đang tới.', 'bad', 'skull', true);
-      },
-    },
-    {
-      since: 'Lượt 74', id: 'mx_so_bang', tone: 'green',
-      label: '③ Mở app Sổ băng: đàn em · trả đũa · số lần đe doạ',
-      sub: 'Bật sẵn ván bậc 6 có 2 đàn em, 2 vết trả đũa và 4 lần đe doạ, rồi mở app Sổ băng trên điện thoại: ba dòng mới đọc đúng số thật',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 900); gg.gang.tier = 6; gg.gang.threats = 4; }
-        if (!gg.phone) gg.phone = { id: 'napgap', battery: 100 };
-        gg.flags.retaliate = 2;
-        GANGSIM.setCrew(gg, 2);
-        PUI.phoneKey('open', 'gang');
-        ctx.ui.panel('phone');
-        toast('Mở Sổ băng — ba dòng mới ở cuối: Đi theo · Chờ trả đũa · Đã đe.', 'info', 'phone');
-      },
-    },
-    {
-      since: 'Lượt 73', id: 'mx_de_doa', tone: 'yellow',
-      label: '① Đe doạ người lạ — bậc 4 mới có quyền',
-      sub: 'Dựng ván bậc 4 của băng Hẻm rồi đứng giữa phố: thanh tiện ích có nút ĐE DOẠ, bấm vào mở ba mức (xin để yên / lấy đồ quý / siết nợ) kèm mức bị để ý và xác suất bị báo công an',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = 4; }
-        // Đứng ngay chợ (đông người) để có người mà đe doạ.
-        ctx.player.place(-52, 12, 0);
-        ctx.acts.way = null;
-        toast('Đã dựng ván bậc 4 ở Chợ Xóm Chiều — mở thanh ☰ rồi bấm ĐE DOẠ.', 'info', 'skull');
-        ctx.ui.closePanel();
-      },
-    },
-    {
-      since: 'Lượt 73', id: 'mx_danh_nhau', tone: 'yellow',
-      label: '② Thử một ván đánh nhau có cảnh 3D',
-      sub: 'Dựng ván bậc 4, bật ngay ván “bị úp sọt”: cảnh 3D có ba đứa xông vào, ba nút ĐẤM / ĐỠ / LÙI, đối thủ loạng choạng rồi gục — hết ván mới trả tiền và uy tín',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = 4; }
-        ctx.ui.closeDialog(); ctx.ui.closePanel();
-        setTimeout(() => ctx.acts.openFight(FIGHTS[0]), 300);
-        toast('Ba đứa đang bước ra từ trong hẻm…', 'bad', 'angry');
-      },
-    },
-    {
-      since: 'Lượt 72', id: 'mx_bang_cai_gia', tone: 'yellow',
-      label: '① Băng là con dao hai lưỡi — mở bảng “cái giá”',
-      sub: 'Dựng ván đang ở bậc 4 của băng Hẻm rồi mở thẳng bảng cái giá: mất bao nhiêu phần trăm khách, phí chỗ đội thêm bao nhiêu, công an để ý mấy điểm mỗi ngày',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = 4; gg.gang.paid = Math.max(gg.gang.paid, 6); }
-        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — xem cái giá của việc theo băng.')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
-        const n = ctx.npcs.fixed.get('shark');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
-      },
-    },
-    {
-      since: 'Lượt 72', id: 'mx_bang_canh_lam', tone: 'yellow',
-      label: '② Thử một cảnh đi làm — hai lựa chọn đều có giá',
-      sub: 'Dựng ván bậc 4, đứng trước đại ca: mở Sổ việc rồi chọn “Đi thu nợ thuê” — cảnh kể chuyện bà bán tạp hoá, cuối cảnh phải chọn làm tới (mất tinh thần, uy tín phố) hay rút',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 300); gg.gang.tier = 4; gg.st.energy = 100; }
-        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — thử một cảnh đi làm việc.')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
-        const n = ctx.npcs.fixed.get('shark');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
-      },
-    },
-    {
-      since: 'Lượt 72', id: 'mx_bang_tin_xau', tone: 'yellow',
-      label: '③ Bật thử một tin xấu của băng',
-      sub: 'Đặt sẵn tin “băng đòi phần tháng này” rồi đợi vài giây: hộp thoại hiện ra với hai lựa chọn nộp tiền hay chịu mất uy tín — cả hai đều có giá',
-      run: () => {
-        const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.trouble = 'nop_phan'; gg.gang.since = Math.min(gg.gang.since, gg.day - 3); }
-        toast('Tin xấu của băng sẽ hiện trong vài giây — để ý hộp thoại.', 'info', 'skull');
-        ctx.ui.closePanel();
-      },
-    },
-    {
-      since: 'Lượt 71', id: 'mx_bang_dang', tone: 'yellow',
-      label: '① Theo băng đảng — đứng trước đại ca, mở sổ việc',
-      sub: 'Dựng sẵn một ván đang ở bậc 2 của băng Hẻm, đủ tiền, đứng ngay trước Hùng Sẹo: xem sáu bậc, nhận một ca việc, mở sổ hàng cấm, rồi thử mua một món để thấy giá và mức phạt',
-      run: () => {
-        const gg = g();
-        // Dựng đúng cảnh cần thử: đã theo băng, có uy tín thật (không phải đồ giả đặt vào biến rồi tự khen).
-        if (!gg.gang) {
-          gg.cash = Math.max(gg.cash, 400000);
-          GANGSIM.joinGang(gg, 'hem');
-        }
-        if (gg.gang) {
-          gg.gang.respect = Math.max(gg.gang.respect, 60);
-          gg.gang.paid = Math.max(gg.gang.paid, 2);
-          gg.cash = Math.max(gg.cash, 500000);
-          gg.st.energy = 100;
-        }
-        if (!standAt('v_shark', 1.7, 'Sào huyệt băng Hẻm — nói chuyện với Hùng Sẹo.')) return toast('Không thấy sào huyệt băng Hẻm.', 'warn');
-        const n = ctx.npcs.fixed.get('shark');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
-      },
-    },
-    {
-      since: 'Lượt 71', id: 'mx_bang_dong_nam', tone: 'green',
-      label: '② Băng Chợ Cá — Bà Năm Lửa ở vựa cá',
-      sub: 'Đứng cạnh sạp cá số 3 trong Chợ Xóm Chiều rồi bấm: hội thoại của phe thứ hai (khác giọng Hùng Sẹo), xem phe phái đang đối đầu bên nào',
-      run: () => {
-        if (!standAt('v_ba_nam', 1.7, 'Vựa cá trong chợ — Bà Năm Lửa.')) return toast('Không thấy Bà Năm Lửa trong chợ.', 'warn');
+        if (!standAt('v_ba_nam', 2.0, 'Sạp cá bà Năm — sổ băng.')) return toast('Không thấy bà Năm.', 'warn');
         const n = ctx.npcs.fixed.get('ba_nam');
         if (n) setTimeout(() => ctx.acts.talk(n), 140);
+        toast('Bậc mới: 120 · 360 · 780 · 1.380 · 2.160 uy tín (khó gấp ba).', 'info', 'skull', true);
       },
     },
     {
-      since: 'Lượt 71', id: 'mx_bang_phat', tone: 'yellow',
-      label: '③ Thử án phạt hàng cấm',
-      sub: 'Đang giữ 3 món hàng cấm (nặng nhất là pháo) rồi gọi thẳng màn hình bị khám: xem tiền phạt, số giờ tù, và mất bao nhiêu uy tín. Huỷ hộp thoại là không mất gì',
+      since: 'Lượt 78', id: 'mx_bang_lay_tien', anchor: 'v_shark', tone: 'red',
+      label: '② Thử vụ băng đối diện lấy 30% tiền ngân hàng',
+      sub: 'Đứng ở Hùng Sẹo, bấm là nạp sẵn 200.000₫ vô ngân hàng, xoá cờ “đã bị lấy” rồi để yên vài giây — một đứa đàn em băng đối diện sẽ đi tới và lấy 30%',
       run: () => {
         const gg = g();
-        if (!gg.gang) { gg.cash = Math.max(gg.cash, 400000); GANGSIM.joinGang(gg, 'hem'); }
-        if (gg.gang) { gg.gang.stock = { phao: 3, thuocla: 2 }; gg.cash = Math.max(gg.cash, 3000000); }
-        toast(`Nếu bị khám bây giờ: phạt ${money(GANGSIM.bustFine(gg))}, tạm giữ thêm ${GANGSIM.bustJail(gg)} giờ.`, 'warn', 'badge');
-        ctx.ui.panel('devmenu');
+        if (!gg.gang) return toast('Chưa theo băng nào — vô băng với Hùng Sẹo trước đã.', 'warn');
+        gg.bank = Math.max(gg.bank, 200000);
+        delete gg.flags.rivalRob;
+        toast(`Đã để ${money(gg.bank)} trong ngân hàng, chờ đàn em băng đối diện tới lấy 30%.`, 'info', 'cash', true);
+        if (!standAt('v_shark', 2.0, 'Hùng Sẹo — chờ băng đối diện tới lấy tiền.')) toast('Không thấy Hùng Sẹo.', 'warn');
       },
     },
     {
-      since: 'Lượt 70', id: 'mx_gop_y', tone: 'green',
-      label: '① Nút Góp ý & báo lỗi — gửi và đọc lại',
-      sub: 'Mở thẳng bảng góp ý: chọn loại, gõ, bấm Gửi rồi xem mục “Đã gửi” bên dưới (cũng mở bằng phím G)',
-      run: () => ctx.ui.panel('feedback'),
-    },
-    {
-      since: 'Lượt 70', id: 'mx_mia_xe_moi', anchor: 'v_mia_xe', tone: 'green',
-      label: '② Xe nước mía — chỗ mới sát cổng trái chợ',
-      sub: 'Xe dời ra cạnh cổng phụ phía nam, quay vào chợ; đứng đây nhìn thẳng vào xe, biển gắn trên nóc chứ không lơ lửng',
-      run: () => {
-        if (!standAt('v_mia_xe', 1.7, 'Xe nước mía — chỗ mới sát cổng trái chợ.')) return toast('Không thấy xe nước mía trong chợ.', 'warn');
-        const n = ctx.npcs.fixed.get('mia_xe');
-        if (n) setTimeout(() => ctx.acts.talk(n), 120);
-      },
-    },
-    {
-      since: 'Lượt 70', id: 'mx_mia_quan_lui', anchor: 'v_mia_quan', tone: 'green',
-      label: '③ Quán Nước Mía 3K — quầy lùi sâu, có bàn ghế ngồi',
-      sub: 'Hai bàn nhựa kê TRƯỚC quầy (đỏ bên trái, xanh bên phải), mỗi bàn ba ghế và ly đặt sẵn trên mặt — chừa lối đi ở giữa. Bảng giá áp vách trái, không còn treo lơ lửng',
-      run: () => {
-        if (!standAt('v_mia_quan', 1.8, 'Quán Nước Mía 3K — quầy lùi sâu, mặt tiền trống.')) return toast('Không thấy quán nước mía ngoài phố.', 'warn');
-        const n = ctx.npcs.fixed.get('mia_quan');
-        if (n) setTimeout(() => ctx.acts.talk(n), 120);
-      },
-    },
-    {
-      since: 'Lượt 70', id: 'mx_ban_ghe_quan_mia', tone: 'green',
-      label: '④ Quán mía — bàn ghế & bảng giá đã sửa',
-      sub: 'Đứng trong quán ngó quanh: bàn nhựa + ghế nằm ngay trước quầy cho khách ngồi uống, bảng giá dán sát vách thay vì lơ lửng giữa quán',
-      run: () => {
-        // Đứng PHÍA TRONG quán (dirs π) nhìn ra quầy: hướng 0 là phía đường nên trước đây bấm vào là quay
-        // lưng lại quán, chẳng thấy bàn ghế lẫn bảng giá.
-        if (!standAt('v_mia_quan', 3.0, 'Quán nước mía — bàn ghế trước quầy, bảng giá dán vách.', [Math.PI, Math.PI + 0.35, Math.PI - 0.35, Math.PI + 0.7, Math.PI - 0.7])) return toast('Không thấy quán nước mía ngoài phố.', 'warn');
-        ctx.player.pitch = -0.22;
-      },
-    },
-    {
-      since: 'Lượt 70', id: 'mx_mai_cong_truong', anchor: 'v_site', tone: 'yellow',
-      label: '⑤ Công trường — chòi tuyển thợ không còn mái bạt',
-      sub: 'Bạt sọc xanh–trắng đã dỡ; bàn ghi tên + ghế chờ đứng trơ dưới nắng, bảng “TUYỂN PHỤ HỒ” dán trên vách rào',
-      run: () => {
-        if (!standAt('v_site', 1.5, 'Chòi tuyển phụ hồ — hết mái bạt, bảng dán thẳng lên vách rào xanh.')) return toast('Không thấy chòi công trình.', 'warn');
-        ctx.player.pitch = -0.2;
-      },
-    },
-    {
-      since: 'Lượt 70', id: 'mx_ca_phu_ho_dai', anchor: 'site_phu', tone: 'yellow',
-      label: '⑥ Ca phụ hồ dài hơn một phút — thử ngay',
-      sub: 'Ba xe cút kít × năm xẻng, giữa các xe có nhịp đẩy xe; cả ca khoảng 1 phút 10 giây thời gian thực',
-      run: () => {
-        if (!standAt('site_phu', 1.7, 'Chòi công trình — xin ca phụ hồ để chơi mini-game xúc đất.')) return toast('Không thấy chòi công trình ngoài phố.', 'warn');
-        const n = ctx.npcs.fixed.get('site');
-        if (n) setTimeout(() => ctx.acts.talk(n), 120);
-      },
-    },
-    {
-      since: 'Lượt 70', id: 'mx_nhat_ky70', tone: 'green',
-      label: '⑦ Đọc lại nhật ký bản này',
-      sub: 'Mở đúng trang Nhật ký phát triển (cũng là cách kiểm bản dựng đã lên chưa)',
-      run: () => ctx.ui.panel('changelog'),
-    },
-    {
-      since: 'Lượt 70', id: 'mx_hinh_khoai_xucxich', tone: 'yellow',
-      label: '⑧ Khoai lang & xúc xích — đã vẽ lại',
-      sub: 'Dựng ba củ khoai và mấy cây xúc xích ngay trước mặt (cỡ phóng to) để soi hình mới: củ thon hai đầu có mắt củ, xúc xích có nếp gấp ngang và hai đầu bấm kẹp',
-      run: async () => {
-        // Gắn thẳng bốn món vào ỐNG KÍNH (toạ độ cục bộ của camera) — luôn nằm giữa khung hình, không bị
-        // quầy/bàn/tường che, không bị mô hình người chơi chắn. 3,5 giây sau tự dọn.
-        const g0 = ctx as unknown as { camera: import('three').Object3D; scene: { add(o: unknown): void; remove(o: unknown): void } };
-        g0.scene.add(g0.camera);            // camera chưa nằm trong scene ⇒ đồ gắn vào nó sẽ không được vẽ
-        const mod = await import('../gfx/props');
-        const w = window as unknown as { __devShapes?: unknown[] };
-        (w.__devShapes ?? []).forEach((m) => g0.camera.remove(m as import('three').Object3D));
-        const keep: unknown[] = [];
-        ['khoailang', 'xucxich', 'khoailang', 'xucxich'].forEach((id, i) => {
-          const m = mod.ingMesh(id, 0.9);
-          m.position.set((i - 1.5) * 0.26, -0.02 + (i % 2) * 0.05, -0.62);
-          // thân món dựng dọc trục Z ⇒ xoay thêm 90° quanh Y để cả cây nằm NGANG khung hình,
-          // không thì nhìn dọc trục, củ khoai chỉ còn là một cục tròn.
-          m.rotation.set(0.1, -0.22 + i * 0.12, 0.05);
-          g0.camera.add(m); keep.push(m);
-        });
-        w.__devShapes = keep;
-        toast('Khoai lang (tím, có mắt củ) & xúc xích (đỏ, có nếp gấp) — soi trước ống kính 3,5 giây.', 'info', 'pin');
-        setTimeout(() => { keep.forEach((m) => g0.camera.remove(m as import('three').Object3D)); w.__devShapes = []; }, 3500);
-      },
-    },
-    {
-      since: 'Lượt 70', id: 'mx_tron_moi', tone: 'green',
-      label: '⑨ Bánh tráng trộn — topping mới trên đĩa',
-      sub: 'Mở thẳng mini-game trộn: đậu phộng là hạt có vỏ lụa, rau thơm là ngọn có lá, chanh là lát mỏng sáu múi — hết cảnh hộp nâu to đùng và khối vuông rơi xuống',
+      since: 'Lượt 78', id: 'mx_dan_em_di_toi', anchor: 'v_m_kho', tone: 'yellow',
+      label: '③ Bị băng “hỏi thăm”: đàn em đi bộ tới tận chỗ bạn',
+      sub: 'Đứng ở bến cá và bấm: đặt sẵn một tin xấu của băng để thấy đứa đàn em từ trong hẻm đi tới đứng trước mặt rồi mới mở hộp thoại (không mở từ xa nữa)',
       run: () => {
         const gg = g();
-        const r = RECIPES.banh_trang_tron;
-        if (gg.stall.where !== 'placed') {
-          const sp = SPOTS.find((x) => x.id === 'cv');
-          if (sp) { if (gg.cash < 400000) gg.cash = 400000; ctx.stall.placeAt(sp); }
-        }
-        const s = gg.stall;
-        if (!R.has(gg, 'ganh')) R.buyGear(gg, 'ganh');
-        if (!R.has(gg, 'daothot')) R.buyGear(gg, 'daothot');
-        gg.rec.banh_trang_tron.known = true; gg.rec.banh_trang_tron.on = true;
-        const have = (id: string) => [s.store, gg.bag].some((l) => l.some((x) => x.id === id && x.n > 0));
-        for (const id of Object.keys(r.ings)) {
-          if (!have(id)) s.store.push({ id, n: 6, fresh: 100, q: 1, cost: R.unitCost(gg, id) });
-        }
-        s.preps.push({ rid: 'banh_trang_tron', n: 1, q: 0.92, at: gg.day * 1440 + gg.min, cost: 2000 });
-        ctx.stall.refresh();
-        if (!ctx.cook.finish(r)) toast('Chưa đủ nguyên liệu cho bánh tráng trộn.', 'warn');
+        if (!gg.gang) return toast('Chưa theo băng nào — tin xấu chỉ có khi đang ở trong băng.', 'warn');
+        gg.gang.trouble = 'nop_phan';
+        gg.gang.since = Math.min(gg.gang.since, gg.day - 3);
+        if (!standAt('v_m_kho', 2.2, 'Bến cá — chờ đàn em băng đi tới.')) toast('Không thấy bến cá.', 'warn');
+        toast('Tin xấu đã treo: đứng yên vài giây, đàn em băng sẽ đi tới trước mặt.', 'info', 'skull', true);
       },
-    },
-    {
-      since: 'Lượt 70', id: 'mx_su_kien_ong_bay', tone: 'yellow',
-      label: '⑩ Sự kiện đang chạy — Ông Bảy nói về nó',
-      sub: 'Bật một sự kiện của thành phố rồi tới gầm cầu: câu đầu tiên của Ông Bảy phải nhắc đúng sự kiện đó, kèm nút “Chỉ con đường tới…” ghim thẳng chỗ làm ăn được. Trước lượt này ông chỉ nói máu/tiền/nợ/mưa',
-      run: () => {
-        const gg = g();
-        // Bật một sự kiện nếu đang không có cái nào — dùng đúng hàm của game nên nhật ký sự kiện, dòng tin
-        // trên radio và ảnh hưởng lên giá/dòng người đều chạy như lúc sự kiện tự tới.
-        if (!R.activeEvents(gg).length) R.startEvent(gg, 'le_hoi');
-        if (!standAt('v_hobo', 1.6, 'Gầm cầu — hỏi Ông Bảy chuyện đang xảy ra trong phố.')) return toast('Không thấy gầm cầu ngoài phố.', 'warn');
-        ctx.player.pitch = -0.05;
-        const n = ctx.npcs.fixed.get('hobo');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
-      },
-    },
-    {
-      since: 'Lượt 69', id: 'mx_mia_xe', anchor: 'v_mia_xe', tone: 'green',
-      label: '① Xe nước mía trong chợ — bán/mua tại chỗ',
-      sub: 'Đứng cạnh xe rồi MỞ SẴN bảng của Cô Hai Mía: mua ly 3.000₫ / ly lớn 5.000₫, xin phụ bán một ca',
-      run: () => {
-        if (!standAt('v_mia_xe', 1.5, 'Xe nước mía — bấm nói chuyện với Cô Hai Mía.')) return toast('Không thấy xe nước mía ngoài phố.', 'warn');
-        const n = ctx.npcs.fixed.get('mia_xe');
-        if (n) setTimeout(() => ctx.acts.talk(n), 120);
-      },
-    },
-    {
-      since: 'Lượt 69', id: 'mx_mia_quan', anchor: 'v_mia_quan', tone: 'green',
-      label: '② Quán Nước Mía 3K trên phố — học nghề, mua ly',
-      sub: 'Quán ở mặt tiền bắc Phố Trung Tâm (cạnh quán cơm Bà Tư) — mở sẵn bảng của Chú Tư Mía',
-      run: () => {
-        if (!standAt('v_mia_quan', 1.6, 'Quán Nước Mía 3K — bấm nói chuyện với Chú Tư Mía.')) return toast('Không thấy quán nước mía ngoài phố.', 'warn');
-        const n = ctx.npcs.fixed.get('mia_quan');
-        if (n) setTimeout(() => ctx.acts.talk(n), 120);
-      },
-    },
-    {
-      since: 'Lượt 69', id: 'mx_phu_ho', anchor: 'site_phu', tone: 'yellow',
-      label: '③ Công trường — xin một ca phụ hồ',
-      sub: '90 phút, 38.000–52.000₫/ca, 3 ca/ngày, chỉ 7h–16h — mở sẵn bảng của Anh Sáu Lực',
-      run: () => {
-        if (!standAt('site_phu', 1.7, 'Chòi công trình — bấm nói chuyện với Anh Sáu Lực.')) return toast('Không thấy chòi công trình ngoài phố.', 'warn');
-        const n = ctx.npcs.fixed.get('site');
-        if (n) setTimeout(() => ctx.acts.talk(n), 120);
-      },
-    },
-    {
-      since: 'Lượt 69', id: 'mx_bon_cho', anchor: 'fridge_tro', tone: 'green',
-      label: '④ Bốn chỗ dựng sẵn nay chạm được',
-      sub: 'Tủ lạnh trong nhà trọ (đang đứng đây) · rồi bàn trà đá Cô Thắm, sàn nhảy của Bin, tiệm quần áo Cô Ngọc',
-      run: () => {
-        if (!standAt('fridge_tro', 1.5, 'Tủ lạnh nhà trọ — chạm để đặt tủ / mở kho lạnh. Ba chỗ kia nằm trong nhóm Địa điểm.')) toast('Không thấy tủ lạnh nhà trọ.', 'warn');
-      },
-    },
-    {
-      since: 'Lượt 69', id: 'mx_mua_mon', tone: 'green',
-      label: '⑤ Món nước mía + giá tháng vừa đổi',
-      sub: 'Đọc con số thật: giá vốn một ly nước mía, và tiền thuê tháng của bốn chỗ (28 ngày, −20 %)',
-      run: () => {
-        const gg = g(), r = RECIPES.nuoc_mia;
-        const cost = r ? R.recipeCost(gg, r).total : 0;
-        const rent = ['tro', 'canho', 'nharieng', 'cuahang'].map((id) => {
-          const h = HOUSING[id];
-          return `${h.name}: ${money(h.month ?? 0)}/tháng`;
-        }).join(' · ');
-        const biet = gg.rec.nuoc_mia?.known ? 'đã biết' : 'CHƯA biết (học ở quán 20.000₫)';
-        ctx.ui.dialog({ who: 'Con số của bản này', text:
-          `Nước mía: giá vốn ${money(cost)}/ly, bán ${money(r?.ref ?? 3000)} — ${biet}.\n`
-          + `Thuê theo tháng (${DAYS_PER_MONTH} ngày, rẻ hơn 4 tuần lẻ 20 %): ${rent}.\n`
-          + `Hôm nay: bán ${gg.wd.miaSold} ly · phụ bán ${gg.wd.miaShifts} ca nước mía · ${gg.wd.siteShifts} ca phụ hồ.`,
-          opts: [{ t: 'Rõ rồi.' }, { t: 'Mở sổ tay xem món', fn: () => ctx.ui.panel('book', 'rec') }] });
-      },
-    },
-    {
-      since: 'Lượt 69', id: 'mx_nhat_ky', tone: 'green',
-      label: '⑥ Đọc lại nhật ký bản này',
-      sub: 'Mở đúng trang Nhật ký phát triển (cũng là cách kiểm bản dựng đã lên chưa)',
-      run: () => ctx.ui.panel('changelog'),
     },
   ];
   return all.filter((x) => x.since === v);
@@ -622,6 +287,7 @@ function latestSteps(): DevStep[] {
 
 export function getDevSections(): DevSection[] {
   // Mọi mục đi nhanh đều đứng CẠNH một cái neo thật (`tpNear`) và khai `anchor` để test canh neo còn tồn tại.
+  // Năm chỗ chợ đêm (lượt 77) trỏ vào neo `*_quay` — chỗ KHÁCH đứng trước quầy, không phải chỗ người bán đứng sau quầy.
   // Không mục nào được đụng tới `g.min` — đi nhanh chỉ đổi chỗ đứng, không đổi giờ trong ngày.
   // Thêm nhân vật ngoài phố chỉ cần thêm một dòng ở đây.
   const di = (id: string, anchor: string, label: string, sub: string, opt: { d?: number } = {}) =>
@@ -670,6 +336,12 @@ export function getDevSections(): DevSection[] {
         di('tp_net', 'v_net', 'Quán net', 'Chơi game, lướt web, sạc nhờ'),
         di('tp_cafe', 'v_cafe', 'Quán cà phê', 'Uống cà phê, nghe tin trong xóm'),
         di('tp_scrap2', 'v_scrap2', 'Vựa ve chai Bà Chín', 'Khu Dân Cư — bán ve chai cho tiện, khỏi chạy về Xóm Lao Động'),
+        // ── lượt 77: khu chợ đêm gầm cầu, ngay cạnh lều người chơi ──
+        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (mở 16h–1h)'),
+        di('tp_oc', 'oc_vao', 'Quán Ốc Cô Bảy', 'Ăn ốc, nhậu với mấy anh xe ôm, phụ bưng ốc (mở 15h–1h)'),
+        di('tp_kholanh', 'kholanh_vao', 'Kho Lạnh Bình Minh', 'Hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
+        di('tp_chodo', 'chodo_vao', 'Sạp Đồ Cũ Anh Tư', 'Bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
+        di('tp_bida', 'bida_vao', 'CLB Bida Hạng Nhất', 'Chơi một ván ăn thua nhỏ, uống nước coi người ta chơi (10h–2h)'),
         // ── trong nhà hàng ──
         { id: 'tp_lavabo', label: 'Bồn rửa tay trong nhà hàng', sub: 'Lắp bồn rửa (nếu chưa có) rồi đứng cạnh để thử rửa tay', run: () => {
           const g = ctx.g;

@@ -109,6 +109,8 @@ export const FIXED_ROLE: Record<string, string> = {
   // Lượt 69 — hai chỗ bán nước mía người chơi mới tương tác được.
   mia_xe: 'Chủ xe nước mía', mia_quan: 'Chủ quán nước mía',
   site: 'Cai công trình',
+  // Lượt 77 — năm chỗ mới ở khu chợ đêm gầm cầu.
+  buffet: 'Chủ quán buffet', oc: 'Bà chủ quán ốc', kholanh: 'Chủ kho lạnh', chodo: 'Chủ sạp đồ cũ', bida: 'Chủ CLB bida',
 };
 
 /** Khách quen có tên, có sở thích riêng — quan hệ được lưu trong save. */
@@ -256,6 +258,48 @@ export const SIDE: Record<string, SideDef> = {
     topics: [
       { q: 'Công trình này xây gì vậy anh?', a: 'Chung cư bốn tầng, của bà con trong xóm góp vốn. Đổ sàn xong là tới phần tô trát với đi đường ống. Mấy tháng nữa xong, mà xong rồi thì cái chòi này dẹp, tui đi công trình khác.' },
       { q: 'Làm phụ hồ cực không anh?', a: 'Cực chớ. Khuân gạch, trộn hồ, xách nước — nắng thì cháy da, mưa thì ướt. Mà ngày nào cũng có người xin vô, vì tiền công trả liền trong ngày, không nợ ai. Con mà chịu khó thì cứ tới, 7 giờ tui mở sổ.' },
+    ],
+  },
+  // ── Lượt 77: năm người bán ở khu chợ đêm gầm cầu ──
+  buffet: {
+    intro: 'Anh Hai đứng sau băng chuyền, tay gắp thịt bò bỏ lên vỉ: “Vô đi em, 99 nghìn ăn no thì thôi. Băng chuyền chạy liên tục, đĩa nào nguội anh thay đĩa mới — ăn buffet mà ăn đồ nguội là anh không chịu.”',
+    again: '“Ủa ghé nữa hả? Bàn số bảy còn trống đó. Ăn xong muốn học nghề thì qua góc bếp mở, anh chỉ cho.”',
+    topics: [
+      { q: 'Sao gọi là băng chuyền 99K?', a: 'Băng chuyền thật đó em — một vòng dây chuyền chạy quanh quầy, đĩa thức ăn tự trôi tới trước mặt khách. 99 nghìn một suất, ăn bao nhiêu đĩa cũng được, chỉ cấm mang về. Đêm nào cũng ba bốn chục mạng, cuối tuần thì phải xếp hàng.' },
+      { q: 'Chỗ học nghề là sao?', a: 'Góc bếp mở cuối quán. Anh cho thợ đứng chỉ từng món — công thức nhà anh không giấu, chỉ lấy tiền công dạy. Học xong đem về bán ở gánh của mình, anh không giành khách với mấy đứa bán vỉa hè.' },
+      { q: 'Đêm nào cũng đông vậy hả anh?', a: 'Dưới gầm cầu này mưa không tới, nắng không tới, lại gần bến xe nên khách đi đường tạt vô. Anh mướn mặt bằng của phường, đóng theo tháng. Làm ăn ở đây sướng cái là khách đông mà không ai giành chỗ.' },
+    ],
+  },
+  oc: {
+    intro: 'Cô Bảy đảo chảo ốc xào, mùi sả ớt cay xè: “Ngồi đi con, ốc mới luộc còn nóng. Ăn một dĩa rồi tính tiền, no thì thôi chứ đừng gắng.”',
+    again: '“Lại thèm ốc hả? Hết sạch ba chảo chiều nay rồi, để cô luộc thêm nồi nữa.”',
+    topics: [
+      { q: 'Ốc này cô lấy ở đâu?', a: 'Bạn hàng dưới Cần Giờ chở lên, sáng nào cũng một bao. Ốc mà để qua đêm là tanh, cô không bán. Luộc sả gừng, xào bơ tỏi, còn con nào chết là lượm ra liền.' },
+      { q: 'Ngồi đây lâu được không cô?', a: 'Ngồi bao lâu cũng được, cô chỉ tính tiền ốc với bia. Mấy anh xe ôm đầu cầu ngồi đây từ chiều tới khuya, hát karaoke ầm ĩ, hàng xóm cũng quen.' },
+    ],
+  },
+  kholanh: {
+    intro: 'Chú Bình mở hé cửa buồng lạnh, hơi trắng tuôn ra: “Đứng xa một chút cho khỏi rát mặt. Hải sản tươi trong này, đá cây ngoài kia. Mua sỉ thì chú bớt.”',
+    again: '“Vô lấy đá hả? Đá cây ba chục một bọc, cá thì cân tại chỗ.”',
+    topics: [
+      { q: 'Kho này chứa được bao nhiêu?', a: 'Hai buồng, mỗi buồng ba tấn. Chủ yếu là cá, mực, tôm của mấy ghe về trễ. Hàng vô buồng là giữ được ba bốn bữa, khỏi lo hỏng đường.' },
+      { q: 'Làm việc ở kho lạnh cực không chú?', a: 'Lạnh thấu xương chớ. Áo phải hai lớp, găng tay, mà vô ra liền tay thì vẫn ướt lưng. Đêm nào có xe hàng về là chú cần người khuân, trả công liền, không để nợ.' },
+    ],
+  },
+  chodo: {
+    intro: 'Anh Tư ngồi giữa một đống đồ cũ, tay lau cái quạt: “Có gì bán hả? Ve chai, đồ điện, đồ nhựa — anh cân hết. Mà coi chừng, anh trả giá chợ trời đó.”',
+    again: '“Lại có hàng hả? Đưa đây coi. Đồ còn chạy được thì anh trả cao hơn.”',
+    topics: [
+      { q: 'Đồ cũ này anh lấy từ đâu?', a: 'Người ta dọn nhà, bán rẻ cho anh. Anh sửa lại chút rồi bán cho người cần. Cái tivi kia ba chục, cái quạt này bốn chục — ai khéo coi thì lượm được món hời, mà đồ cũ thì hên xui.' },
+      { q: 'Anh có mua ve chai không?', a: 'Mua chứ. Chai, lon, bia, sắt vụn — cân ký trả tiền liền. Bán cho anh thì đỡ phải đi xa, mà giá không bằng vựa lớn đâu nghen, anh còn phải chở đi.' },
+    ],
+  },
+  bida: {
+    intro: 'Chú Chín cầm cây cơ gõ nhẹ lên bàn: “Vô một ván không? Mười lăm nghìn một giờ, cá độ nhỏ thì chú làm trọng tài.”',
+    again: '“Bàn số hai còn trống đó. Chơi ăn thua nhỏ thôi, đừng để nợ.”',
+    topics: [
+      { q: 'Quán mở tới mấy giờ?', a: 'Tới khuya, khi nào hết khách thì đóng. Đêm nào cũng có mấy anh tài xế vô chơi cho khuây, có bữa chơi tới bốn giờ sáng.' },
+      { q: 'Chơi bida có ăn thua gì không chú?', a: 'Chơi cho vui thôi con. Cá độ thì cá nhỏ, năm mười nghìn, chú giữ tiền dùm. Có đứa thắng hoài, cũng có đứa thua sạch tiền xe — chú thấy hoài.' },
     ],
   },
 
@@ -483,4 +527,10 @@ export const FIXED: Record<string, FixedNpcDef> = {
   // Anh Sáu Lực — cai công trình ở Xóm Lao Động, người nhận phụ hồ (khác "anh Sáu" ở bến cá trong câu thoại).
   // Anh Sáu Lực ở công trường: cũng ngoài nắng cả ngày ⇒ có màu da riêng (bài canh `mat56.test.ts` đòi khai đủ).
   site: { id: 'site', name: 'Anh Sáu Lực', face: 3, fem: false, shirt: 0xf5c531, pants: 0x4a4a42, hair: 0x1e1a18, hat: 4, hairStyle: 0, fat: 1.15, h: 1.03, skin: 0xb8804f },
+  // ── Lượt 77: năm chủ quán ở KHU CHỢ ĐÊM GẦM CẦU (neo `v_buffet`, `v_oc`, `v_kholanh`, `v_chodo`, `v_bida`) ──
+  buffet: { id: 'buffet', name: 'Anh Hai Băng Chuyền', face: 0, fem: false, shirt: 0xc8102e, pants: 0x2a2e3a, hair: 0x1e1a18, hat: 2, hairStyle: 0, fat: 1.18, h: 1.02, skin: 0xc08a5a },
+  oc: { id: 'oc', name: 'Cô Bảy Ốc', face: 4, fem: true, shirt: 0x1e6a3c, pants: 0x2a2e3a, hair: 0x2a2420, hat: 1, hairStyle: 2, fat: 1.14, h: 0.93, skin: 0xb8804f },
+  kholanh: { id: 'kholanh', name: 'Chú Bình Kho Lạnh', face: 5, fem: false, shirt: 0xdfe6ea, pants: 0x2f3a52, hair: 0x55504a, hat: 0, hairStyle: 3, fat: 1.08, h: 1.0 },
+  chodo: { id: 'chodo', name: 'Anh Tư Đồ Cũ', face: 6, fem: false, shirt: 0x6a7a8a, pants: 0x3a3d42, hair: 0x1e1a18, hat: 4, hairStyle: 3, fat: 1.02, h: 0.99, skin: 0xb8804f },
+  bida: { id: 'bida', name: 'Chú Chín Bida', face: 3, fem: false, shirt: 0x111820, pants: 0x2a2e3a, hair: 0xbfbfbc, hat: 0, hairStyle: 3, fat: 1.1, h: 1.01 },
 };

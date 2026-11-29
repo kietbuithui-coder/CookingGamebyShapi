@@ -29,7 +29,10 @@ describe('mặt Bà Chín Ve Chai (lượt 56)', () => {
     // Bà Chín ve chai (lượt 56) + Chú Ba xe ôm (lượt 66: chạy xe ngoài đường cả ngày, da ngăm)
     // + Anh Sáu Lực cai công trình (lượt 69: đứng ngoài nắng cả ngày ở công trường).
     // + Bà Năm Lửa (lượt 71: bán cá ngoài chợ cả ngày, da nâu sạm — không phải người ngồi phòng lạnh).
-    expect(withSkin.sort()).toEqual(['ba_nam', 'chu_ba', 'scrap2', 'site']);
+    // + Ba người bán ở khu chợ đêm gầm cầu (lượt 77: anh Hai buffet, cô Bảy ốc, anh Tư đồ cũ) — đứng
+    //   ngoài trời đêm tới sáng, da ngăm. Chú Bình kho lạnh thì KHÔNG khai da riêng: người ta ở trong
+    //   buồng lạnh cả ngày, da không thể rám như người bán ngoài đường (bài này canh đúng điều đó).
+    expect(withSkin.sort()).toEqual(['ba_nam', 'buffet', 'chodo', 'chu_ba', 'oc', 'scrap2', 'site']);
   });
 
   it('màu da khai riêng thắng công thức chọn da của bảng', () => {

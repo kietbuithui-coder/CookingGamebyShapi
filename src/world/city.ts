@@ -6,6 +6,7 @@ import { MB, MAT } from '../gfx/mb';
 import { SignAtlas, SignStyle, groundTexture, GroundKind } from '../gfx/tex';
 import { RNG, TAU } from '../core/util';
 import { buildPlace, marketStall, spotMark } from './places';
+import { buildNight77 } from './night77';
 import { buildMiaCart } from './mia';
 import { buildSide } from './side';
 import { plasticStool, plasticTable, basketModel, potModel } from '../gfx/props';
@@ -443,7 +444,9 @@ function underpass(b: Builder, R: RNG) {
   D.cyl(1.6, 0.12, -0.8, 0.3, 0.75, 0x6a4a32, 10); b.circle(1.6, -0.8, 0.34); for (let i = 0; i < 6; i++) D.sph(-1.8 + R.range(-0.4, 0.4), 0.3, 0.6 + R.range(-0.4, 0.4), 0.28, 0.22, 0.28, R.pick([0xbfe3f2, 0xdfe6ea, 0x2a2c30]), 5);
   b.anchor('v_hobo', 0.4, 0.12, -0.9, Math.PI);
   b.frame({ tx: 0, tz: 0, yaw: 0 });
-  for (let i = 0; i < 26; i++) { const x = R.range(-90, 90), z = R.range(94.5, 107); if (Math.abs(x - 49) < 6 || Math.abs(x + 8) < 5) continue; if (R.chance(0.5)) D.box(x, 0.12, z, R.range(0.3, 1), R.range(0.1, 0.5), R.range(0.3, 0.8), R.pick([0x8a8a84, 0xb99a6a, 0x6a6258, 0x4a5a6a]), undefined, 0.2); else D.rod(x, 0.42, z, 0.4, 0.22, 0x1e2024, Math.PI / 2 + R.range(-0.2, 0.2), 0, 9); b.world.litter.push([x + 0.9, z + 0.3]); }
+  // Lượt 77: hàng rác chỉ bày từ mép đường tới z ≈ 100,5 — dải phía sau (z 101…107,5) nhường chỗ cho
+  // KHU CHỢ ĐÊM GẦM CẦU (`world/night77.ts`) để đồ đạc không mọc lọt vô trong quán.
+  for (let i = 0; i < 26; i++) { const x = R.range(-90, 90), z = R.range(94.5, 100.5); if (Math.abs(x - 49) < 6 || Math.abs(x + 8) < 5) continue; if (R.chance(0.5)) D.box(x, 0.12, z, R.range(0.3, 1), R.range(0.1, 0.5), R.range(0.3, 0.8), R.pick([0x8a8a84, 0xb99a6a, 0x6a6258, 0x4a5a6a]), undefined, 0.2); else D.rod(x, 0.42, z, 0.4, 0.22, 0x1e2024, Math.PI / 2 + R.range(-0.2, 0.2), 0, 9); b.world.litter.push([x + 0.9, z + 0.3]); }
   for (const x of [-60, -20, 20, 70]) b.bin(x, 94.2);
   // bờ kênh bên kia
   L.box(0, -1, 152, 300, 1.3, 4, 0x8a8a84, 0x9a9a92);
@@ -534,6 +537,7 @@ export function buildCity(): City {
     if (!(bx === 2 && bz === 0) && !(bx === 0 && bz === 1)) sidewalkProps(b, bx, bz, new RNG(bx * 31 + bz * 7 + 3), BLOCK_DENSE[bz][bx]);
   }
   market(b, new RNG(41)); park(b, new RNG(42)); underpass(b, new RNG(43)); yards(b, new RNG(44));
+  buildNight77(b);                                      // lượt 77: khu chợ đêm gầm cầu (5 quán mới)
   buildMiaCart(b);                                       // lượt 69: xe nước mía trong chợ (dựng SAU chợ để đè lên mặt sàn chợ)
   buildSide(b);                                          // góc trà đá, sân nhảy, vá xe, hát rong, bàn cờ, đánh giày
   backdrop(b, new RNG(45));

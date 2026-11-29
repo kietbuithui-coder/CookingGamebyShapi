@@ -1722,3 +1722,69 @@ nhà riêng 4,48tr · cửa hàng 5,76tr. `sim/rules.ts`: `RentPlan`, `planDays`
 bảng Túi đồ hiện gói + hạn + tiền tới hạn. Nhà nghỉ thuê theo **đêm** nên không có gói tháng.
 
 **Đo:** `tsc` sạch · **686/686 test (57 tệp)** · `build:pages` OK. Thêm 2 bài ở `tests/housing.test.ts`.
+
+## Lượt 77 — mini-game thật cho mọi việc làm thêm · việc hằng ngày của Bà Năm · khu chợ đêm gầm cầu
+
+Người chơi chốt bảy việc (đợt 2 sau đợt sửa lỗi ở lượt 77a: nút trấn lột Android, bỏ bán lại hàng cấm cho băng, PIN `777123`,
+giá bao 5.000–8.000₫, event băng −60 %).
+
+**Một nút GIỮ/NHẢ dùng chung.** `anim.ts` thêm `hrStart/hrBtn/hrGrip/hrDrop/hrFinish` + `hrFill/hrHolding/hrGood/hrTotal/
+hrCount`: một nút duy nhất, giữ cho kim dâng, nhả khi kim vào `hrZone`, đủ `hrTotal` lượt là hết ca, `done(good, total)` trả kết
+quả. Bốn chỗ dùng lại: `startDockShift` (6 khay cá), `startCafeShift` (6 bàn), `startSackDrop` (đặt 3 bao), `startDeliveryTip`
+(trao 3 gói) và `startOddJob` (việc băng, ca đêm) — chạy tại chỗ người chơi đứng nên dùng được cho mọi việc.
+
+**Phải sửa UI mới bấm được:** trước đây khung mini-game chỉ báo `onCookBtn(id, true)` lúc bấm xuống. Nay `ui.ts` giữ `cookHeld`
+và báo cả `false` khi `pointerup`/`pointercancel`, và `input.ts` có `onKeyUp` để nhả bằng phím. Mini-game nấu ăn cũ đều
+`if (!down) return` nên không bị ảnh hưởng.
+
+**Công trình chỉ còn một nút.** Bỏ nút “BUÔNG XẺNG” và “Nghỉ giữa ca”; `SITE_CARTS` cho ba xe ba công đoạn (xúc đất 4,0 s,
+trộn hồ 3,0 s vùng hẹp, khuân gạch 5,0 s vùng rộng); hằng số cũ `SITE_LOADS/SITE_SHOVELS/SITE_FILL_MIN/MAX/SITE_LOAD_SECS`
+giữ nguyên cho `tests/feedback.test.ts`.
+
+**Thưởng theo tay nghề** (`rules.ts`): `dockBonus` (≥3/6 khay có thưởng, <40 % trừ tiền hàng), `cafeBonus`, `sackBonus`
+(700₫/lượt), `deliveryBonus` (1.000₫/lượt) và `gang.jobSkillBonus(pay, good, total)` (thưởng tới 25 % công, +4 uy tín khi
+≥3/4, +6 bị để ý khi <40 %). Việc băng đi qua `JOB_TURNS/JOB_STEPS/JOB_LABELS/JOB_SECS` trong `gangTalk.ts`.
+
+**Bà Năm Lửa có việc hằng ngày** (`sim/daily.ts`): 7 việc nhỏ (vác 6 bao, 1 ca cá, 1 ca bàn, 1 ca hồ, 6 ly mía, 3 đơn hàng,
+5 vỏ chai), chọn theo `(day*5 + seed%7*3) % 7`, tiến trình đọc thẳng `g.wd`, nhận công ghi `g.flags.dailyClaimDay`,
+`dailyStreak` đếm số ngày. Menu đứng đầu hội thoại bà (`dailyScreen` trong `gangTalk.ts`).
+
+**Khu chợ đêm gầm cầu** (`world/night77.ts`, gọi từ `city.ts` sau `underpass()`): năm chỗ dựng trên dải z ≈ 103,4…107,6 —
+buffet băng chuyền 99K (rộng 15 m, 10 bàn, góc học nghề `buffet_hoc`), quán ốc cô Bảy, kho lạnh Bình Minh, sạp đồ cũ anh Tư,
+CLB bida. Rác ngẫu nhiên của gầm cầu thu về z ≤ 100,5 để không mọc lọt vô quán. Năm người bán khai trong `FIXED` +
+`FIXED_ROLE` (neo `v_<id>`), năm mục trong `LANDMARKS`, thực đơn ở `acts.buffetOpts/ocOpts/coldOpts/oldOpts/bidaOpts` +
+`nightShift()` chung. `interact` không cần thêm: nhân vật cố định đã chạm-nói được.
+
+**Buffet phải ĐÔNG.** `World.cafeSeats` thêm `venue`; `npc.ts` tách `manageCafe` thành `hostVenue(venue, anchor, giờ, số khách
+ngày, số khách đêm)` và chạy cho cả `cafe`, `buffet` (3–8 người), `oc` (2–4). Ghế khai bằng `b.cafeSeat(...,'buffet')`.
+
+**Đo:** `tsc` sạch · **831/831 test (68 tệp)** · `npm run build` OK. Bài mới: `tests/dot77.test.ts` (15 bài).
+
+## Lượt 78 — băng đảng khó lên bậc gấp ba · bị băng đối diện lấy 30% ngân hàng một lần · đàn em đi tới thật
+
+Người chơi dặn **bốn việc, chỉ bốn việc** trong lượt này.
+
+**1. Thăng cấp khó hơn 200%.** `data/gang.ts` → `GANG_RANKS` nhân ba mọi mốc uy tín trên bậc 1:
+`0 · 120 · 360 · 780 · 1380 · 2160` (cũ: 0 · 40 · 120 · 260 · 460 · 720). Công việc vẫn trả uy tín y như cũ
+(`GANG_JOBS[...].respect` không đổi), nên số chuyến phải làm tăng gấp ba. `addRespect` vẫn kẹp trần ở mốc đại ca mới.
+
+**2. Băng đối diện lấy 30% tiền ngân hàng — ĐÚNG MỘT LẦN.** `data/gang.ts`: `RIVAL_ROB_RATE = 0.3`,
+`RIVAL_ROB_MIN = 20000`, `RIVAL_ROB_TITLE = 'Băng đối diện đã lấy tiền'`. `sim/gang.ts`: `rivalRobDue(g)`
+(đang ở trong băng, đã ở ≥ 1 ngày, `g.bank ≥ 20.000`, chưa có `g.flags.rivalRob`) và `rivalRob(g)` (trừ đúng
+`round(bank × 0,3 / 1000) × 1000`, ghi cờ nên **không bao giờ lấy lần hai**). Tiền **mặt** trong túi không bị đụng —
+đúng chữ “tài sản trong ngân hàng”. Hộp thoại ở `gangTalk.rivalRobScreen` + toast `bad`, tiêu đề đúng câu người chơi dặn.
+
+**3. Hạ bậc về bậc 1, có thông báo.** `SAVE_VERSION` 19 → 20; `state.migrate` hạ `gang.tier = 1` cho bản lưu cũ
+có bậc > 1 và đặt `flags.gangTierFix`. `acts.update` đọc cờ đó, `toast(..., 'warn')` đúng một lần rồi xoá cờ.
+Uy tín **giữ nguyên** — chỉ mất bậc, muốn lên lại vẫn phải cày đủ mốc mới (×3). Hàm thuần: `sim/gang.downgradeToFirst`.
+
+**4. Bị băng “hỏi thăm” thì có NPC đi tới thật.** `npc.ts`: trạng thái mới `'goon'` + `sendGangGoon(line)`
+(bốc nút đường cách 9–26 m, `ARCH.giangho`, `speed 2.55`, `kind 'actor'`, `actor 'gang'`), đi thẳng tới người chơi;
+tới nơi đặt `data.arrived = true` rồi mới đứng lại. `dismissGoon` cho nó đi chỗ khác sau khi xong. `acts.ts`:
+`goonFor('trouble' | 'rob', title)`, `forgetGoon`, `dropGoon`; khối tin xấu của băng và khối lấy tiền **chỉ mở hộp
+thoại khi `data.arrived`** và truyền chính npc đó vào `troubleScreen`/`rivalRobScreen` (trước đây là `undefined` —
+hộp thoại mở từ trên trời, người chơi không thấy ai tới).
+
+**Đo:** `tsc` sạch · **848/848 test (69 tệp)** · `npm run build` OK. Bài mới: `tests/gang78.test.ts` (17 bài).
+Nhật ký trong game lên bản **Lượt 78** (8 bản, bản Lượt 70 rơi ra); menu ẩn đổi 3 mục “Vừa thay đổi”
+(`mx_bang_bac_x3`, `mx_bang_lay_tien`, `mx_dan_em_di_toi`).

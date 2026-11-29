@@ -112,10 +112,10 @@ describe('menu Test & Dịch chuyển ẩn trong Cài đặt', () => {
 });
 
 describe('bàn phím PIN của menu ẩn (lượt 64)', () => {
-  it('mã khó đoán: 6 số, không lặp, không phải dãy số hiển nhiên', () => {
+  it('mã khó đoán: 6 số, không phải dãy số hiển nhiên (lượt 77 đổi thành 777123 theo yêu cầu)', () => {
     expect(DEV_PIN_LEN).toBe(6);
     expect(DEV_PIN).toHaveLength(DEV_PIN_LEN);
-    expect(new Set(DEV_PIN).size).toBe(DEV_PIN_LEN);          // không có số nào lặp lại
+    expect(DEV_PIN).toBe('777123');
     expect(DEV_PIN).not.toBe('7777');
     for (const dãy of ['123456', '654321', '111111', '000000', '438290']) expect(DEV_PIN).not.toBe(dãy);
   });
@@ -144,16 +144,16 @@ describe('bàn phím PIN của menu ẩn (lượt 64)', () => {
   });
 
   it('nút XOÁ ⌫ xoá một số, nút C xoá sạch', () => {
-    expect(devKey('4382', 'del')).toEqual({ next: '438', result: 'del' });
-    expect(devKey('4382', '')).toEqual({ next: '438', result: 'del' });      // ô trống cũng là xoá
+    expect(devKey('7771', 'del')).toEqual({ next: '777', result: 'del' });
+    expect(devKey('7771', '')).toEqual({ next: '777', result: 'del' });      // ô trống cũng là xoá
     expect(devKey('', 'del')).toEqual({ next: '', result: 'del' });          // xoá khi đã trống: không lỗi
-    expect(devKey('4382', 'clear')).toEqual({ next: '', result: 'del' });
+    expect(devKey('7771', 'clear')).toEqual({ next: '', result: 'del' });
     // Xoá bớt rồi gõ lại đúng mã vẫn mở được.
     let st = { next: '', result: 'more' as string };
-    for (const d of '439') st = devKey(st.next, d);
-    st = devKey(st.next, 'del');                                            // 43
-    st = devKey(st.next, 'del');                                            // 4
-    for (const d of '38291') st = devKey(st.next, d);
+    for (const d of '778') st = devKey(st.next, d);
+    st = devKey(st.next, 'del');                                            // 77
+    st = devKey(st.next, 'del');                                            // 7
+    for (const d of '77123') st = devKey(st.next, d);
     expect(st.result).toBe('ok');
   });
 
@@ -169,8 +169,8 @@ describe('bàn phím PIN của menu ẩn (lượt 64)', () => {
   });
 
   it('không nhận phím lạ và không nhận quá 6 số', () => {
-    expect(devKey('438', 'x')).toEqual({ next: '438', result: 'more' });
-    expect(devKey(DEV_PIN_LEN === 6 ? DEV_PIN.slice(0, 5) : '', '1').next).toHaveLength(DEV_PIN_LEN);
+    expect(devKey('777', 'x')).toEqual({ next: '777', result: 'more' });
+    expect(devKey(DEV_PIN_LEN === 6 ? DEV_PIN.slice(0, 5) : '', DEV_PIN[5]).next).toHaveLength(DEV_PIN_LEN);
   });
 
   it('chống dò: sai 5 lần là khoá 30 giây, và bấm 8 lần mới hiện bàn phím', () => {
@@ -234,7 +234,8 @@ describe('menu ẩn — mục đi nhanh khớp dữ liệu thật (lượt 67)',
   /** Gom neo khai trong `src/world`: `b.anchor('v_xxx', …)`. */
   const anchorsInCode = () => {
     // Lượt 69: thêm `mia` — xe nước mía và quán Nước Mía 3K dựng trong tệp riêng `src/world/mia.ts`.
-    const src = ['city', 'places', 'side', 'mia'].map((f) => readFileSync(`src/world/${f}.ts`, 'utf8')).join('\n');
+    // Lượt 77: thêm `night77` — khu chợ đêm gầm cầu (buffet, ốc, kho lạnh, sạp đồ cũ, bida) dựng ở tệp riêng.
+    const src = ['city', 'places', 'side', 'mia', 'night77'].map((f) => readFileSync(`src/world/${f}.ts`, 'utf8')).join('\n');
     const out = new Set<string>();
     for (const m of src.matchAll(/anchor\(\s*'([^']+)'/g)) out.add(m[1]);
     // Neo dựng qua biến: `b.anchor('v_' + shop, …)` và `'v_' + (l.id ?? 'scrap')` ⇒ khai tường minh.

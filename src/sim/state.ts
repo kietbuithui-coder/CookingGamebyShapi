@@ -11,7 +11,7 @@ import type { WeatherId } from '../data/world';
 import { PLACES } from '../world/layout';
 import { PlayerLookData, defaultLook, cleanLook } from '../data/looks';
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 /** Một lô nguyên liệu. fresh 0–100, q chất lượng 0–1, cost giá vốn mỗi đơn vị. */
 export interface Stack { id: string; n: number; fresh: number; q: number; cost: number; }
 /** Mẻ sơ chế sẵn ("cốt" món). */
@@ -355,6 +355,9 @@ export function migrate(raw: any): Game | null {
   g.errands = (raw.v ?? 0) < 15 || !Array.isArray(raw.errands) ? [] : cleanErrands(raw.errands);
   // v18 (lượt 72): đàn em + tin xấu. Bản lưu cũ: không dắt ai, không có tin xấu nào đang chờ.
   if ((raw.v ?? 0) < 18 && g.gang) { g.gang.crew = 0; delete g.gang.trouble; }
+  // v20 (lượt 78): bậc trong băng của bản lưu cũ bị tính sai ở bản trước (người chơi báo lỗi) ⇒ hạ về bậc 1,
+  // đặt cờ `gangTierFix` để lúc vào game báo cho người chơi biết. Uy tín giữ nguyên — chỉ mất bậc.
+  if ((raw.v ?? 0) < 20 && g.gang && (g.gang.tier ?? 1) > 1) { g.gang.tier = 1; g.flags.gangTierFix = 1; }
   // v17 (lượt 71): đọc bản lưu cũ xong phải có `gang` — thiếu thì mọi hàm băng đảng sẽ đọc `undefined`.
   if (g.gang === undefined) g.gang = null;
   // Bậc trong băng lưu bằng số; bản lưu chưa có bậc thì suy ra từ uy tín để không bị tụt bậc oan.

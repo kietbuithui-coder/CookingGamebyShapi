@@ -54,6 +54,12 @@ export const LANDMARK_LIST: Landmark[] = [
   { id: 'wash_park', name: 'Nhà tắm công viên', anchor: 'wash_park', always: true },
   { id: 'shark', name: 'Hùng Sẹo (vay nóng)', anchor: 'v_shark' },
   { id: 'camp', name: 'Gầm cầu (lều của bạn)', anchor: 'bed_gamcau', always: true },
+  // ── Lượt 77: năm chỗ ở KHU CHỢ ĐÊM GẦM CẦU, ngay cạnh lều người chơi ──
+  { id: 'buffet', name: 'Buffet Băng Chuyền 99K', anchor: 'v_buffet' },
+  { id: 'oc', name: 'Quán Ốc Cô Bảy', anchor: 'v_oc' },
+  { id: 'kholanh', name: 'Kho Lạnh Bình Minh', anchor: 'v_kholanh' },
+  { id: 'chodo', name: 'Sạp Đồ Cũ Anh Tư', anchor: 'v_chodo' },
+  { id: 'bida', name: 'CLB Bida Hạng Nhất', anchor: 'v_bida' },
   // Chú Ba xe ôm đứng suốt ngày dưới gầm cầu — neo riêng để Bản đồ ghim đúng chỗ ổng đứng.
   { id: 'xeom', name: 'Chú Ba xe ôm', anchor: 'v_chu_ba' },
   { id: 'board', name: 'Bảng việc làm', anchor: 'board', always: true },

@@ -26,7 +26,7 @@ import { stallHint } from '../game/stall';
 import { openPanel } from './panels';
 import * as PH from '../sim/phone';
 import { applyLayout, editLayout } from './layout';
-import { rankOf } from '../sim/gang';
+import { rankOf, canThreat } from '../sim/gang';
 import * as PUI from './phoneUI';
 
 /** Các bảng người chơi mở bằng phím tắt — bấm lại đúng phím đó thì đóng (không áp cho bảng tự mở như tổng kết ngày). */
@@ -98,7 +98,7 @@ export class UI {
     add('menub', `<div class="row"><button class="ib hide" id="stowb" title="Cất gánh vào ba lô">${ic('box')}</button><button class="ib" data-p="feedback" data-tip="Góp ý / báo lỗi — gửi cho người làm game, xem lại các góp ý đã gửi (G)">${ic('note')}<span class="dot hide" id="fbdot"></span></button><button class="ib" data-p="bag" data-tip="Túi đồ — nguyên liệu, món ăn, đồ nghề đang mang (Tab)">${ic('bag')}<span class="dot hide" id="bagdot"></span></button><button class="ib" data-p="book" data-tip="Sổ tay — công thức, sổ sách, nợ và khách quen (B)">${ic('book')}</button><button class="ib hide" id="phoneb" data-p="phone" data-tip="Điện thoại — pin, danh bạ, tin nhắn, radio (P)">${ic('phone')}<span class="dot hide" id="phonedot"></span></button><button class="ib" data-p="map" data-tip="Bản đồ thành phố — chạm một chỗ để ghim đường đi (M)">${ic('map')}</button><button class="ib" data-p="settings" data-tip="Cài đặt — đồ hoạ, cỡ chữ, âm thanh, sắp xếp nút">${ic('gear')}</button></div>`);
     add('quest', '<div class="qh"><small>MỤC TIÊU</small><button class="qmin" id="qmin" data-tip="Thu gọn / mở lại ô mục tiêu">–</button></div><span></span>'); add('way', '', 'chip hide'); add('events'); add('cross'); add('focus'); add('stam', '<b></b>', 'hide');
     add('act', `<button class="alt hide"></button><button class="main dim">${ic('hand')}</button>`); add('runb', `<button class="run" data-tip="Chạy nhanh / đi bộ — chạm để bật tắt, hoặc giữ Shift trên máy tính"><i class="rl">ĐI</i>${ic('run')}</button>`);
-    add('act2', `<button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button>`);
+    add('act2', `<button class="hit" data-tip="Đấm — phím F">${ic('fist')}</button><button class="jump" data-tip="Nhảy — phím Space">${ic('jump')}</button><button class="threat hide" data-tip="Trấn lột — đe doạ người gần nhất (T)">${ic('threat')}</button>`);
     // LƯỢT 76: giao diện kiểu Android (dải thanh trên cùng + ngăn kéo ☰, lượt 73–75) ĐÃ BỎ HẲN. Người chơi xem
     // ảnh chụp bản trên điện thoại rồi dặn *“mình không muốn cái thanh ở trên, trả lại như cũ”* ⇒ chỉ còn bảy nút
     // nổi ở góc phải (#menub) như kiểu cổ điển, ở mọi máy. Đừng dựng lại dải thanh trừ khi người chơi đòi lại.
@@ -193,7 +193,14 @@ export class UI {
       }
       clearTimeout(quitT); delete quit.dataset.arm; quit.innerHTML = QUIT_HTML; this.onCookBtn?.('quit', true);
     };
-    C.querySelector('.btns')!.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { e.preventDefault(); this.onCookBtn?.(b.dataset.id!, true); } });
+    // Lượt 77: mini-game một nút GIỮ/NHẢ cần biết cả lúc NHẢ tay. Giữ id đang bấm rồi báo `down = false`
+    // khi nhấc ngón/chuột (hoặc bị hệ điều hành huỷ) — trước đây chỉ có chiều bấm xuống.
+    let cookHeld = '';
+    const btnsBox = C.querySelector('.btns')!;
+    btnsBox.addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { e.preventDefault(); cookHeld = b.dataset.id ?? ''; this.onCookBtn?.(b.dataset.id!, true); } });
+    const cookRelease = () => { if (!cookHeld) return; const id = cookHeld; cookHeld = ''; this.onCookBtn?.(id, false); };
+    window.addEventListener('pointerup', cookRelease);
+    window.addEventListener('pointercancel', cookRelease);
     const sl = C.querySelector('.slider') as HTMLElement, setS = (e: PointerEvent) => { const r = sl.getBoundingClientRect(), v = clamp(1 - (e.clientY - r.top) / r.height); this.sliderV = v; (sl.firstElementChild as HTMLElement).style.bottom = v * 100 + '%'; this.onCookSlide?.(v); };
     sl.addEventListener('pointerdown', (e) => { sl.setPointerCapture(e.pointerId); setS(e); }); sl.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setS(e); });
     this.applyTouchBtns();
@@ -203,6 +210,11 @@ export class UI {
     bus.on('ui', (what?: string) => { if (what === 'stall' || what === 'branch') { live('phone'); live('stall'); live('branch'); live('report'); } });
     bus.on('toast', (t) => this.toast(t)); bus.on('cash', () => { E.money.classList.remove('bump'); void E.money.offsetWidth; E.money.classList.add('bump'); });
     ctx.input.onStick = (on, ox, oy, dx, dy) => { const s = E.stick; s.classList.toggle('hide', !on); if (on) { s.style.left = ox + 'px'; s.style.top = oy + 'px'; (s.firstElementChild as HTMLElement).style.transform = `translate(${dx}px,${dy}px)`; } };
+    // Nhấc phím giữa mini-game = nhả nút (canh kim rồi buông bằng bàn phím được, lượt 77).
+    ctx.input.onKeyUp = (k) => {
+      if (!ctx.anim?.active) return;
+      if ([' ', 'e', 'enter', '1', '2', '3', '4', '5', '6', '7', '8', '9'].includes(k)) cookRelease();
+    };
     ctx.input.onKey = (k) => {
       // Đang mở lời thoại: phím nào cũng để chọn câu trả lời.
       if (this.dlgOpen) {
@@ -211,8 +223,8 @@ export class UI {
         return;
       }
       if (ctx.anim?.active) {
-        if (k === ' ' || k === 'e' || k === 'enter') this.onCookBtn?.('b0', true);
-        else if (k >= '1' && k <= '9') this.onCookBtn?.('b' + (+k - 1), true);
+        if (k === ' ' || k === 'e' || k === 'enter') { cookHeld = 'b0'; this.onCookBtn?.('b0', true); }
+        else if (k >= '1' && k <= '9') { cookHeld = 'b' + (+k - 1); this.onCookBtn?.(cookHeld, true); }
         else if (k === 'escape') ctx.anim.stop();
         return;
       }
@@ -415,6 +427,8 @@ export class UI {
     E.phoneb.classList.toggle('hide', !PH.hasPhone(g));
     if (PH.hasPhone(g)) E.phonedot.classList.toggle('hide', PH.unread(g) === 0);
     E.wanted.classList.toggle('hide', (g.wanted ?? 0) < 1);
+    // Nút trấn lột chỉ hiện khi đủ điều kiện đe doạ (băng bậc 4+) — hiện ra thì bấm được ngay, không phải đoán.
+    (E.act2.querySelector('.threat') as HTMLElement)?.classList.toggle('hide', !canThreat(g));
     if (g.wanted >= 1) { E.wanted.innerHTML = `${ic('badge')}Bị để ý ${Math.round(g.wanted)}%`; E.wanted.style.background = g.wanted >= 45 ? 'rgba(160,30,24,.92)' : 'rgba(40,26,16,.72)'; }
     const td = totalDebt(g); E.debt.classList.toggle('hide', td <= 0); if (td > 0) { const due = Math.min(...g.debts.map((d) => d.due)); E.debt.innerHTML = `${ic('skull')}Nợ ${money(td)} · ${due < g.day ? 'QUÁ HẠN' : due === g.day ? 'hạn hôm nay' : 'còn ' + (due - g.day) + ' ngày'}`; E.debt.style.background = due <= g.day ? 'rgba(160,30,24,.9)' : ''; }
     E.fps.classList.toggle('hide', !ctx.set.fps); if (ctx.set.fps) E.fps.textContent = `${Math.round(this.fpsVal)} FPS · ${ctx.renderer.info.render.calls} lệnh vẽ`;

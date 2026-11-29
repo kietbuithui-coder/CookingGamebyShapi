@@ -191,8 +191,16 @@ export const DOCK_WAGE_MIN = dockWage(0), DOCK_WAGE_MAX = dockWage(1);
 // ── Trần việc làm thêm mỗi ngày (lượt 59) ──────────────────────────────
 /** Số bao hàng tối đa một ngày ở bến chợ (trước lượt 59 là 12 bao). */
 export const DOCK_SACKS_DAY = 20;
-/** Tiền công mỗi bao hàng — vác tay từ xe tải vô sạp gạo Bà Hai. */
+/**
+ * Tiền công mỗi bao hàng — vác tay từ xe tải vô sạp gạo Bà Hai.
+ * Lượt 77: giá **dao động 5.000–8.000₫ mỗi bao** (mỗi bao một giá, không còn cố định), nên `DOCK_SACK_PAY`
+ * chỉ còn là mức tham khảo giữa khoảng cho câu chữ và test cân bằng; tiền thật trả theo `sackPay`.
+ */
 export const DOCK_SACK_PAY = 6000;
+/** Hai đầu khoảng tiền công mỗi bao gạo (lượt 77). */
+export const DOCK_SACK_PAY_MIN = 5000, DOCK_SACK_PAY_MAX = 8000;
+/** Tiền công một bao gạo, theo số ngẫu nhiên 0–1: 5.000–8.000₫, làm tròn tới nghìn. */
+export const sackPay = (roll: number) => round1k(DOCK_SACK_PAY_MIN + clamp(roll, 0, 1) * (DOCK_SACK_PAY_MAX - DOCK_SACK_PAY_MIN));
 /** Số ca bốc cá tối đa một ngày (ca 110 phút, sáng sớm). */
 export const DOCK_SHIFTS_DAY = 2;
 /** Số ca chạy bàn / phụ quán cà phê tối đa một ngày (mỗi ca 60 phút, tính chung cả hai quán). */
@@ -240,6 +248,46 @@ export function miaBonus(good: number, cups: number = MIA_CUPS_SHIFT): number {
   if (r >= 2 / 3) return round1k(6000 * (r - 0.6));
   if (r < 1 / 3) return -round1k(3000 * (0.4 - r));
   return 0;
+}
+/**
+ * THƯỞNG CA BỐC CÁ (lượt 77) — mini-game vác khay cá chấm theo số khay đặt chuẩn trong `DOCK_CRATES` khay.
+ * Đặt khéo từ 3/5 trở lên thì anh Sáu thưởng; làm rơi cá quá nửa thì trừ tiền cá.
+ */
+export const DOCK_CRATES = 6;
+export function dockBonus(good: number, crates: number = DOCK_CRATES): number {
+  if (crates <= 0) return 0;
+  const r = clamp(good / crates, 0, 1);
+  if (r >= 0.6) return round1k(10000 * (r - 0.5));
+  if (r < 0.4) return -round1k(5000 * (0.5 - r));
+  return 0;
+}
+/**
+ * THƯỞNG CA CHẠY BÀN (lượt 77) — mini-game bưng khay chấm theo số bàn phục vụ chuẩn trong `CAFE_TABLES` bàn.
+ * Bưng khéo từ 3/5 trở lên thì khách boa thêm; làm đổ quá nửa thì chủ trừ tiền ly tách.
+ */
+export const CAFE_TABLES = 6;
+export function cafeBonus(good: number, tables: number = CAFE_TABLES): number {
+  if (tables <= 0) return 0;
+  const r = clamp(good / tables, 0, 1);
+  if (r >= 0.6) return round1k(8000 * (r - 0.5));
+  if (r < 0.4) return -round1k(4000 * (0.5 - r));
+  return 0;
+}
+/**
+ * THƯỞNG ĐẶT BAO (lượt 77) — mini-game đặt bao gạo chấm theo số lần đặt chuẩn trong `SACK_DROPS` lần.
+ * Mỗi lần đặt nhẹ nhàng được +700₫ (tối đa 2.100₫/bao); đặt hỏng thì không mất tiền gốc, chỉ mất thưởng.
+ */
+export const SACK_DROPS = 3;
+export function sackBonus(good: number, total: number = SACK_DROPS): number {
+  return Math.max(0, good) * 700;
+}
+/**
+ * TIỀN BOA GIAO HÀNG (lượt 77) — mini-game giao hàng chấm theo số lần giao chuẩn trong `DELIVERY_TIPS` lần.
+ * Mỗi lần giao gọn gàng được +1.000₫ tiền boa (tối đa 3.000₫/đơn).
+ */
+export const DELIVERY_TIPS = 3;
+export function deliveryBonus(good: number, total: number = DELIVERY_TIPS): number {
+  return Math.max(0, good) * 1000;
 }
 /** Còn mấy ca phụ bán nước mía trong ngày. */
 export const miaShiftsLeft = (g: Game) => Math.max(0, MIA_SHIFTS_DAY - (g.wd.miaShifts ?? 0));
@@ -2028,4 +2076,45 @@ export function addXp(g: Game, score: number) {
   const lv = level(g), got = unlockRecipes(g, lv <= 1 ? 1 : 2);
   toast(`Tay nghề lên cấp ${lv}! Thao tác nấu dễ chuẩn hơn.`, 'good', 'star');
   if (got.length) { toast(`Tự nghĩ ra ${got.length > 1 ? 'hai món mới' : 'một món mới'}: ${got.map((r) => r.name).join(', ')}. Xem trong Sổ tay.`, 'good', 'dish', true); bus.emit('save', 'len cap'); }
+}
+
+// ══════════════ KHU CHỢ ĐÊM GẦM CẦU (lượt 77) ══════════════
+// Năm chỗ mới: buffet, quán ốc, kho lạnh, sạp đồ cũ, CLB bida. Giá để đây cho `tests` canh được và để
+// mọi câu chữ trong game đọc từ một nguồn, không chép tay con số ở ba chỗ.
+
+/** Một suất buffet (mở 16h–1h đêm; ban ngày quán dọn dẹp). */
+export const BUFFET_PRICE = 99000;
+/** Công một ca phụ bếp buffet. */
+export const BUFFET_WORK_PAY = 42000;
+/** Học ở góc bếp mở rẻ hơn học lén ngoài tiệm (chủ quán lấy công dạy, không giấu nghề). */
+export const BUFFET_LEARN_MUL = 0.7;
+/** Giờ mở cửa buffet tính theo giờ trong ngày (16h → 1h sáng hôm sau). */
+export const buffetOpenAt = (h: number) => h >= 16 || h < 1;
+/** Một dĩa ốc / một lượt nhậu ở quán ốc. */
+export const OC_PRICE = 25000, OC_DRINK_PRICE = 35000;
+/** Công một ca bưng ốc / khuân hàng lạnh / dọn sạp đồ cũ. */
+export const OC_WORK_PAY = 22000, COLD_WORK_PAY = 38000, OLD_WORK_PAY = 18000;
+export const ocOpenAt = (h: number) => h >= 15 || h < 1;
+export const coldOpenAt = (h: number) => h >= 4 && h < 21;
+export const oldOpenAt = (h: number) => h >= 7 && h < 23;
+export const bidaOpenAt = (h: number) => h >= 10 || h < 2;
+/** Kho lạnh bán hải sản theo giá sỉ (rẻ hơn chợ) và thu mua cao hơn vựa ve chai. */
+export const COLD_SELL_MUL = 0.88, COLD_BUY_MUL = 1.12;
+/** Sạp đồ cũ trả cao hơn vựa (đỡ phải đi xa) nhưng mua đồ cũ thì hên xui. */
+export const OLD_JUNK_MUL = 1.35, OLD_LOT_PRICE = 15000;
+/** Bida: tiền bàn một ván và tiền thắng cược nhỏ. */
+export const BIDA_FEE = 15000, BIDA_WIN = 40000;
+
+/**
+ * Số ca đêm còn lại của một chỗ (buffet/ốc/kho/sạp) — ghi gọn trong `g.flags['ns_<id>']` dạng
+ * `ngày * 100 + số ca đã làm` để bản lưu cũ không cần thêm trường mới.
+ */
+export function nightShiftLeft(g: Game, id: string, perDay: number): number {
+  const raw = g.flags['ns_' + id] ?? 0, day = Math.floor(raw / 100), n = raw % 100;
+  return day === g.day ? Math.max(0, perDay - n) : perDay;
+}
+/** Ghi nhận vừa làm một ca đêm. */
+export function nightShiftTake(g: Game, id: string): void {
+  const raw = g.flags['ns_' + id] ?? 0, n = Math.floor(raw / 100) === g.day ? raw % 100 : 0;
+  g.flags['ns_' + id] = g.day * 100 + n + 1;
 }

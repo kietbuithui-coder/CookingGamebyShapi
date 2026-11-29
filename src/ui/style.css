@@ -79,6 +79,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #act2 button svg.ic { width: 1.7em; height: 1.7em; }
 #act2 button:active { transform: translateY(3px); border-bottom-width: 2px; }
 #act2 .hit { background: #ffe0dc; }
+#act2 .threat { background: #ffd9a0; }
 #act .main { width: 5.2em; height: 5.2em; border-radius: 50%; background: var(--yellow); border: 3px solid var(--ink); border-bottom-width: 6px; display: grid; place-items: center; font-weight: 800; box-shadow: 0 3px 0 var(--shadow); }
 #act .main svg.ic { width: 2.4em; height: 2.4em; } #act .main:active { transform: translateY(3px); border-bottom-width: 3px; }
 #act .main.dim { opacity: .4; background: var(--paper2); }

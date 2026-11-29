@@ -17,7 +17,7 @@ import { GREET_GAP, GREET_NEAR, crowdWeight, greetKind, routineFor, rushMul, voi
 import { applyCombatImpactToStats, combatHitSpec, HitTier } from '../sim/impact';
 import { crewOf, maxCrew } from '../sim/gang';
 
-export type NState = 'walk' | 'stand' | 'sit' | 'toStall' | 'queue' | 'fixed' | 'follow' | 'actor' | 'chase' | 'cop' | 'gone';
+export type NState = 'walk' | 'stand' | 'sit' | 'toStall' | 'queue' | 'fixed' | 'follow' | 'actor' | 'chase' | 'cop' | 'goon' | 'gone';
 export interface Npc {
   id: number; rig: Rig; kind: 'ped' | 'fixed' | 'actor' | 'kid'; arch: ArchDef; fem: boolean; name: string; fixedId?: string; regular?: RegularDef;
   x: number; z: number; y: number; yaw: number; speed: number; vel: number; state: NState; pose: Pose; base: number;
@@ -308,6 +308,31 @@ export class Npcs {
     ctx.sound.play('shout');
     return n;
   }
+  /**
+   * ĐÀN EM BĂNG ĐI TỚI TẬN CHỖ (lượt 78). Người chơi dặn: *“từ giờ khi bị tụi băng hỏi thăm thì có npc đi tới
+   * thật”* — trước đây tin xấu của băng mở hộp thoại với `undefined`, tức là không có ai tới cả.
+   *
+   * Giống `sendPolice()`: bốc một nút đường cách người chơi 9–26 m rồi cho đi thẳng tới; tới nơi thì đặt
+   * `data.arrived = true` để lớp `acts` mở hộp thoại **khi người này đã đứng trước mặt**, chứ không mở từ xa.
+   */
+  sendGangGoon(line: string): Npc | null {
+    if (ctx.mode !== 'play') return null;
+    if (this.list.some((n) => n.state === 'goon')) return null;
+    const p = ctx.player;
+    const ring = NAV.filter((c) => { const d = Math.sqrt(dist2(c.x, c.z, p.x, p.z)); return d >= 9 && d <= 26 && c.tag !== 'alley'; });
+    if (!ring.length) return null;
+    const c = ring[this.R.int(0, ring.length - 1)], a = ARCH.giangho, fem = this.R.chance(a.fem);
+    const sx = c.door ? c.door[0] : c.x, sz = c.door ? c.door[1] : c.z;
+    const n = this.make('ped', a, fem, lookFromArch(a, this.R, fem), sx, sz, this.R.range(0, 6.28));
+    n.speed = 2.55; n.state = 'goon'; n.path = []; n.pose = 'walk'; n.hit = false; n.talkT = 0;
+    n.kind = 'actor'; n.actor = 'gang'; n.name = 'Đàn em băng';
+    this.say(n, line, 2.8, EXPR.smug);
+    ctx.sound.play('shout');
+    return n;
+  }
+  /** Xong việc: cho đàn em đi chỗ khác (không xoá đột ngột trước mặt người chơi). */
+  dismissGoon(n: Npc) { if (n.state === 'goon' || n.state === 'stand') { this.leave(n); n.kind = 'actor'; } }
+
   /** Đuổi theo người chơi một quãng rồi bỏ đi. */
   chase(n: Npc, secs = 4.5) {
     if (ctx.mode !== 'play' || n.state === 'chase' || n.state === 'fixed') return;
@@ -495,6 +520,12 @@ export class Npcs {
         const dd = Math.sqrt(pd2) || 0.001;
         if (dd > 1.9) this.step(n, p.x, p.z, n.speed, dt, 0.9);
         else if (!n.hit) { n.hit = true; n.state = 'stand'; n.chaseT = 0; ctx.acts.caught(n); }
+      } else if (n.state === 'goon') {
+        // Đi thẳng tới người chơi; tới nơi thì đứng lại và báo "đã tới" cho lớp `acts` mở hộp thoại.
+        n.pose = 'walk';
+        const dd = Math.sqrt(pd2) || 0.001;
+        if (dd > 1.7) this.step(n, p.x, p.z, n.speed, dt, 0.9);
+        else if (!n.hit) { n.hit = true; n.state = 'stand'; n.timer = 45; n.pose = 'idle'; n.data = { ...(n.data || {}), arrived: true }; }
       } else if (n.state === 'chase') {
         n.chaseT = (n.chaseT ?? 2) - dt; n.pose = 'angry';
         const dd = Math.sqrt(pd2) || 0.001;
@@ -652,26 +683,46 @@ export class Npcs {
     this.list.push(n); this.browses.push({ n, shop: id });
     if (R.chance(0.55)) this.say(n, R.pick(['Bán cho tôi một phần nghen.', 'Cái này bao nhiêu vậy chú?', 'Cho con thêm ít rau.', 'Tính tiền giúp tôi.', 'Còn tươi không cô?']), 2.6);
   }
-  /** Giữ cho quán Cà Phê Sân Vườn có vài vị khách ngồi uống nước, đọc báo hoặc trò chuyện khi quán đang mở. */
+  /**
+   * Khách ngồi lại chơi ở những quán có ghế (`cafeSeats`): Cà Phê Sân Vườn, BUFFET BĂNG CHUYỀN 99K ở khu chợ đêm
+   * gầm cầu và quán ốc cô Bảy. Lượt 77 mở rộng hệ cũ (trước chỉ có quán cà phê) để buffet thật sự ĐÔNG người
+   * ngồi ăn chứ không phải cái quán rộng mà trống — người chơi dặn “buffet phải đông”.
+   */
   private manageCafe() {
-    const R = this.R, p = ctx.player, q = QUALITY[ctx.set.quality], seats = ctx.world.cafeSeats;
+    const R = this.R, p = ctx.player, q = QUALITY[ctx.set.quality];
     for (let i = this.cafePatrons.length - 1; i >= 0; i--) {
       const b = this.cafePatrons[i];
       if (b.n.state !== 'sit' || b.n.hidden || !this.list.includes(b.n) || b.n.data?.cafeSeat !== b.seat) this.cafePatrons.splice(i, 1);
     }
-    if (!seats.length || ctx.mode !== 'play') return;
-    if (!placeOpen('cafe')) { for (const b of this.cafePatrons) b.n.timer = Math.min(b.n.timer, 2); return; }
-    const anchor = ctx.world.anchors.v_cafe ?? seats[0];
+    if (!ctx.world.cafeSeats.length || ctx.mode !== 'play') return;
+    const h = hourOf(ctx.g), qn = q?.npcs ?? 16;
+    // Quán cà phê: như cũ. Buffet: đông hơn hẳn (ba tới tám người). Quán ốc: vài người lai rai.
+    this.hostVenue('cafe', 'v_cafe', h, clamp(Math.round(qn / 5), 2, 5), 2);
+    this.hostVenue('buffet', 'v_buffet', h, clamp(Math.round(qn / 2.2), 3, 8), 3);
+    this.hostVenue('oc', 'v_oc', h, clamp(Math.round(qn / 5), 2, 4), 1);
+  }
+
+  /** Dựng khách cho MỘT quán: lọc ghế theo `venue`, kiểm giờ mở và khoảng cách tới người chơi. */
+  private hostVenue(venue: string, anchorKey: string, h: number, wantDay: number, wantNight: number) {
+    const R = this.R, p = ctx.player, all = ctx.world.cafeSeats;
+    // Chỉ số ghế dùng CHỈ SỐ GỐC trong `cafeSeats` — nhờ vậy nhiều quán dùng chung một danh sách mà không lẫn ghế.
+    const seats = all.map((s, i) => i).filter((i) => (all[i].venue ?? 'cafe') === venue);
+    if (!seats.length) return;
+    const open = venue === 'cafe' ? placeOpen('cafe') : (h >= (venue === 'buffet' ? 16 : 15) || h < 1);
+    if (!open) return;
+    const anchor = ctx.world.anchors[anchorKey] ?? all[seats[0]];
     if (dist2(anchor.x, anchor.z, p.x, p.z) > 72 * 72) return;
-    const h = hourOf(ctx.g), night = h >= 23 || h < 5.5;
-    const want = clamp(night ? 2 : Math.round((q?.npcs ?? 16) / 5), night ? 1 : 2, night ? 2 : 5);
-    if (this.cafePatrons.length >= want) return;
-    const rounds = this.cafePatrons.length < 2 ? 2 : 1;
-    for (let k = 0; k < rounds && this.cafePatrons.length < want; k++) {
-      const free = seats.map((_, i) => i).filter((i) => !this.cafePatrons.some((b) => b.seat === i));
+    const night = h >= 23 || h < 5.5;
+    const want = night ? wantNight : wantDay;
+    const mine = this.cafePatrons.filter((b) => seats.includes(b.seat)).length;
+    if (mine >= want) return;
+    const rounds = mine < 2 ? 2 : 1;
+    let added = 0;
+    for (let k = 0; k < rounds && mine + added < want; k++) {
+      const free = seats.filter((i) => !this.cafePatrons.some((b) => b.seat === i));
       if (!free.length) return;
-      const seatPatron = (idx: number, pose: Pose, dur: number): Npc => {
-        const s = seats[idx], h = hourOf(ctx.g);
+      const seatPatron = (gi: number, pose: Pose, dur: number): Npc => {
+        const s = all[gi];
         const arch = this.R.weighted(
           [ARCH.vanphong, ARCH.hocsinh, ARCH.phuhuynh, ARCH.nguoigia, ARCH.dukhach],
           (a) => (h >= a.hours[0] && h <= a.hours[1] ? a.w : 0.2),
@@ -679,22 +730,29 @@ export class Npcs {
         const fem = R.chance(arch.fem);
         const n = this.make('ped', arch, fem, lookFromArch(arch, R, fem), s.x, s.z, s.yaw);
         n.name = this.name(fem); n.y = s.y + 0.08; n.state = 'sit'; n.rig.seated = true; n.pose = pose;
-        n.timer = dur; n.base = R.range(-0.04, 0.04); n.data = { cafeSeat: idx };
+        n.timer = dur; n.base = R.range(-0.04, 0.04); n.data = { cafeSeat: gi };
         n.rig.hold(pose === 'read' ? paperProp() : pose === 'drink' ? cupProp() : null);
-        this.cafePatrons.push({ n, seat: idx });
+        this.cafePatrons.push({ n, seat: gi });
+        added++;
         return n;
       };
-      const idx = R.pick(free), s = seats[idx];
-      const mateIdx = seats.findIndex((o, i) => i !== idx && o.pair === s.pair && free.includes(i));
-      if (mateIdx >= 0 && this.cafePatrons.length + 2 <= want && R.chance(0.55)) {
+      const gi = R.pick(free), s = all[gi];
+      const mateIdx = free.find((i) => i !== gi && all[i].pair === s.pair);
+      if (mateIdx !== undefined && mine + added + 2 <= want && R.chance(0.55)) {
         const dur = R.range(36, 72);
-        const a = seatPatron(idx, 'chat', dur), b = seatPatron(mateIdx, 'drink', dur);
-        a.chatWith = b.id; b.chatWith = a.id; a.idleT2 = R.range(8, 16); b.idleT2 = a.idleT2;
-        if (R.chance(0.45)) this.say(a, R.pick(['Cà phê ở đây thơm ghê.', 'Ngồi ngoài này mát quá ha.', 'Cuối tuần rảnh ghé tiếp nghen.', 'Công việc dạo này sao rồi?']), 2.6);
+        const a = seatPatron(gi, 'chat', dur), b2 = seatPatron(mateIdx, 'drink', dur);
+        a.chatWith = b2.id; b2.chatWith = a.id; a.idleT2 = R.range(8, 16); b2.idleT2 = a.idleT2;
+        if (R.chance(0.45)) this.say(a, R.pick(venue === 'buffet'
+          ? ['Đĩa bò này vừa chín tới, ngon ghê.', 'Băng chuyền chạy hoài, ăn mệt nghỉ.', 'Quán này rộng thật, ngồi cả nhóm cũng đủ.', 'Lẩu ở đây đậm vị, ăn với bún là hết sảy.']
+          : venue === 'oc' ? ['Ốc này cay xè mà ngon.', 'Thêm dĩa nữa nghen cô Bảy.', 'Ngồi đây nghe mấy ảnh kể chuyện vui ghê.']
+          : ['Cà phê ở đây thơm ghê.', 'Ngồi ngoài này mát quá ha.', 'Cuối tuần rảnh ghé tiếp nghen.', 'Công việc dạo này sao rồi?']), 2.6);
       } else {
         const pose: Pose = R.chance(0.72) ? 'drink' : R.chance(0.65) ? 'read' : 'sit';
-        const n = seatPatron(idx, pose, R.range(30, 68));
-        if (R.chance(0.3)) this.say(n, R.pick(['Cho một ly cà phê sữa đá nha anh.', 'Ngồi đây yên tĩnh dễ chịu thật.', 'Trà đào mát quá!']), 2.4);
+        const n = seatPatron(gi, pose, R.range(30, 68));
+        if (R.chance(0.3)) this.say(n, R.pick(venue === 'buffet'
+          ? ['Cho anh thêm đĩa tôm nữa.', 'Quán này ăn no nổi không ta?', 'Băng chuyền tới đĩa mực rồi kìa.']
+          : venue === 'oc' ? ['Cô ơi thêm dĩa ốc móng tay.', 'Bia lạnh quá cô ơi.']
+          : ['Cho một ly cà phê sữa đá nha anh.', 'Ngồi đây yên tĩnh dễ chịu thật.', 'Trà đào mát quá!']), 2.4);
       }
     }
   }
