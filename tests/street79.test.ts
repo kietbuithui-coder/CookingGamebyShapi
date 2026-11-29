@@ -15,9 +15,9 @@ import { LANDMARK_LIST } from '../src/data/landmarks';
 import { FIXED } from '../src/data/people';
 
 const SHOPS = [
-  { id: 'oc_shop', kind: 'quanoc', district: 'laodong', anchor: 'v_oc', hour: 'quanoc' },
+  { id: 'oc_shop', kind: 'quanoc', district: 'laodong', anchor: 'v_oc', hour: 'oc' },
   { id: 'cold_shop', kind: 'kholanh', district: 'khobai', anchor: 'v_kholanh', hour: 'kholanh' },
-  { id: 'old_shop', kind: 'dosacu', district: 'dancu', anchor: 'v_chodo', hour: 'dosacu' },
+  { id: 'old_shop', kind: 'dosacu', district: 'dancu', anchor: 'v_chodo', hour: 'chodo' },
   { id: 'bida_shop', kind: 'bida', district: 'trungtam', anchor: 'v_bida', hour: 'bida' },
 ] as const;
 
@@ -71,14 +71,14 @@ describe('bốn quán mới nằm trong nhà cũ trên mặt tiền phố (lư�
   });
 
   it('giờ mở cửa khớp với luật trong game (cửa cuốn không đóng khi quán còn bán)', () => {
-    expect(PLACE_HOURS.quanoc).toEqual([15, 24]);
+    expect(PLACE_HOURS.oc).toEqual([15, 24]);
     expect(PLACE_HOURS.kholanh).toEqual([4, 21]);
-    expect(PLACE_HOURS.dosacu).toEqual([7, 23]);
+    expect(PLACE_HOURS.chodo).toEqual([7, 23]);
     expect(PLACE_HOURS.bida).toEqual([10, 24]);
     // Trong khoảng bảng giờ nói “mở” thì luật cũng phải nói “mở” — nếu không, khách đứng trước cửa cuốn đóng
     // mà quán vẫn tính là đang bán. (Sau nửa đêm thì cửa cuốn đóng theo lịch, quán ốc/bida vẫn tính giờ khuya.)
     const pairs: [string, (h: number) => boolean][] = [
-      ['quanoc', R.ocOpenAt], ['kholanh', R.coldOpenAt], ['dosacu', R.oldOpenAt], ['bida', R.bidaOpenAt],
+      ['oc', R.ocOpenAt], ['kholanh', R.coldOpenAt], ['chodo', R.oldOpenAt], ['bida', R.bidaOpenAt],
     ];
     for (const [id, open] of pairs) {
       const [o, c] = PLACE_HOURS[id];
@@ -104,6 +104,7 @@ describe('bốn quán mới nằm trong nhà cũ trên mặt tiền phố (lư�
     // Bida có hai bàn thật, mỗi bàn một đèn thả trần.
     expect((src.match(/for \(const bz of \[3\.9, 7\.3\]\)/g) ?? []).length).toBe(1);
     // Quán nào cũng có cửa cuốn đóng/mở theo giờ.
-    for (const id of ['quanoc', 'kholanh', 'dosacu', 'bida']) expect(src).toContain(`b.shutter(id,`);
+    // Cửa cuốn dùng đúng mã nhân vật cố định ⇒ `placeOpen(fixedId)` ẩn cả người bán khi quán đóng.
+    for (const id of ['oc', 'kholanh', 'chodo', 'bida']) expect(src).toContain(`front(b, '${id}',`);
   });
 });

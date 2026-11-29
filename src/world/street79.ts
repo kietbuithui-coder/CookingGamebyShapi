@@ -53,7 +53,7 @@ function front(b: Builder, id: string, w: number, name: string, sub: string, bg:
 export function buildOcShop(b: Builder, w: number, d: number) {
   const R = new RNG(7901), D = b.detail, L = b.lit;
   shell(b, w, d, 0xe6e0cf);
-  front(b, 'quanoc', w, 'QUÁN ỐC CÔ BẢY', 'Ốc luộc · ốc xào · sò huyết · bia lạnh', '#1e6a3c', '#fff7c2', GREEN);
+  front(b, 'oc', w, 'QUÁN ỐC CÔ BẢY', 'Ốc luộc · ốc xào · sò huyết · bia lạnh', '#1e6a3c', '#fff7c2', GREEN);
   // quầy + ba nồi ốc bốc khói
   // quầy KHÔNG kê hết bề ngang: chừa lối đi bên phải để khách vô tới mấy bàn nhựa phía trong.
   const qc = w / 2 - 0.6;
@@ -137,7 +137,7 @@ export function buildColdShop(b: Builder, w: number, d: number) {
 export function buildOldShop(b: Builder, w: number, d: number) {
   const R = new RNG(7902), D = b.detail, L = b.lit;
   shell(b, w, d, 0xe8e2cf);
-  front(b, 'dosacu', w, 'SẠP ĐỒ CŨ ANH TƯ', 'Ve chai · đồ cũ · mua bán tại chỗ', '#ffd400', '#c8102e', 0xf5c531);
+  front(b, 'chodo', w, 'SẠP ĐỒ CŨ ANH TƯ', 'Ve chai · đồ cũ · mua bán tại chỗ', '#ffd400', '#c8102e', 0xf5c531);
   // quầy bày đồ cũ
   const qc = w / 2 - 0.7;
   counter(b, qc, 1.3, w - 2.6, 0x6a7a8a);
