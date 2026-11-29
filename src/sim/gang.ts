@@ -312,6 +312,39 @@ export function troubleToday(g: Game): G.GangTrouble | null {
   if (!pool.length) return null;
   return pool[(g.day * 7 + (g.gang.respect | 0)) % pool.length];
 }
+/**
+ * BĂNG ĐỐI DIỆN LẤY TIỀN NGÂN HÀNG (lượt 78) — **đúng một lần trong đời chơi**.
+ * Trả số tiền sắp bị lấy (đã làm tròn nghìn) để lớp game nói đúng con số; `null` = chưa tới lúc.
+ * Điều kiện: đang ở trong băng, đã ở được ít nhất một ngày, ngân hàng có tiền, và chưa từng bị lấy.
+ */
+export function rivalRobDue(g: Game): { amount: number } | null {
+  if (!g.gang) return null;
+  if ((g.flags.rivalRob ?? 0) > 0) return null;
+  if (g.day - (g.gang.since ?? 0) < 1) return null;
+  if (g.bank < G.RIVAL_ROB_MIN) return null;
+  const amount = Math.round((g.bank * G.RIVAL_ROB_RATE) / 1000) * 1000;
+  return amount >= 1000 ? { amount } : null;
+}
+/** Thực hiện vụ lấy tiền: trừ ngân hàng, ghi cờ để không bao giờ lấy lần hai. Trả số tiền đã mất. */
+export function rivalRob(g: Game): number {
+  const due = rivalRobDue(g);
+  if (!due) return 0;
+  g.bank = Math.max(0, g.bank - due.amount);
+  g.flags.rivalRob = g.day + 1;
+  return due.amount;
+}
+
+/**
+ * Hạ bậc trong băng về **bậc 1** (lượt 78). Người chơi báo bản trước làm hỏng bậc thăng cấp nên yêu cầu hạ
+ * xuống đàn em mới cho công bằng; uy tín giữ nguyên, nên muốn lên lại vẫn phải cày đủ mốc mới (×3).
+ * Trả `true` nếu có hạ thật (để lớp game báo cho người chơi biết).
+ */
+export function downgradeToFirst(g: Game): boolean {
+  if (!g.gang || (g.gang.tier ?? 1) <= 1) return false;
+  g.gang.tier = 1;
+  return true;
+}
+
 /** Bị đòi tiền nhưng không có tiền: băng tự trừ uy tín (đau hơn mất tiền với người chơi nghèo). */
 export function troubleUnpaid(g: Game, t: G.GangTrouble) { addRespect(g, -(t.respect || 30)); }
 

@@ -1973,10 +1973,37 @@ export class Acts {
   }
   /** Dọn người đứng chờ nhận hàng (bỏ việc hoặc đổi đơn khác). */
   dropReceiver() { if (this.receiver) { ctx.npcs.remove(this.receiver); this.receiver = null; } }
+  /** Nhịp kiểm tra và cờ “đã bị băng đối diện lấy tiền lần nào chưa” (lượt 78). */
+  private robT = 4;
+  private robDone = false;
+  /** Gọi đàn em đi tới chỗ người chơi — mỗi loại việc một đứa, đang đi rồi thì thôi (không gọi cả bầy). */
+  private goonFor(kind: 'trouble' | 'rob', title: string): Npc | null {
+    const have = this.goons[kind];
+    // Còn đứng đó (đang đi hoặc đã tới) thì dùng lại; bỏ đi rồi thì gọi đứa khác.
+    if (have && (have.state === 'goon' || have.state === 'stand')) return have;
+    delete this.goons[kind];
+    const n = ctx.npcs.sendGangGoon(`Ê mày. Chuyện ${title.toLowerCase()} — đứng lại nói chuyện chút.`);
+    if (n) this.goons[kind] = n;
+    return n;
+  }
+  /** Quên đứa đàn em nhưng để nó đứng đó (đang mở hộp thoại với nó); hết giờ nó tự đi. */
+  private forgetGoon(kind: 'trouble' | 'rob') { delete this.goons[kind]; }
+  /** Xong việc: cho đàn em đi chỗ khác và quên nó đi. */
+  private dropGoon(kind: 'trouble' | 'rob') {
+    const n = this.goons[kind];
+    delete this.goons[kind];
+    if (n && n.state !== 'gone') ctx.npcs.dismissGoon(n);
+  }
   setWay(anchor: string, name: string) { const a = ctx.world.anchors[anchor]; if (a) this.way = { x: a.x, z: a.z, name }; }
 
   /** Nhịp chờ trước khi mở hộp thoại tin xấu của băng (lượt 72). */
   private troubleT = 6;
+  /**
+   * Đàn em băng đang đi tới (lượt 78): `trouble` = tin xấu của băng, `rob` = băng đối diện tới lấy tiền.
+   * Người chơi dặn “bị tụi băng hỏi thăm thì có npc đi tới thật”, nên hộp thoại chỉ mở khi người này đứng
+   * trước mặt (`data.arrived`), không mở từ xa như trước.
+   */
+  private goons: { trouble?: Npc; rob?: Npc } = {};
   /** Nhịp kiểm tra đụng độ băng đối thủ (lượt 72). */
   private clashT = 2.5;
   update(dt: number) {
@@ -2016,15 +2043,44 @@ export class Acts {
       }
     }
     // Tin xấu của băng (lượt 72): lớp luật chỉ đặt cờ, lớp game mở hộp thoại khi người chơi đang rảnh.
+    // Lượt 78: trước khi mở, cho MỘT đứa đàn em đi tới tận chỗ người chơi; hộp thoại chỉ mở khi nó đã tới.
     if (g.gang?.trouble) {
       this.troubleT -= dt;
       if (this.troubleT <= 0) {
         this.troubleT = 6;
         const t = GANGS2.find((x) => x.id === g.gang!.trouble);
         if (t && ctx.mode === 'play' && !ctx.ui.isDialogOpen() && !ctx.anim?.active && !P.inJail(g)) {
-          GANGTALK.troubleScreen(this as unknown as GANGTALK.TalkHost, g.gang.id as 'hem' | 'cho', t, undefined);
+          const goon = this.goonFor('trouble', t.title);
+          if (!goon) GANGTALK.troubleScreen(this as unknown as GANGTALK.TalkHost, g.gang.id as 'hem' | 'cho', t, undefined);
+          else if (goon.data?.arrived) {
+            this.forgetGoon('trouble');   // đứng đó nói chuyện, không đuổi đi ngay trước mặt người chơi
+            ctx.npcs.say(goon, t.title + ' đây.', 2.4);
+            GANGTALK.troubleScreen(this as unknown as GANGTALK.TalkHost, g.gang.id as 'hem' | 'cho', t, goon);
+          }
         }
       }
+    }
+    // Băng đối diện lấy tiền ngân hàng (lượt 78) — ĐÚNG MỘT LẦN trong đời chơi, cũng có đàn em đi tới thật.
+    if (g.gang && !this.robDone) {
+      this.robT -= dt;
+      if (this.robT <= 0) {
+        this.robT = 5;
+        const due = GANGSIM.rivalRobDue(g);
+        if (due && ctx.mode === 'play' && !ctx.ui.isDialogOpen() && !ctx.anim?.active && !P.inJail(g)) {
+          const goon = this.goonFor('rob', 'Băng đối diện lấy tiền');
+          if (!goon || goon.data?.arrived) {
+            const took = GANGSIM.rivalRob(g);
+            this.forgetGoon('rob');   // để nó đứng đó nghe người chơi nói, tự đi sau khi hết giờ
+            this.robDone = true;
+            if (took > 0) GANGTALK.rivalRobScreen(this as unknown as GANGTALK.TalkHost, g.gang.id as 'hem' | 'cho', took, goon ?? undefined);
+          }
+        }
+      }
+    }
+    // Bậc băng bị hạ về bậc 1 ở bản lưu cũ (lượt 78) — báo một lần cho người chơi biết vì sao.
+    if (g.flags.gangTierFix) {
+      delete g.flags.gangTierFix;
+      toast('Băng hạ bậc: bậc thăng cấp ở bản trước bị tính sai, nay đưa bạn về Đàn em mới (bậc 1). Cày lại cho công bằng.', 'warn', 'skull', true);
     }
     if (this.copT <= 0) {
       this.copT = 2.5;

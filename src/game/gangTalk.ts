@@ -445,6 +445,28 @@ export function troubleScreen(host: TalkHost, gangId: G.GangId, t: G.GangTrouble
   ]);
 }
 function afterTrouble(host: TalkHost, gangId: G.GangId, n: Npc | undefined) { gangMenu(host, gangId, n); }
+/**
+ * BĂNG ĐỐI DIỆN LẤY TIỀN NGÂN HÀNG (lượt 78) — chỉ một lần trong đời chơi.
+ *
+ * Tiền **đã bị trừ trước khi hộp thoại mở** (`GG.rivalRob`), vì người chơi dặn đây là “tb” (thông báo), không
+ * phải lựa chọn nộp hay không nộp: băng đối diện tự tới lấy. Người chơi chỉ đọc tin, thấy đúng con số mất,
+ * và biết chuyện này sẽ không lặp lại.
+ */
+export function rivalRobScreen(host: TalkHost, gangId: G.GangId, amount: number, n: Npc | undefined) {
+  const g = host.g, def = G.GANGS[gangId], rival = G.GANGS[def.rival];
+  host.D(`${G.RIVAL_ROB_TITLE}`, n,
+    `${rival.name} đã lấy tiền\n\n`
+    + `Đứa đàn em cầm tờ giấy nhàu, cười rồi nói: “Sổ ngân hàng của mày băng tao coi rồi. `
+    + `Băng đối diện lấy phần rồi nghen — ${money(amount)}, đúng 30% tiền mày gửi.”\n\n`
+    + `Sổ còn ${money(g.bank)}. Tiền mặt trong túi thì nó không mó. Chuyện này chỉ xảy ra một lần.`,
+    [
+      { t: `Coi như của đi thay người (−${money(amount)})`, sub: 'Mất tiền nhưng không mất uy tín trong băng' },
+      { t: 'Xem sổ băng còn gì', fn: () => gangMenu(host, gangId, n) },
+    ]);
+  toast(`${G.RIVAL_ROB_TITLE}: −${money(amount)} trong ngân hàng.`, 'bad', 'cash', true);
+}
+
+
 
 // ═════════════════════ ĐỤNG ĐỘ HAI PHE (lượt 72) ═════════════════════
 

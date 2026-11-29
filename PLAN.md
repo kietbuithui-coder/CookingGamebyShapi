@@ -1759,3 +1759,32 @@ CLB bida. Rác ngẫu nhiên của gầm cầu thu về z ≤ 100,5 để không
 ngày, số khách đêm)` và chạy cho cả `cafe`, `buffet` (3–8 người), `oc` (2–4). Ghế khai bằng `b.cafeSeat(...,'buffet')`.
 
 **Đo:** `tsc` sạch · **831/831 test (68 tệp)** · `npm run build` OK. Bài mới: `tests/dot77.test.ts` (15 bài).
+
+## Lượt 78 — băng đảng khó lên bậc gấp ba · bị băng đối diện lấy 30% ngân hàng một lần · đàn em đi tới thật
+
+Người chơi dặn **bốn việc, chỉ bốn việc** trong lượt này.
+
+**1. Thăng cấp khó hơn 200%.** `data/gang.ts` → `GANG_RANKS` nhân ba mọi mốc uy tín trên bậc 1:
+`0 · 120 · 360 · 780 · 1380 · 2160` (cũ: 0 · 40 · 120 · 260 · 460 · 720). Công việc vẫn trả uy tín y như cũ
+(`GANG_JOBS[...].respect` không đổi), nên số chuyến phải làm tăng gấp ba. `addRespect` vẫn kẹp trần ở mốc đại ca mới.
+
+**2. Băng đối diện lấy 30% tiền ngân hàng — ĐÚNG MỘT LẦN.** `data/gang.ts`: `RIVAL_ROB_RATE = 0.3`,
+`RIVAL_ROB_MIN = 20000`, `RIVAL_ROB_TITLE = 'Băng đối diện đã lấy tiền'`. `sim/gang.ts`: `rivalRobDue(g)`
+(đang ở trong băng, đã ở ≥ 1 ngày, `g.bank ≥ 20.000`, chưa có `g.flags.rivalRob`) và `rivalRob(g)` (trừ đúng
+`round(bank × 0,3 / 1000) × 1000`, ghi cờ nên **không bao giờ lấy lần hai**). Tiền **mặt** trong túi không bị đụng —
+đúng chữ “tài sản trong ngân hàng”. Hộp thoại ở `gangTalk.rivalRobScreen` + toast `bad`, tiêu đề đúng câu người chơi dặn.
+
+**3. Hạ bậc về bậc 1, có thông báo.** `SAVE_VERSION` 19 → 20; `state.migrate` hạ `gang.tier = 1` cho bản lưu cũ
+có bậc > 1 và đặt `flags.gangTierFix`. `acts.update` đọc cờ đó, `toast(..., 'warn')` đúng một lần rồi xoá cờ.
+Uy tín **giữ nguyên** — chỉ mất bậc, muốn lên lại vẫn phải cày đủ mốc mới (×3). Hàm thuần: `sim/gang.downgradeToFirst`.
+
+**4. Bị băng “hỏi thăm” thì có NPC đi tới thật.** `npc.ts`: trạng thái mới `'goon'` + `sendGangGoon(line)`
+(bốc nút đường cách 9–26 m, `ARCH.giangho`, `speed 2.55`, `kind 'actor'`, `actor 'gang'`), đi thẳng tới người chơi;
+tới nơi đặt `data.arrived = true` rồi mới đứng lại. `dismissGoon` cho nó đi chỗ khác sau khi xong. `acts.ts`:
+`goonFor('trouble' | 'rob', title)`, `forgetGoon`, `dropGoon`; khối tin xấu của băng và khối lấy tiền **chỉ mở hộp
+thoại khi `data.arrived`** và truyền chính npc đó vào `troubleScreen`/`rivalRobScreen` (trước đây là `undefined` —
+hộp thoại mở từ trên trời, người chơi không thấy ai tới).
+
+**Đo:** `tsc` sạch · **848/848 test (69 tệp)** · `npm run build` OK. Bài mới: `tests/gang78.test.ts` (17 bài).
+Nhật ký trong game lên bản **Lượt 78** (8 bản, bản Lượt 70 rơi ra); menu ẩn đổi 3 mục “Vừa thay đổi”
+(`mx_bang_bac_x3`, `mx_bang_lay_tien`, `mx_dan_em_di_toi`).

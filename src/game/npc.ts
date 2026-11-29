@@ -17,7 +17,7 @@ import { GREET_GAP, GREET_NEAR, crowdWeight, greetKind, routineFor, rushMul, voi
 import { applyCombatImpactToStats, combatHitSpec, HitTier } from '../sim/impact';
 import { crewOf, maxCrew } from '../sim/gang';
 
-export type NState = 'walk' | 'stand' | 'sit' | 'toStall' | 'queue' | 'fixed' | 'follow' | 'actor' | 'chase' | 'cop' | 'gone';
+export type NState = 'walk' | 'stand' | 'sit' | 'toStall' | 'queue' | 'fixed' | 'follow' | 'actor' | 'chase' | 'cop' | 'goon' | 'gone';
 export interface Npc {
   id: number; rig: Rig; kind: 'ped' | 'fixed' | 'actor' | 'kid'; arch: ArchDef; fem: boolean; name: string; fixedId?: string; regular?: RegularDef;
   x: number; z: number; y: number; yaw: number; speed: number; vel: number; state: NState; pose: Pose; base: number;
@@ -308,6 +308,31 @@ export class Npcs {
     ctx.sound.play('shout');
     return n;
   }
+  /**
+   * ĐÀN EM BĂNG ĐI TỚI TẬN CHỖ (lượt 78). Người chơi dặn: *“từ giờ khi bị tụi băng hỏi thăm thì có npc đi tới
+   * thật”* — trước đây tin xấu của băng mở hộp thoại với `undefined`, tức là không có ai tới cả.
+   *
+   * Giống `sendPolice()`: bốc một nút đường cách người chơi 9–26 m rồi cho đi thẳng tới; tới nơi thì đặt
+   * `data.arrived = true` để lớp `acts` mở hộp thoại **khi người này đã đứng trước mặt**, chứ không mở từ xa.
+   */
+  sendGangGoon(line: string): Npc | null {
+    if (ctx.mode !== 'play') return null;
+    if (this.list.some((n) => n.state === 'goon')) return null;
+    const p = ctx.player;
+    const ring = NAV.filter((c) => { const d = Math.sqrt(dist2(c.x, c.z, p.x, p.z)); return d >= 9 && d <= 26 && c.tag !== 'alley'; });
+    if (!ring.length) return null;
+    const c = ring[this.R.int(0, ring.length - 1)], a = ARCH.giangho, fem = this.R.chance(a.fem);
+    const sx = c.door ? c.door[0] : c.x, sz = c.door ? c.door[1] : c.z;
+    const n = this.make('ped', a, fem, lookFromArch(a, this.R, fem), sx, sz, this.R.range(0, 6.28));
+    n.speed = 2.55; n.state = 'goon'; n.path = []; n.pose = 'walk'; n.hit = false; n.talkT = 0;
+    n.kind = 'actor'; n.actor = 'gang'; n.name = 'Đàn em băng';
+    this.say(n, line, 2.8, EXPR.smug);
+    ctx.sound.play('shout');
+    return n;
+  }
+  /** Xong việc: cho đàn em đi chỗ khác (không xoá đột ngột trước mặt người chơi). */
+  dismissGoon(n: Npc) { if (n.state === 'goon' || n.state === 'stand') { this.leave(n); n.kind = 'actor'; } }
+
   /** Đuổi theo người chơi một quãng rồi bỏ đi. */
   chase(n: Npc, secs = 4.5) {
     if (ctx.mode !== 'play' || n.state === 'chase' || n.state === 'fixed') return;
@@ -495,6 +520,12 @@ export class Npcs {
         const dd = Math.sqrt(pd2) || 0.001;
         if (dd > 1.9) this.step(n, p.x, p.z, n.speed, dt, 0.9);
         else if (!n.hit) { n.hit = true; n.state = 'stand'; n.chaseT = 0; ctx.acts.caught(n); }
+      } else if (n.state === 'goon') {
+        // Đi thẳng tới người chơi; tới nơi thì đứng lại và báo "đã tới" cho lớp `acts` mở hộp thoại.
+        n.pose = 'walk';
+        const dd = Math.sqrt(pd2) || 0.001;
+        if (dd > 1.7) this.step(n, p.x, p.z, n.speed, dt, 0.9);
+        else if (!n.hit) { n.hit = true; n.state = 'stand'; n.timer = 45; n.pose = 'idle'; n.data = { ...(n.data || {}), arrived: true }; }
       } else if (n.state === 'chase') {
         n.chaseT = (n.chaseT ?? 2) - dt; n.pose = 'angry';
         const dd = Math.sqrt(pd2) || 0.001;
