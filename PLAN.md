@@ -1932,3 +1932,24 @@ của chú Chín cũng đổi theo (vào 1 bi: *“Một bi thì chưa tính, ha
 ký và mục Test ẩn đều sửa cho khớp; bài test canh ba bậc (`potted >= 3`, `potted === 2`, còn lại thua).
 
 **Đo:** `tsc` sạch · test bida + changelog + devPoints 50/50 · `npm test` xanh · build OK.
+
+## Sửa lần 8 — ăn buffet thành mini-game thật (dài hơn, vui hơn, lại sức)
+
+Người chơi dặn: *“làm mini game ăn buffet dài một tí (hồi thêm điểm vui nữa nha và hồi sức lẫn tí nước)”*.
+
+Trước đây “Ăn buffet — 99.000₫” là **một cú bấm ăn liền**: trừ tiền, cộng `{h:80, t:45, m:14, e:6}`, xong.
+
+- **Mini-game mới** `anim.startBuffetEat` (`kind = 'buffet_eat'`, dùng chung bộ GIỮ/NHẢ của lượt 77):
+  đứng trước băng chuyền (`anchor buffet_quay`), suất **12 đĩa** — dài gấp bốn ca làm việc ba lượt.
+  Mỗi đĩa một nhịp: GIỮ nút **GẮP ĐĨA** cho kim dâng (2,0 giây đầy), NHẢ trong vùng vàng
+  `[0,58 · 0,80]` (hẹp hơn ca làm việc vì đây là ăn chơi) là gắp trúng; trượt thì đĩa chạy mất,
+  **không bị phạt tiền**.
+- **Luật thưởng** `R.buffetMeal(plates)` trong `sim/rules.ts` (hàm thuần, có test): no 50→86,
+  nước 24→48, **vui 20→44** (bản cũ chỉ 14), **sức 10→24** (bản cũ chỉ 6). Tỉ lệ theo số đĩa gắp được
+  nên ăn hụt vẫn hơn bản ăn liền cũ một chút — bỏ 99.000₫ mà không được gì thì ức.
+- **Tính tiền cuối bữa** (đúng quy ước “đừng trừ tiền khi không chơi được”): `R.spend` nằm trong hàm
+  `eat` chạy sau đĩa cuối; bỏ dở giữa chừng hay mở mâm lỗi thì **không mất đồng nào** (có `try/catch`).
+- Nhớ nối `'buffet_eat'` vào nhánh cập nhật kim GIỮ/NHẢ trong `act()` — quên là kim đứng im, mini-game
+  “không hoạt động” dù mở được.
+
+**Đo:** `tsc` sạch · `tests/buffet82.test.ts` 7 bài mới · `npm test` 893/893 (75 tệp) · build OK.

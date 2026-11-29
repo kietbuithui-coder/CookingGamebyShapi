@@ -1,6 +1,7 @@
 // Hệ thống hoạt ảnh góc nhìn thứ ba & trò chơi nhỏ cho các hoạt động phố phường, giải trí và làm thêm.
 import * as THREE from 'three';
 import { ctx } from './ctx';
+import { BUFFET_PLATES } from '../sim/rules';
 import { MB, MAT } from '../gfx/mb';
 import { Pose } from '../gfx/people';
 import { Npc, cupProp } from './npc';
@@ -239,7 +240,9 @@ export type AnimKind =
   /** Lượt 77: mini-game giữ/nhả cho việc băng, đặt bao gạo, giao hàng. */
   | 'gang_job' | 'sack_drop' | 'delivery_tip'
   /** Lượt 80: ván bida thật — bàn 3D, ngắm hướng, giữ nút lấy lực, bi lăn có ma sát và sáu lỗ. */
-  | 'bida';
+  | 'bida'
+  /** Lượt 80 (sửa 8): ăn buffet — gắp 12 đĩa trên băng chuyền, giữ/nhả đúng nhịp. */
+  | 'buffet_eat';
 
 export class AnimSystem {
   active = false;
@@ -1879,6 +1882,38 @@ export class AnimSystem {
     this.hrStart('gang_job', title, steps, label, total, [0.6, 0.85], secs, done);
   }
 
+  // ── ĂN BUFFET (lượt 80, sửa 8): gắp 12 đĩa trên băng chuyền ────────────────────────
+  /**
+   * Người chơi dặn: *“làm mini game ăn buffet dài một tí (hồi thêm điểm vui nữa nha và hồi sức lẫn tí
+   * nước)”*. Trước đây ăn buffet là **một cú bấm trả tiền ăn liền** — chẳng có gì để chơi.
+   *
+   * Nay là một suất thật trên băng chuyền: đứng trước quầy (`buffet_quay`), **12 đĩa** chạy qua —
+   * gấp ba lần các ca làm việc khác nên “dài một tí” đúng ý. Mỗi đĩa dùng chung một nút GIỮ/NHẢ:
+   * GIỮ cho kim dâng, NHẢ khi kim vào VÙNG VÀNG là gắp trúng; gắp hụt thì đĩa chạy mất (không bị phạt
+   * tiền, chỉ ăn ít hơn). Vùng vàng hẹp hơn ca làm việc một chút vì đây là ăn chơi, không phải làm thuê.
+   *
+   * `done(plates, total)` trả số đĩa gắp được để lớp game tính độ no, điểm vui, nước và năng lượng.
+   */
+  startBuffetEat(n: Npc, done: (plates: number, total: number) => void) {
+    const a = ctx.world.anchors.buffet_quay ?? { x: 0, y: 0.12, z: 0, yaw: 0 };
+    const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+    const steps = ['Gắp đĩa bò lá lốt', 'Gắp đĩa tôm hấp bia', 'Gắp đĩa ghẹ rang muối'];
+    this.begin(
+      'buffet_eat',
+      'BUFFET BĂNG CHUYỀN 99K — ĂN THOẢ THÍCH',
+      steps,
+      'Băng chuyền chạy vòng quanh quầy, đĩa nào nguội anh Hai thay đĩa mới. Mỗi đĩa: GIỮ nút GẮP cho kim dâng, NHẢ đúng lúc để gắp trúng — mười hai đĩa một suất, gắp trượt thì đĩa chạy mất.',
+      a.x, a.y, a.z, a.yaw,
+      'drink', false, null,
+      [a.x - fx * 2.3, a.y + 1.3, a.z - fz * 2.3],
+      [a.x, a.y + 0.95, a.z],
+      8.0, n,
+    );
+    this.hrAt = [a.x, a.y, a.z];
+    this.hrPts = [[a.x, a.z, a.yaw]];
+    this.hrStart('buffet_eat', 'BUFFET BĂNG CHUYỀN 99K — ĂN THOẢ THÍCH', steps, 'GẮP ĐĨA', BUFFET_PLATES, [0.58, 0.8], 2.0, done);
+  }
+
   // ── BIDA (lượt 80): bàn thật, vẽ trên khung 2D phủ giữa màn hình ────────────────────
   /**
    * Người chơi dặn “mini game bida chuẩn”. Bản lượt 77 chỉ canh kim ba lượt; lượt 80 làm **ván thật
@@ -2400,7 +2435,7 @@ export class AnimSystem {
         ctx.ui.cookHint(this.siteHolding ? 'Đang làm… NHẢ ra khi kim vào VÙNG VÀNG!' : `GIỮ nút “${cart.name.toUpperCase()}” rồi canh kim, buông đúng vùng vàng — một xe năm xẻng.`);
         if (rp) rp.pitch = -0.1 + 0.3 * Math.sin(this.siteFill * Math.PI);
       }
-    } else if (this.kind === 'dock_shift' || this.kind === 'cafe_shift' || this.kind === 'gang_job' || this.kind === 'sack_drop' || this.kind === 'delivery_tip') {
+    } else if (this.kind === 'dock_shift' || this.kind === 'cafe_shift' || this.kind === 'gang_job' || this.kind === 'sack_drop' || this.kind === 'delivery_tip' || this.kind === 'buffet_eat') {
       // Mini-game GIỮ/NHẢ dùng chung (lượt 77): kim dâng đều trong lúc giữ, nhả trong vùng vàng mới chuẩn.
       if (this.hrHolding) {
         this.hrFill += dt / this.hrSecs;

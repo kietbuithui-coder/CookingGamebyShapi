@@ -2110,6 +2110,20 @@ export const COLD_SELL_MUL = 0.88, COLD_BUY_MUL = 1.12;
 export const OLD_JUNK_MUL = 1.35, OLD_LOT_PRICE = 15000;
 /** Bida: tiền bàn một ván và tiền thắng cược nhỏ. */
 export const BIDA_FEE = 15000, BIDA_WIN = 40000;
+/**
+ * Buffet băng chuyền (lượt 80, sửa 8): một suất có **12 đĩa** phải gắp trên băng chuyền (trước đây ăn
+ * buffet là bấm một cái ăn liền). Gắp được càng nhiều đĩa thì càng no, càng vui, càng lại sức và có
+ * thêm chút nước ngọt — người chơi dặn: “hồi thêm điểm vui nữa và hồi sức lẫn tí nước”.
+ *
+ * So với bản ăn liền cũ (no 80 · nước 45 · vui 14 · sức 6): ăn trọn 12 đĩa được **vui 44** (hơn gấp
+ * ba) và **sức 24** (gấp bốn), nước 48; gắp hụt nhiều thì vẫn hơn bản cũ một chút về vui/sức — bỏ tiền
+ * 99.000₫ mà ăn không được gì thì ức lắm.
+ */
+export const BUFFET_PLATES = 12;
+export function buffetMeal(plates: number): { h: number; t: number; m: number; e: number } {
+  const k = clamp(plates / BUFFET_PLATES, 0, 1);
+  return { h: Math.round(50 + 36 * k), t: Math.round(24 + 24 * k), m: Math.round(20 + 24 * k), e: Math.round(10 + 14 * k) };
+}
 
 /**
  * Số ca đêm còn lại của một chỗ (buffet/ốc/kho/sạp) — ghi gọn trong `g.flags['ns_<id>']` dạng

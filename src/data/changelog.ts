@@ -24,6 +24,7 @@ export const CHANGELOG: LogEntry[] = [
       'Ván đấu dựng ngay quanh bàn thật trong CLB (neo `bida_ban` ở tâm bàn đầu tiên), người chơi đứng đầu bàn cầm cơ — không còn cảnh ván bida chạy ở chỗ khác trong quán.',
       'Bàn bida nay được VẼ trên một khung 2D phủ giữa màn hình (đúng khuôn bàn cờ của Ông Tư): thấy trọn sáu lỗ, ba bi màu, bi cái, đường ngắm nét đứt và cây cơ lùi ra theo lực. Không còn dựa vào góc nhìn 3D nên không thể bị quầy hay tường che như hai bản trước.',
       'Đường ngắm có vòng “bi ma” chỉ đúng chỗ bi cái sẽ chạm (bi khác hay băng), canh lực dễ hơn hẳn.',
+      'ĂN BUFFET giờ là mini-game thật: đứng trước băng chuyền GẮP 12 đĩa (giữ nút cho kim dâng, nhả đúng lúc) — dài hơn hẳn các ca làm việc ba lượt. Gắp càng nhiều đĩa càng no, điểm vui tới +44 (trước +14), lại sức tới +24 (trước +6) và có thêm chút nước. Tính tiền cuối bữa: bỏ dở giữa chừng không mất đồng nào.',
       'Bi cái mạnh hơn 85%: cú hết tay bây giờ ~7,2 m/s nên lăn xa thêm đúng 85% — vượt được cả chiều dài bàn 2,92 m rồi nảy băng. Vật lý chia nhỏ bước khi bi chạy nhanh nên không xuyên qua bi khác.',
       'Cây cơ không còn dính vào banh: bi lăn là cất cơ đi (đánh xong rút cơ), lúc ngắm thì đầu cơ lùi hẳn ra khỏi mặt bi và lùi thêm khi giữ lực.',
       'Kim lực chạy chậm một nửa (2,2 giây mỗi chiều thay vì 1,1) nên canh tay dễ hơn nhiều.',

@@ -709,16 +709,32 @@ export class Acts {
     const opts: Opt[] = [
       {
         t: `Ăn buffet — ${money(R.BUFFET_PRICE)}`,
-        sub: open ? `No ${Math.round(g.st.hunger)}/${STAT_MAX} · ăn tại chỗ, đĩa chạy vòng quanh quầy` : 'Quán mở 16h tới 1h sáng',
+        sub: open
+          ? `Suất ${R.BUFFET_PLATES} đĩa trên băng chuyền · no ${Math.round(g.st.hunger)}/${STAT_MAX} · gắp chuẩn thì vui hơn, lại sức, thêm chút nước`
+          : 'Quán mở 16h tới 1h sáng',
         off: !open || g.cash < R.BUFFET_PRICE,
         fn: () => {
-          if (!R.spend(g, R.BUFFET_PRICE, 'food')) return;
-          R.advance(g, 75, this.act());
-          // Ăn buffet thì no căng, khát nước, nhưng tinh thần lên hẳn — ăn no ở chỗ đông người là một cái thú.
-          R.consume(g, { h: 80, t: 45, m: 14, e: 6 });
-          sfx('eat');
-          say('Ăn hết đĩa này tới đĩa khác nghen em, băng chuyền chạy hoài. No rồi thì nghỉ, đừng cố.');
-          toast(`Ăn buffet no căng: ${money(R.BUFFET_PRICE)} một suất, ăn bao nhiêu đĩa cũng được.`, 'good', 'food', true);
+          // Lượt 80 (sửa 8): ăn buffet là MINI-GAME THẬT — gắp 12 đĩa trên băng chuyền (xem
+          // `anim.startBuffetEat`). Tính tiền CUỐI BỮA: bỏ dở giữa chừng hay lỗi mở mâm thì không mất
+          // đồng nào, đúng kiểu người chơi đã dặn “đừng trừ tiền khi không chơi được”.
+          if (!open || g.cash < R.BUFFET_PRICE) return;
+          const eat = (plates: number, total: number) => {
+            if (!R.spend(g, R.BUFFET_PRICE, 'food')) { toast(`Ví không đủ ${money(R.BUFFET_PRICE)} — anh Hai cho khất, lần sau trả.`, 'warn', 'cash'); return; }
+            R.advance(g, 90, this.act());
+            const eff = R.buffetMeal(plates);
+            R.consume(g, eff);
+            sfx('eat');
+            say(plates >= total * 0.75 ? 'Ăn dữ nghen em, đĩa nào cũng vét sạch. Băng chuyền chạy hoài, cứ tự nhiên.'
+              : plates >= total * 0.4 ? 'Từ từ thôi em, gắp hụt hoài là đói bụng đó nghen.'
+              : 'Em ăn kiểu gì mà đĩa rớt lạch bạch vậy? Ngồi lại anh chỉ cách gắp.');
+            toast(`Ăn buffet ${plates}/${total} đĩa: no +${eff.h}, vui +${eff.m}, lại sức +${eff.e}, nước +${eff.t} — hết ${money(R.BUFFET_PRICE)}.`, 'good', 'food', true);
+          };
+          try {
+            ctx.anim.startBuffetEat(n, eat);
+          } catch (err) {
+            ctx.anim.stop();
+            toast(`Không mở được mâm buffet — chưa trừ đồng nào. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'cash', true);
+          }
         },
       },
       { t: 'Học công thức ở góc bếp mở', sub: `Học phí rẻ hơn ngoài tiệm (${Math.round(R.BUFFET_LEARN_MUL * 100)}%) · chủ quán chỉ tận tay`, fn: () => this.buffetLearn(n) },

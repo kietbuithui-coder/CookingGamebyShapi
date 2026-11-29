@@ -330,7 +330,7 @@ export function getDevSections(): DevSection[] {
         di('tp_cafe', 'v_cafe', 'Quán cà phê', 'Uống cà phê, nghe tin trong xóm'),
         di('tp_scrap2', 'v_scrap2', 'Vựa ve chai Bà Chín', 'Khu Dân Cư — bán ve chai cho tiện, khỏi chạy về Xóm Lao Động'),
         // ── lượt 77: khu chợ đêm gầm cầu, ngay cạnh lều người chơi ──
-        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (gầm cầu · mở 16h–1h)'),
+        di('tp_buffet', 'buffet_vao', 'Buffet Băng Chuyền 99K', 'Ăn buffet gắp 12 đĩa trên băng chuyền (vui +44, lại sức +24) · góc học công thức · ca phụ bếp (gầm cầu · mở 16h–1h)'),
         di('tp_oc', 'oc_vao', 'Quán Ốc Cô Bảy', 'Nhà mặt tiền Xóm Lao Động: ăn ốc, nhậu, phụ bưng ốc (mở 15h–1h)'),
         di('tp_kholanh', 'kholanh_vao', 'Kho Lạnh Bình Minh', 'Toà kho khu Kho Bãi: hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
         di('tp_chodo', 'chodo_vao', 'Sạp Đồ Cũ Anh Tư', 'Nhà mặt tiền Khu Dân Cư: bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
