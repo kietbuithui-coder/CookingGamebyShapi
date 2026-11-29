@@ -23,6 +23,8 @@ export class Input {
   /** Khi đặt, mọi thao tác trỏ được chuyển cho mini-game thay vì điều khiển nhân vật. */
   capture: PtrHandler | null = null; enabled = true;
   onKey: ((k: string) => void) | null = null; onStick: ((on: boolean, ox: number, oy: number, dx: number, dy: number) => void) | null = null;
+  /** Nhấc phím — mini-game một nút GIỮ/NHẢ cần biết lúc buông phím (lượt 77). */
+  onKeyUp: ((k: string) => void) | null = null;
   constructor(public el: HTMLElement) {
     el.style.touchAction = 'none';
     el.addEventListener('pointerdown', (e) => this.down(e));
@@ -43,8 +45,8 @@ export class Input {
       if (ctx.set?.mouseLock && !this.capture) ctx.ui?.toast?.({ text: 'Đã nhả con trỏ chuột. Bật lại trong Cài đặt nếu muốn xoay bằng cách rê chuột.', kind: 'info' });
     });
     window.addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (!this.keys.has(k)) this.onKey?.(k); this.keys.add(k); if (k === ' ' || k === 'tab') e.preventDefault(); });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => { this.keys.clear(); this.stick = null; this.look.clear(); this.onStick?.(false, 0, 0, 0, 0); });
+    window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); const had = this.keys.delete(k); if (had) this.onKeyUp?.(k); });
+    window.addEventListener('blur', () => { this.keys.clear(); this.stick = null; this.look.clear(); this.onStick?.(false, 0, 0, 0, 0); this.onKeyUp?.(' '); this.onKeyUp?.('e'); this.onKeyUp?.('enter'); });
   }
   private down(e: PointerEvent) {
     // Chỉ chiếm pointer khi THẬT SỰ bắt đầu điều khiển. Trước đây chiếm ngay ở mọi pointerdown:

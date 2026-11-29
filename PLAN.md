@@ -1722,3 +1722,40 @@ nhà riêng 4,48tr · cửa hàng 5,76tr. `sim/rules.ts`: `RentPlan`, `planDays`
 bảng Túi đồ hiện gói + hạn + tiền tới hạn. Nhà nghỉ thuê theo **đêm** nên không có gói tháng.
 
 **Đo:** `tsc` sạch · **686/686 test (57 tệp)** · `build:pages` OK. Thêm 2 bài ở `tests/housing.test.ts`.
+
+## Lượt 77 — mini-game thật cho mọi việc làm thêm · việc hằng ngày của Bà Năm · khu chợ đêm gầm cầu
+
+Người chơi chốt bảy việc (đợt 2 sau đợt sửa lỗi ở lượt 77a: nút trấn lột Android, bỏ bán lại hàng cấm cho băng, PIN `777123`,
+giá bao 5.000–8.000₫, event băng −60 %).
+
+**Một nút GIỮ/NHẢ dùng chung.** `anim.ts` thêm `hrStart/hrBtn/hrGrip/hrDrop/hrFinish` + `hrFill/hrHolding/hrGood/hrTotal/
+hrCount`: một nút duy nhất, giữ cho kim dâng, nhả khi kim vào `hrZone`, đủ `hrTotal` lượt là hết ca, `done(good, total)` trả kết
+quả. Bốn chỗ dùng lại: `startDockShift` (6 khay cá), `startCafeShift` (6 bàn), `startSackDrop` (đặt 3 bao), `startDeliveryTip`
+(trao 3 gói) và `startOddJob` (việc băng, ca đêm) — chạy tại chỗ người chơi đứng nên dùng được cho mọi việc.
+
+**Phải sửa UI mới bấm được:** trước đây khung mini-game chỉ báo `onCookBtn(id, true)` lúc bấm xuống. Nay `ui.ts` giữ `cookHeld`
+và báo cả `false` khi `pointerup`/`pointercancel`, và `input.ts` có `onKeyUp` để nhả bằng phím. Mini-game nấu ăn cũ đều
+`if (!down) return` nên không bị ảnh hưởng.
+
+**Công trình chỉ còn một nút.** Bỏ nút “BUÔNG XẺNG” và “Nghỉ giữa ca”; `SITE_CARTS` cho ba xe ba công đoạn (xúc đất 4,0 s,
+trộn hồ 3,0 s vùng hẹp, khuân gạch 5,0 s vùng rộng); hằng số cũ `SITE_LOADS/SITE_SHOVELS/SITE_FILL_MIN/MAX/SITE_LOAD_SECS`
+giữ nguyên cho `tests/feedback.test.ts`.
+
+**Thưởng theo tay nghề** (`rules.ts`): `dockBonus` (≥3/6 khay có thưởng, <40 % trừ tiền hàng), `cafeBonus`, `sackBonus`
+(700₫/lượt), `deliveryBonus` (1.000₫/lượt) và `gang.jobSkillBonus(pay, good, total)` (thưởng tới 25 % công, +4 uy tín khi
+≥3/4, +6 bị để ý khi <40 %). Việc băng đi qua `JOB_TURNS/JOB_STEPS/JOB_LABELS/JOB_SECS` trong `gangTalk.ts`.
+
+**Bà Năm Lửa có việc hằng ngày** (`sim/daily.ts`): 7 việc nhỏ (vác 6 bao, 1 ca cá, 1 ca bàn, 1 ca hồ, 6 ly mía, 3 đơn hàng,
+5 vỏ chai), chọn theo `(day*5 + seed%7*3) % 7`, tiến trình đọc thẳng `g.wd`, nhận công ghi `g.flags.dailyClaimDay`,
+`dailyStreak` đếm số ngày. Menu đứng đầu hội thoại bà (`dailyScreen` trong `gangTalk.ts`).
+
+**Khu chợ đêm gầm cầu** (`world/night77.ts`, gọi từ `city.ts` sau `underpass()`): năm chỗ dựng trên dải z ≈ 103,4…107,6 —
+buffet băng chuyền 99K (rộng 15 m, 10 bàn, góc học nghề `buffet_hoc`), quán ốc cô Bảy, kho lạnh Bình Minh, sạp đồ cũ anh Tư,
+CLB bida. Rác ngẫu nhiên của gầm cầu thu về z ≤ 100,5 để không mọc lọt vô quán. Năm người bán khai trong `FIXED` +
+`FIXED_ROLE` (neo `v_<id>`), năm mục trong `LANDMARKS`, thực đơn ở `acts.buffetOpts/ocOpts/coldOpts/oldOpts/bidaOpts` +
+`nightShift()` chung. `interact` không cần thêm: nhân vật cố định đã chạm-nói được.
+
+**Buffet phải ĐÔNG.** `World.cafeSeats` thêm `venue`; `npc.ts` tách `manageCafe` thành `hostVenue(venue, anchor, giờ, số khách
+ngày, số khách đêm)` và chạy cho cả `cafe`, `buffet` (3–8 người), `oc` (2–4). Ghế khai bằng `b.cafeSeat(...,'buffet')`.
+
+**Đo:** `tsc` sạch · **831/831 test (68 tệp)** · `npm run build` OK. Bài mới: `tests/dot77.test.ts` (15 bài).

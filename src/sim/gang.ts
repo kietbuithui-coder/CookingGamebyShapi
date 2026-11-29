@@ -145,7 +145,12 @@ export function buyContraband(g: Game, id: string, n = 1): 'ok' | 'poor' | 'lock
   s[id] = (s[id] ?? 0) + n;
   return 'ok';
 }
-/** Bán lại hàng cấm cho băng (băng ăn phần, nên giá thấp hơn bán lẻ). */
+/**
+ * Bán lại hàng cấm cho băng (băng ăn phần, nên giá thấp hơn bán lẻ).
+ * Lượt 77: băng **không thu lại hàng nữa** — mua rồi bán ngay tại chỗ là vòng lặp tiền vô liền nên đã bỏ.
+ * Hàm này giữ lại cho test và bản lưu cũ; giao diện không còn gọi. Muốn bán phải ra tiệm ngoài
+ * (`sellContrabandOut`).
+ */
 export function sellContraband(g: Game, id: string, n = 1): { ok: boolean; got: number } {
   const c = G.CONTRABAND[id];
   const have = g.gang?.stock?.[id] ?? 0;
@@ -157,6 +162,23 @@ export function sellContraband(g: Game, id: string, n = 1): { ok: boolean; got: 
   R.earn(g, got, 'side');
   addRespect(g, 2 * k);
   return { ok: true, got };
+}
+/**
+ * Bán hàng cấm cho **tiệm ngoài** (lượt 77): mang ra chỗ như tạp hoá Cô Ba để bán, không còn bán lại
+ * cho băng ngay tại chỗ. Giá bằng giá bán lẻ của món, nhưng **bị để ý +6** mỗi món và không được
+ * uy tín trong băng — bán ngoài là phải đi chào mua/bán nơi khác và chịu rủi ro công an.
+ */
+export function sellContrabandOut(g: Game, id: string, n = 1): { ok: boolean; got: number; heat: number } {
+  const c = G.CONTRABAND[id];
+  const have = g.gang?.stock?.[id] ?? 0;
+  if (!c || !g.gang || have <= 0) return { ok: false, got: 0, heat: 0 };
+  const k = Math.min(have, Math.max(1, Math.floor(n)));
+  g.gang.stock![id] = have - k;
+  if (g.gang.stock![id] <= 0) delete g.gang.stock![id];
+  const got = c.sell * k;
+  R.earn(g, got, 'side');
+  g.wanted = clamp(g.wanted + 6 * k, 0, 100);
+  return { ok: true, got, heat: 6 * k };
 }
 
 /** Tiền phạt khi bị bắt vì hàng cấm (chỉ tính hàng đang giữ trong kho băng). */
@@ -569,4 +591,17 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
   g.st.mood = clamp(g.st.mood - 6, 0, R.STAT_MAX);
   return { hp: -lost, rep: -6, respect: -2, cash: 0, heat: 14, mood: -6,
     line: `Bị đánh gục. Máu −${lost}, uy tín phố −6 — may mà người đi đường can.` };
+}
+
+/**
+ * TAY NGHỀ KHI LÀM VIỆC BĂNG (lượt 77) — việc băng giờ là mini-game một nút GIỮ/NHẢ chứ không còn
+ * bấm một cái ăn tiền. Kết quả mini-game quyết định phần thưởng thêm: làm khéo thì đại ca thưởng thêm
+ * tới 25% công và cộng uy tín; làm hỏng quá nửa thì bị để ý thêm (công an thấy mặt mày lảng vảng).
+ */
+export function jobSkillBonus(pay: number, good: number, total: number): { bonus: number; respect: number; heat: number } {
+  const r = total > 0 ? Math.max(0, Math.min(1, good / total)) : 0;
+  const bonus = Math.round((pay * 0.25 * r) / 1000) * 1000;
+  const respect = good >= total * 0.75 ? 4 : 0;
+  const heat = r < 0.4 ? 6 : 0;
+  return { bonus, respect, heat };
 }

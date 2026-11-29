@@ -10,9 +10,27 @@ import * as G from '../data/gang';
 import { FIXED } from '../data/people';
 import * as GG from '../sim/gang';
 import * as R from '../sim/rules';
+import * as D from '../sim/daily';
 
 /** Câu mô tả ngắn dùng ngay trong nút hội thoại (“Băng Hẻm · bậc 2/6 …”). */
 export const gangLine = (g: Game) => GG.gangLine(g);
+
+// ── Mini-game việc băng (lượt 77) ────────────────────────────────────────────────
+// Mỗi việc một kiểu canh tay riêng: canh kho thì thong thả, bốc hàng thì nhanh và dồn dập, thu nợ thì căng.
+/** Số lượt canh tay của từng việc băng. */
+export const JOB_TURNS: Record<string, number> = { gac: 4, boc: 6, giao: 5, giu: 3, thu: 5 };
+/** Ba công đoạn của mỗi việc (hiện dưới thanh tiến trình). */
+export const JOB_STEPS: Record<string, string[]> = {
+  gac: ['Đi một vòng quanh kho', 'Dòm cửa sau', 'Nghe ngóng đầu hẻm'],
+  boc: ['Bốc thùng lên vai', 'Chuyển qua xe', 'Xếp cho khỏi kêu'],
+  giao: ['Chất thùng lên xe', 'Chạy qua phố khác', 'Trao cho mối'],
+  giu: ['Giấu hàng trong nhà', 'Đi ngủ canh chừng', 'Sáng sớm trả lại'],
+  thu: ['Cầm sổ gõ cửa', 'Nói cứng một câu', 'Đếm tiền mang về'],
+};
+/** Nhãn nút của từng việc. */
+export const JOB_LABELS: Record<string, string> = { gac: 'NGÓNG', boc: 'BỐC', giao: 'CHẠY', giu: 'GIẤU', thu: 'GÕ CỬA' };
+/** Giây cho một lượt canh tay của từng việc (ngắn = khó). */
+export const JOB_SECS: Record<string, number> = { gac: 2.8, boc: 2.2, giao: 2.4, giu: 3.0, thu: 2.6 };
 import type { Npc } from './npc';
 
 export interface Opt { t: string; sub?: string; off?: boolean; fn?: () => void; }
@@ -67,6 +85,8 @@ export function gangMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
           gangMenu(host, gangId, n);
         },
       },
+      // Lượt 77: bà Năm giao việc cả cho người ngoài băng — đây là nhiệm vụ hằng ngày của bà.
+      ...(gangId === 'cho' ? [{ t: 'Bà Năm có việc gì làm không?', sub: D.dailyLine(g), fn: () => dailyScreen(host, gangId, n) }] : []),
       {
         t: 'Băng này làm những gì?',
         fn: () => host.D(n?.name ?? def.name, n, `${def.name} giữ địa bàn ${def.turf === 'cho' ? 'Chợ Xóm Chiều' : 'Xóm Lao Động'}. Việc gồm: ${G.GANG_JOB_LIST.map((j) => j.name.toLowerCase()).join(', ')}. Hàng cấm thì có ${G.CONTRA_LIST.map((c) => c.name.toLowerCase()).join(', ')} — bị bắt là phạt nặng, ngồi buồng, mất uy tín với phố. Theo thì theo, đừng phản.`, [
@@ -84,6 +104,8 @@ export function gangMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   // hộp thoại chính chỉ còn 6 mục, việc làm nằm trong sổ việc riêng.
   const rank = GG.rankOf(g), left = G.GANG_JOB_LIST.filter((j) => GG.jobLeft(g, j.id) > 0 && GG.jobWhy(g, j.id).ok).length;
   const opts: Opt[] = [
+    // Lượt 77: nhiệm vụ hằng ngày của bà Năm Lửa đứng đầu menu — mỗi ngày một việc nhỏ, làm xong nhận công.
+    ...(gangId === 'cho' ? [{ t: 'Việc bà Năm giao hôm nay', sub: D.dailyLine(g), fn: () => dailyScreen(host, gangId, n) } as Opt] : []),
     { t: 'Sổ việc hôm nay', sub: left > 0 ? `${left} việc làm được ngay · bậc ${rank.tier}/6, ăn chia ${Math.round(rank.cut * 100)}%` : 'Hôm nay hết ca rồi, mai quay lại', fn: () => jobMenu(host, gangId, n) },
     { t: 'Hàng cấm của băng', sub: GG.stockValue(g) > 0 ? `Kho đang giữ ${money(GG.stockValue(g))}` : `Bậc ${rank.tier} — mở được ${G.CONTRA_LIST.filter((c) => c.minTier <= rank.tier).length}/4 món`, fn: () => contrabandMenu(host, gangId, n) },
     { t: 'Xem băng đảng chi tiết', sub: `${def.name} · ${def.turf === 'cho' ? 'Chợ Xóm Chiều' : 'Xóm Lao Động'}`, fn: () => detailScreen(host, gangId, n) },
@@ -136,6 +158,35 @@ export function gangMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   host.D(n?.name ?? def.name, n, `${OPEN[gangId].member}\n${GG.gangLine(g)} · kho hàng cấm: ${GG.stockValue(g) > 0 ? money(GG.stockValue(g)) : 'chưa có gì'}.`, [...opts, bye]);
 }
 
+/**
+ * NHIỆM VỤ HẰNG NGÀY CỦA BÀ NĂM LỬA (lượt 77). Mỗi ngày bà giao một việc nhỏ lấy từ chính những việc
+ * người chơi vẫn làm (vác bao, bốc cá, chạy bàn, phụ hồ, ép mía, giao hàng, nhặt vỏ chai). Làm đủ thì
+ * nút “Nhận công” sáng lên — bà trả thêm tiền và cộng uy tín, không cần nói mấy câu sáo rỗng.
+ */
+export function dailyScreen(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
+  const g = host.g, t = D.dailyTask(g), p = Math.min(D.dailyProgress(g), t.need);
+  const done = D.dailyClaimed(g), ready = D.dailyReady(g);
+  const streak = D.dailyStreak(g);
+  const head = `${t.name}\n${t.desc}\n\nHôm nay: ${p}/${t.need} ${t.unit}${done ? ' — nhận công rồi.' : ready ? ' — đủ rồi, vô nhận công con.' : '.'}` +
+    (streak > 0 ? `\nCon làm cho bà ${streak} ngày rồi — người siêng bà nhớ mặt.` : '');
+  const opts: Opt[] = [];
+  if (ready) opts.push({
+    t: `Nhận công — ${money(t.pay)}`,
+    sub: `+${t.respect} uy tín băng · việc hôm nay xong`,
+    fn: () => {
+      const r = D.dailyClaim(g);
+      if (!r) { toast('Chưa xong việc mà đòi tiền hả con?', 'warn', 'cash'); dailyScreen(host, gangId, n); return; }
+      D.dailyMarkStreak(g);
+      toast(`Bà Năm trả ${money(r.pay)}: “Làm được đó. Mai bà giao việc khác.”`, 'good', 'cash', true);
+      dailyScreen(host, gangId, n);
+    },
+  });
+  else if (!done) opts.push({ t: `Chưa xong — còn ${Math.max(0, t.need - p)} ${t.unit}`, off: true });
+  opts.push({ t: 'Việc mai là gì?', sub: 'Bà không nói trước — sáng mai ghé là biết', fn: () => host.D(n?.name ?? 'Bà Năm Lửa', n, 'Việc gì thì sáng mai bà giao. Lo làm cho xong việc hôm nay đi đã.', [{ t: 'Dạ.', fn: () => dailyScreen(host, gangId, n) }]) });
+  opts.push({ t: 'Quay lại', fn: () => gangMenu(host, gangId, n) });
+  host.D(n?.name ?? 'Bà Năm Lửa', n, head, opts);
+}
+
 /** Sổ việc: mỗi việc một nút, hiện tiền thực nhận, số ca còn lại và lý do khi chưa làm được. */
 export function jobMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   const g = host.g, def = G.GANGS[gangId], rank = GG.rankOf(g);
@@ -144,16 +195,30 @@ export function jobMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
     const pay = Math.round((j.pay * (1 - rank.cut)) / 1000) * 1000;
     return {
       t: `Làm: ${j.name}`,
-      sub: chk.ok ? `${money(pay)} · ${j.mins} phút · +${j.respect} uy tín · còn ${left} ca hôm nay` : chk.why,
+      // Lượt 77: việc băng là mini-game một nút GIỮ/NHẢ — ghi rõ số lượt canh tay thay vì chỉ khoe con số tiền.
+      sub: chk.ok ? `${JOB_TURNS[j.id] ?? 4} lượt canh tay · ${money(pay)} · ${j.mins} phút · còn ${left} ca hôm nay` : chk.why,
       off: !chk.ok,
       fn: () => {
-        const r = GG.doJob(g, j.id);
-        if (!r) { toast('Không làm được việc này lúc này.', 'warn'); return; }
-        toast(`Xong việc: ${money(r.pay)}${r.got ? ` + ${r.got.n} ${contraName(r.got.id)}` : ''}.`, 'good', 'cash');
-        // Lượt 72: việc nào có cảnh thì kể lại chuyến đi, và trong cảnh có **lựa chọn** — làm tới thì ăn thêm,
-        // mà mất tinh thần/sức khoẻ/uy tín. Không còn cảnh nào “bấm một cái là xong” vô nghĩa.
-        if (G.GANG_CUTS[j.id]) cutScene(host, gangId, j.id, 0, n);
-        else jobMenu(host, gangId, n);
+        // Lượt 77: bấm phát là ăn tiền thì vô nghĩa — vào mini-game trước, xong mới trả công theo tay nghề.
+        ctx.anim.startOddJob(
+          `VIỆC BĂNG — ${j.name.toUpperCase()}`,
+          JOB_STEPS[j.id] ?? ['Nhận hàng', 'Làm cho gọn', 'Giao lại cho đại ca'],
+          JOB_LABELS[j.id] ?? 'RA TAY',
+          JOB_TURNS[j.id] ?? 4,
+          JOB_SECS[j.id] ?? 2.6,
+          (good, total) => {
+            const r = GG.doJob(g, j.id);
+            if (!r) { toast('Không làm được việc này lúc này.', 'warn'); jobMenu(host, gangId, n); return; }
+            const sk = GG.jobSkillBonus(r.pay, good, total);
+            if (sk.bonus > 0) { R.earn(g, sk.bonus, 'side'); GG.addRespect(g, sk.respect); g.wanted = clamp(g.wanted + sk.heat, 0, 100); }
+            else { g.wanted = clamp(g.wanted + sk.heat, 0, 100); }
+            toast(`Xong việc: ${money(r.pay + sk.bonus)}${r.got ? ` + ${r.got.n} ${contraName(r.got.id)}` : ''} — tay nghề ${good}/${total}${sk.bonus > 0 ? ', đại ca thưởng thêm' : ''}.${sk.heat > 0 ? ' Làm lộ liễu quá, công an để ý mặt mày.' : ''}`, sk.bonus > 0 ? 'good' : 'info', 'cash', true);
+            // Lượt 72: việc nào có cảnh thì kể lại chuyến đi, và trong cảnh có **lựa chọn** — làm tới thì ăn thêm,
+            // mà mất tinh thần/sức khoẻ/uy tín. Cảnh chạy sau mini-game để câu chuyện khớp với tay nghề vừa làm.
+            if (G.GANG_CUTS[j.id]) cutScene(host, gangId, j.id, 0, n);
+            else jobMenu(host, gangId, n);
+          },
+        );
       },
     };
   });
@@ -217,12 +282,10 @@ export function contrabandMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefi
         contrabandMenu(host, gangId, n);
       },
     });
-    if (have > 0) opts.push({
-      t: `Bán lại 1 ${c.name} — ${money(c.sell)}`, sub: `Đang giữ ${have} · bán hết thì kho sạch`, 
-      fn: () => { const r = GG.sellContraband(g, c.id, 1); if (r.ok) { toast(`Bán được ${money(r.got)}.`, 'good', 'cash'); } contrabandMenu(host, gangId, n); },
-    });
+    // Lượt 77: băng KHÔNG thu lại hàng — mua rồi bán ngay tại chỗ là lỗi tiền vô liền. Muốn bán phải
+    // mang ra tiệm ngoài (tạp hoá Cô Ba), đi chào bán nơi khác và chịu bị để ý.
   }
-  host.D(n?.name ?? def.name, n, `Hàng của băng. Băng giữ hộ trong kho, mày không phải chở trong túi — mà bị khám kho là cả hai cùng mất.\nĐang giữ: ${GG.stockValue(g) > 0 ? `${money(GG.stockValue(g))} (${Object.entries(stock).map(([id, k]) => `${k} ${contraName(id)}`).join(', ')})` : 'chưa có gì'}.`, [...opts.slice(0, 8), bye]);
+  host.D(n?.name ?? def.name, n, `Hàng của băng. Băng giữ hộ trong kho, mày không phải chở trong túi — mà bị khám kho là cả hai cùng mất.\nBăng không thu lại hàng: mua rồi muốn bán thì mang ra tiệm ngoài (tạp hoá Cô Ba) mà chào bán, bị để ý +6 mỗi món.\nĐang giữ: ${GG.stockValue(g) > 0 ? `${money(GG.stockValue(g))} (${Object.entries(stock).map(([id, k]) => `${k} ${contraName(id)}`).join(', ')})` : 'chưa có gì'}.`, [...opts.slice(0, 8), bye]);
 }
 
 /** Tên món hàng cấm viết thường — hàm nhỏ cho câu chữ ở trên gọn. */

@@ -35,7 +35,7 @@ import { LANDMARK_LIST } from '../data/landmarks';
 import { advice, pickAdvice, rememberAdvice } from '../sim/advice';
 import * as GANGTALK from './gangTalk';
 import * as GANGSIM from '../sim/gang';
-import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS } from '../data/gang';
+import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS, CONTRABAND as GANGDATA } from '../data/gang';
 import { MB, MAT } from '../gfx/mb';
 import { ingModel } from '../gfx/props';
 
@@ -255,7 +255,7 @@ export class Acts {
         this.D(who(n), n,
           on ? `Vác được ${g.wd.sacks}/${R.DOCK_SACKS_DAY} bao rồi. Còn sức thì làm tiếp!`
             : left <= 0 ? `Hôm nay em vác đủ ${R.DOCK_SACKS_DAY} bao rồi, hết hàng. Mai ra sớm nha.`
-              : `Cần người vác bao từ xe tải vô sạp gạo Bà Hai. ${money(R.DOCK_SACK_PAY)} một bao, hôm nay còn ${left} bao. Làm không?`,
+              : `Cần người vác bao từ xe tải vô sạp gạo Bà Hai. ${money(R.DOCK_SACK_PAY_MIN)}–${money(R.DOCK_SACK_PAY_MAX)} một bao (bao nặng trả cao hơn), hôm nay còn ${left} bao. Làm không?`,
           [on ? { t: 'Em nghỉ, cảm ơn anh.', fn: () => { this.job = null; ctx.player.setCarry(''); this.way = null; } }
             : { t: 'Dạ làm!', sub: `Còn ${left} bao hôm nay`, off: left <= 0, fn: () => { this.job = { kind: 'dock', carrying: false }; this.setWay('dock', 'Xe tải — lấy bao hàng'); toast('Ra đuôi xe tải lấy bao hàng, vác tới sạp gạo Bà Hai.', 'info', 'box', true); } },
             { t: 'Có ca bốc cá không anh? — 110 phút', sub: cargoLeft > 0 ? `${money(R.DOCK_WAGE_MIN)}–${money(R.DOCK_WAGE_MAX)} · còn ${cargoLeft}/${R.DOCK_SHIFTS_DAY} ca hôm nay · 4h30–10h` : `Hôm nay anh nhận đủ ${R.DOCK_SHIFTS_DAY} ca rồi`,
@@ -332,6 +332,17 @@ export class Acts {
       this.D(who(n), n, `${list}. ${c.disc ? `Bớt rồi còn ${money(total)}.` : `Hết thảy ${money(total)}.`}`, [...opts, bye]); return;
     }
     if (shop.id === 'kiosk') { const d = g.debts.find((x) => x.lender === 'tab'); if (d) opts.push({ t: `Trả sổ nợ — ${money(d.owed)}`, off: g.cash < d.owed, fn: () => { R.repay(g, d.id, d.owed); sfx('coin'); ctx.npcs.say(n, 'Sòng phẳng vậy cô quý!', 2.5, 1); } }); }
+    // Lượt 77: hàng cấm bán ra TỆM NGOÀI (băng không thu lại) — mang tới tạp hoá Cô Ba chào bán, bị để ý +6/món.
+    if (shop.id === 'kiosk' && g.gang && GANGSIM.stockValue(g) > 0) {
+      const stock = GANGSIM.stockOf(g);
+      opts.push({ t: 'Bán hàng cấm cho Cô Ba', sub: `Kho đang giữ ${money(GANGSIM.stockValue(g))} · bán ngoài thì bị để ý +6 mỗi món`, fn: () => {
+        const lines = Object.entries(stock).filter(([, k]) => k > 0).map(([id, k]) => {
+          const c = GANGDATA[id];
+          return { t: `Bán 1 ${c.name.toLowerCase()} — ${money(c.sell)}`, sub: `Đang giữ ${k} · bị để ý +6`, fn: () => { const r = GANGSIM.sellContrabandOut(g, id, 1); if (r.ok) { sfx('coin'); toast(`Bán được ${money(r.got)} cho Cô Ba. Bị để ý +${r.heat}.`, 'warn', 'cash', true); } this.shopTalk(n, shop); } };
+        });
+        this.D(who(n), n, 'Cô Ba nhìn quanh rồi nói nhỏ: “Hàng này cô mua hộ, nhưng phải kín miệng nghe chưa. Bán rồi thì đi ngay, đừng đứng đây.”', [...lines, { t: 'Thôi, để con nghĩ đã.', fn: () => this.shopTalk(n, shop) }]);
+      } });
+    }
     if (PH.canChargeAt(shop.id) && PH.hasPhone(g) && PH.battery(g) < 99) opts.push({ t: `Sạc nhờ điện thoại — ${money(PH.CHARGE_FEE)}`, sub: `Pin đang ${Math.round(PH.battery(g))}% · ngồi chờ 20 phút`, off: g.cash < PH.CHARGE_FEE, fn: () => this.phoneCharge(shop.id) });
     opts.push(...this.learnOpts(shop.id, n));
     // Thuốc đau bụng: mua ngay tại quầy nhà thuốc, uống là khỏi (lượt 41).
@@ -632,6 +643,12 @@ export class Acts {
       case 'mia_xe': return this.miaOpts(n, 'xe');
       case 'mia_quan': return this.miaOpts(n, 'quan');
       case 'site': return this.siteOpts(n);
+      // Lượt 77 — năm chỗ ở khu chợ đêm gầm cầu (buffet, ốc, kho lạnh, sạp đồ cũ, bida).
+      case 'buffet': return this.buffetOpts(n);
+      case 'oc': return this.ocOpts(n);
+      case 'kholanh': return this.coldOpts(n);
+      case 'chodo': return this.oldOpts(n);
+      case 'bida': return this.bidaOpts(n);
     }
     return [];
   }
@@ -678,6 +695,263 @@ export class Acts {
       ? 'Cô chỉ có cái máy ép quay tay này thôi. Cần ép cũ rồi, mà ép chậm nên nước không bị nóng, ngọt thanh hơn máy lớn ngoài tiệm.'
       : 'Máy ép chú mua lại của cái tiệm nước mía ngoài chợ Bình Điền. Mía thì bữa nào cũng lấy một bó, ép hết trong ngày — để qua đêm là chua, chú không bán.', [{ t: 'Ra vậy.' }]) });
     return opts;
+  }
+
+  // ═════════════════ NGÀY 77 — KHU CHỢ ĐÊM GẦM CẦU: NĂM CHỖ MỚI ═════════════════
+
+  /**
+   * BUFFET BĂNG CHUYỀN 99K — chỗ rộng nhất khu chợ đêm. Ba việc: ăn buffet, học công thức ở góc bếp mở,
+   * và làm một ca phụ bếp (mini-game một nút GIỮ/NHẢ như các ca khác, xem `ctx.anim.startOddJob`).
+   */
+  private buffetOpts(n: Npc): Opt[] {
+    const g = this.g, h = hourOf(g), open = R.buffetOpenAt(h), say = (t: string) => ctx.npcs.say(n, t, 3, 1);
+    const left = R.nightShiftLeft(g, 'buffet', 2), pay = R.BUFFET_WORK_PAY;
+    const opts: Opt[] = [
+      {
+        t: `Ăn buffet — ${money(R.BUFFET_PRICE)}`,
+        sub: open ? `No ${Math.round(g.st.hunger)}/${STAT_MAX} · ăn tại chỗ, đĩa chạy vòng quanh quầy` : 'Quán mở 16h tới 1h sáng',
+        off: !open || g.cash < R.BUFFET_PRICE,
+        fn: () => {
+          if (!R.spend(g, R.BUFFET_PRICE, 'food')) return;
+          R.advance(g, 75, this.act());
+          // Ăn buffet thì no căng, khát nước, nhưng tinh thần lên hẳn — ăn no ở chỗ đông người là một cái thú.
+          R.consume(g, { h: 80, t: 45, m: 14, e: 6 });
+          sfx('eat');
+          say('Ăn hết đĩa này tới đĩa khác nghen em, băng chuyền chạy hoài. No rồi thì nghỉ, đừng cố.');
+          toast(`Ăn buffet no căng: ${money(R.BUFFET_PRICE)} một suất, ăn bao nhiêu đĩa cũng được.`, 'good', 'food', true);
+        },
+      },
+      { t: 'Học công thức ở góc bếp mở', sub: `Học phí rẻ hơn ngoài tiệm (${Math.round(R.BUFFET_LEARN_MUL * 100)}%) · chủ quán chỉ tận tay`, fn: () => this.buffetLearn(n) },
+      {
+        t: `Xin phụ bếp một ca — ${money(pay)}`,
+        sub: !open ? 'Ngoài giờ mở quán' : left <= 0 ? 'Hôm nay làm đủ 2 ca rồi' : `20 phút · còn ${left}/2 ca hôm nay`,
+        off: !open || left <= 0 || g.st.energy < 22,
+        fn: () => this.nightShift(n, 'buffet', 'PHỤ BẾP BUFFET', ['Gắp đĩa lên băng chuyền', 'Thay đĩa nguội', 'Dọn bàn cho khách mới'], 'GẮP ĐĨA', 5, 2.6, pay, 'Anh Hai gật: “Khéo tay đó, mai vô nữa nghen.”'),
+      },
+    ];
+    return opts;
+  }
+
+  /** Góc bếp mở của buffet: dạy công thức của chính quán, không đòi quen biết như ngoài tiệm. */
+  private buffetLearn(n: Npc) {
+    const g = this.g;
+    const pool = RECIPE_LIST.filter((r) => r.learn && !g.rec[r.id].known).sort((a, b) => a.ref - b.ref).slice(0, 6);
+    if (!pool.length) { ctx.npcs.say(n, 'Mấy món anh biết em học hết rồi, còn gì đâu mà chỉ.', 3, 1); return; }
+    this.D(who(n), n, 'Anh Hai chỉ qua góc bếp mở: “Đứng đây coi anh làm. Công thức nhà anh không giấu — trả tiền công dạy là được, học xong đem về bán ở gánh của em.”', [
+      ...pool.map((r) => {
+        const cost = round1k((r.learn!.cost) * R.BUFFET_LEARN_MUL);
+        return {
+          t: `Học ${r.name} — ${money(cost)}`,
+          sub: `Bán tham khảo ${money(r.ref)}/phần · cần tay nghề cấp ${r.learn!.skill}`,
+          off: g.cash < cost || R.level(g) < r.learn!.skill,
+          fn: () => {
+            if (!R.spend(g, cost, 'other')) return;
+            g.rec[r.id].known = true; sfx('learn');
+            toast(`Học được ${r.name} ở góc bếp mở của buffet!`, 'good', 'star', true);
+            ctx.npcs.say(n, 'Nhớ canh lửa nghen — món này lửa lớn là khét liền.', 3, 1);
+            bus.emit('save', 'hoc mon buffet');
+            this.buffetLearn(n);
+          },
+        };
+      }),
+      { t: 'Để bữa khác.' },
+    ]);
+  }
+
+  /** QUÁN ỐC CÔ BẢY — ăn ốc, nhậu với mấy anh xe ôm, hoặc xin một ca bưng ốc. */
+  private ocOpts(n: Npc): Opt[] {
+    const g = this.g, h = hourOf(g), open = R.ocOpenAt(h), say = (t: string) => ctx.npcs.say(n, t, 2.8, 1);
+    const left = R.nightShiftLeft(g, 'oc', 2);
+    return [
+      {
+        t: `Một dĩa ốc xào — ${money(R.OC_PRICE)}`,
+        sub: open ? `Đỡ đói, cay xè, ngồi ăn tại chỗ` : 'Quán mở 15h tới 1h sáng',
+        off: !open || g.cash < R.OC_PRICE,
+        fn: () => {
+          if (!R.spend(g, R.OC_PRICE, 'food')) return;
+          R.advance(g, 40, this.act());
+          // Đồ ăn vỉa hè: ngon, nhưng ruột yếu thì dễ đau — dùng đúng cách tính rủi ro chung của game.
+          R.consume(g, { h: 34, m: 7, t: 8 }, R.stomachChance(g, { bought: true, risky: 0.12 }));
+          sfx('eat'); say('Ốc này cô xào bơ tỏi, cay lắm đó. Ăn không nổi thì kêu cô bớt ớt.');
+        },
+      },
+      {
+        t: `Nhậu với mấy anh xe ôm — ${money(R.OC_DRINK_PRICE)}`,
+        sub: 'Tinh thần lên nhiều, uy tín phố lên · nhưng say thì hại sức, hôi mùi bia',
+        off: !open || g.cash < R.OC_DRINK_PRICE,
+        fn: () => {
+          if (!R.spend(g, R.OC_DRINK_PRICE, 'food')) return;
+          R.advance(g, 70, this.act());
+          R.consume(g, { h: 26, t: 30, m: 20, hy: -8, e: -3 });
+          g.st.health = clamp(g.st.health - 4, 1, STAT_MAX);
+          g.rep = clamp(g.rep + 0.5, 0, 100);
+          sfx('drink'); say('Ngồi đây chút đi em, mấy ảnh kể chuyện đường phố nghe vui lắm.');
+          toast('Nhậu ốc một bữa với mấy anh xe ôm: vui, mà sáng mai người hơi mệt.', 'info', 'beer', true);
+        },
+      },
+      {
+        t: `Phụ bưng ốc một ca — ${money(R.OC_WORK_PAY)}`,
+        sub: !open ? 'Ngoài giờ bán' : left <= 0 ? 'Hôm nay làm đủ 2 ca rồi' : `còn ${left}/2 ca hôm nay`,
+        off: !open || left <= 0 || g.st.energy < 18,
+        fn: () => this.nightShift(n, 'oc', 'BƯNG ỐC', ['Bưng dĩa ra bàn', 'Đổi thùng bia', 'Dọn bàn khách về'], 'BƯNG DĨA', 4, 2.6, R.OC_WORK_PAY, 'Cô Bảy cười: “Nhanh đó, tối mai qua nữa nghen con.”'),
+      },
+    ];
+  }
+
+  /** KHO LẠNH BÌNH MINH — mua hải sản/đá giá sỉ, bán cá cho kho, xin ca khuân hàng lạnh. */
+  private coldOpts(n: Npc): Opt[] {
+    const g = this.g, h = hourOf(g), open = R.coldOpenAt(h), say = (t: string) => ctx.npcs.say(n, t, 2.8, 1);
+    const left = R.nightShiftLeft(g, 'kho', 2);
+    const fish = ['ca', 'tom', 'muc', 'cua'] as const;
+    const opts: Opt[] = [{
+      t: 'Mua một bọc đá cây — 12.000₫',
+      sub: `Giữ đồ tươi trong thùng · kho bán rẻ hơn tạp hoá`,
+      off: !open || g.cash < 12000 || R.bagWeight(g) > R.carryCap(g),
+      fn: () => {
+        if (!R.spend(g, 12000, 'food')) return;
+        addStack(g.bag, { id: 'da', n: 4, fresh: 100, q: 1, cost: 12000 });
+        sfx('pick'); say('Đá cây mới ra lò, bỏ vô thùng là tươi được mấy bữa.');
+        toast('Mua 4 cục đá cây ở kho lạnh.', 'good', 'box');
+      },
+    }];
+    // Hải sản tươi bán theo giá sỉ, rẻ hơn chợ chừng 12 % — nhưng phải mua nguyên bọc.
+    for (const id of fish) {
+      const d = INGS[id]; if (!d) continue;
+      const pack = 3, price = round1k(d.price * pack * R.COLD_SELL_MUL);
+      opts.push({
+        t: `Mua ${pack} ${d.unit} ${d.name.toLowerCase()} — ${money(price)}`,
+        sub: !open ? 'Kho đóng cửa (4h–21h)' : `Tươi 95% · giá sỉ rẻ hơn chợ`,
+        off: !open || g.cash < price,
+        fn: () => {
+          if (!R.spend(g, price, 'cogs')) return;
+          addStack(g.bag, { id, n: pack, fresh: 95, q: 0.95, cost: price });
+          sfx('pick'); say('Cân đủ đó, cá về sáng nay, còn lạnh nguyên.');
+        },
+      });
+    }
+    // Bán lại hải sản trong túi — kho thu cao hơn vựa, khỏi phải ra chợ.
+    const have = g.bag.filter((s) => fish.includes(s.id as typeof fish[number]) && s.n > 0);
+    if (have.length) {
+      const sum = have.reduce((a, s) => a + Math.round(INGS[s.id].price * s.n * R.COLD_BUY_MUL), 0);
+      opts.push({
+        t: `Bán hải sản trong túi — ${money(sum)}`,
+        sub: have.map((s) => `${s.n} ${INGS[s.id].unit} ${INGS[s.id].name.toLowerCase()}`).join(' · '),
+        fn: () => {
+          let got = 0;
+          for (const s of have) { got += Math.round(INGS[s.id].price * s.n * R.COLD_BUY_MUL); s.n = 0; }
+          g.bag = g.bag.filter((s) => s.n > 0);
+          R.earn(g, got, 'side'); sfx('coin'); say('Cá tươi vầy chú cân hết. Lần sau có hàng cứ đem vô.');
+          toast(`Bán hải sản cho kho: ${money(got)}.`, 'good', 'cash', true);
+        },
+      });
+    }
+    opts.push({
+      t: `Khuân hàng lạnh một ca — ${money(R.COLD_WORK_PAY)}`,
+      sub: !open ? 'Kho đóng cửa (4h–21h)' : left <= 0 ? 'Hôm nay làm đủ 2 ca rồi' : `Lạnh thấu xương · còn ${left}/2 ca`,
+      off: !open || left <= 0 || g.st.energy < 26,
+      fn: () => this.nightShift(n, 'kho', 'KHUÂN HÀNG KHO LẠNH', ['Vô buồng lấy hàng', 'Cân, ghi sổ', 'Chuyển ra thùng đá'], 'KHUÂN THÙNG', 5, 2.4, R.COLD_WORK_PAY, 'Chú Bình: “Được đó, đêm nào có xe là chú gọi.”'),
+    });
+    return opts;
+  }
+
+  /** SẠP ĐỒ CŨ ANH TƯ — bán ve chai/đồ cũ giá cao hơn vựa, mua đồ cũ hên xui, làm một ca dọn sạp. */
+  private oldOpts(n: Npc): Opt[] {
+    const g = this.g, h = hourOf(g), open = R.oldOpenAt(h), say = (t: string) => ctx.npcs.say(n, t, 2.8, 1);
+    const left = R.nightShiftLeft(g, 'sap', 2);
+    const opts: Opt[] = [];
+    const list = JUNK_LIST.filter((j) => (g.junk[j.id] ?? 0) > 0);
+    if (list.length) {
+      const sum = list.reduce((a, j) => a + Math.round(j.price * g.junk[j.id] * R.OLD_JUNK_MUL), 0);
+      opts.push({
+        t: `Bán hết đồ cũ trong người — ${money(sum)}`,
+        sub: list.map((j) => `${g.junk[j.id]} ${j.name.toLowerCase()}`).join(' · ') + ' · giá cao hơn vựa ve chai',
+        fn: () => {
+          let got = 0;
+          for (const j of list) { got += Math.round(j.price * g.junk[j.id] * R.OLD_JUNK_MUL); g.junk[j.id] = 0; }
+          R.earn(g, got, 'side'); sfx('coin'); say('Đồ còn xài được thì anh trả vầy, lời hơn vựa đó.');
+          toast(`Bán đồ cũ cho anh Tư: ${money(got)}.`, 'good', 'cash', true);
+        },
+      });
+    } else opts.push({ t: 'Bán đồ cũ', sub: 'Trong người chưa có ve chai, đồ cũ nào', off: true });
+    opts.push({
+      t: `Lựa một món đồ cũ — ${money(R.OLD_LOT_PRICE)}`,
+      sub: 'Hên xui: có khi được đồ xài được, có khi ôm cục nợ',
+      off: !open || g.cash < R.OLD_LOT_PRICE,
+      fn: () => {
+        if (!R.spend(g, R.OLD_LOT_PRICE, 'other')) return;
+        const roll = Math.random();
+        if (roll < 0.22) {
+          const gear = rnd.pick(GEAR_LIST.filter((x) => !R.has(g, x.id) && x.price <= 120000));
+          if (gear) { g.gear[gear.id] = 100; sfx('good'); toast(`Lượm được ${gear.name}! Anh Tư không biết món này còn xài được.`, 'good', 'star', true); say('Ủa cái đó hả… thôi bán rồi, anh không lấy lại đâu.'); }
+          else { R.earn(g, 60000, 'side'); toast('Trong đống đồ có cái đồng hồ cũ, bán lại được 60.000₫!', 'good', 'cash', true); }
+        } else if (roll < 0.6) {
+          const j = rnd.pick(JUNK_LIST); g.junk[j.id] = (g.junk[j.id] ?? 0) + 1;
+          sfx('pick'); toast(`Được một ${j.name.toLowerCase()} — đem bán lại cũng được vài nghìn.`, 'info', 'box');
+        } else { sfx('nope'); toast('Món đó hỏng thật, bỏ đi. Anh Tư cười: “Đồ cũ mà em, hên xui.”', 'warn'); say('Anh nói rồi, đồ cũ hên xui. Bữa sau lựa kỹ hơn.'); }
+      },
+    });
+    opts.push({
+      t: `Dọn sạp một ca — ${money(R.OLD_WORK_PAY)}`,
+      sub: !open ? 'Sạp đóng cửa (7h–23h)' : left <= 0 ? 'Hôm nay làm đủ 2 ca rồi' : `Sắp xếp, lau đồ · còn ${left}/2 ca`,
+      off: !open || left <= 0 || g.st.energy < 15,
+      fn: () => this.nightShift(n, 'sap', 'DỌN SẠP ĐỒ CŨ', ['Khiêng đồ ra trước sạp', 'Lau, thử máy', 'Xếp lại cho gọn'], 'KHIÊNG ĐỒ', 4, 2.8, R.OLD_WORK_PAY, 'Anh Tư gật: “Gọn rồi đó, mai qua nữa nghen.”'),
+    });
+    return opts;
+  }
+
+  /** CLB BIDA HẠNG NHẤT — chơi một ván ăn thua nhỏ (mini-game canh tay), ngồi uống nước, học cơ bản. */
+  private bidaOpts(n: Npc): Opt[] {
+    const g = this.g, h = hourOf(g), open = R.bidaOpenAt(h), say = (t: string) => ctx.npcs.say(n, t, 2.8, 1);
+    return [
+      {
+        t: `Chơi một ván — ${money(R.BIDA_FEE)}`,
+        sub: 'Đánh khéo 3/3 thì ăn cược, dở quá thì mất tiền bàn',
+        off: !open || g.cash < R.BIDA_FEE,
+        fn: () => {
+          if (!R.spend(g, R.BIDA_FEE, 'other')) return;
+          R.advance(g, 20, this.act());
+          ctx.anim.startOddJob('CLB BIDA HẠNG NHẤT', ['Ngắm đường bi', 'Đánh nhẹ tay', 'Kết thúc ván'], 'ĐÁNH BI', 3, 3.0, (good, total) => {
+            R.consume(g, { e: -4, m: 6, t: -2 });
+            if (good >= 3) { R.earn(g, R.BIDA_WIN, 'side'); g.rep = clamp(g.rep + 0.2, 0, 100); sfx('good'); toast(`Thắng ván bida: ăn cược ${money(R.BIDA_WIN)} — trừ tiền bàn vẫn lời.`, 'good', 'cash', true); say('Tay cơ cứng đó em, ván sau chấp em một bi.'); }
+            else if (good >= 2) { sfx('ok'); toast('Ván này hoà, chú Chín trả lại tiền bàn.', 'info', 'cash'); g.cash += R.BIDA_FEE; }
+            else { sfx('nope'); toast(`Thua ván bida, mất ${money(R.BIDA_FEE)} tiền bàn.`, 'warn', 'cash'); say('Từ từ em, bida là nghề canh tay, chơi hoài mới quen.'); }
+          });
+        },
+      },
+      {
+        t: 'Ngồi uống nước, coi người ta chơi — 5.000₫',
+        sub: 'Nghỉ chân, tinh thần lên',
+        off: !open || g.cash < 5000,
+        fn: () => { if (!R.spend(g, 5000, 'food')) return; R.advance(g, 25, this.act()); R.consume(g, { t: 20, m: 9, e: 2 }); sfx('drink'); say('Ngồi đó đi, chú để đèn sáng cho coi.'); },
+      },
+      {
+        t: 'Hỏi chú Chín cách cầm cơ',
+        sub: 'Miễn phí · học một chút thì đánh khéo hơn',
+        fn: () => {
+          R.advance(g, 15, this.act());
+          ctx.npcs.say(n, 'Cầm cơ lỏng tay thôi, khuỷu tay làm trụ. Mắt ngắm đường bi, tay đẩy đều — đừng giật.', 4, 1);
+          toast('Chú Chín chỉ cách cầm cơ: lần chơi sau canh tay dễ hơn.', 'info', 'star');
+        },
+      },
+    ];
+  }
+
+  /**
+   * MỘT CA ĐÊM Ở KHU CHỢ ĐÊM (lượt 77) — dùng chung cho buffet, quán ốc, kho lạnh, sạp đồ cũ.
+   * Vào mini-game một nút GIỮ/NHẢ (`startOddJob`), xong mới trả công; tay nghề quyết định tiền thưởng thêm.
+   */
+  private nightShift(n: Npc, key: string, title: string, steps: string[], label: string, turns: number, secs: number, pay: number, line: string) {
+    const g = this.g;
+    ctx.anim.startOddJob(title, steps, label, turns, secs, (good, total) => {
+      R.nightShiftTake(g, key);
+      R.earn(g, pay, 'side');
+      R.consume(g, { e: -12, h: -4, hy: -3 });
+      const bonus = Math.round((pay * 0.3 * good) / total / 1000) * 1000;
+      if (bonus > 0) R.earn(g, bonus, 'side');
+      sfx('coin');
+      ctx.npcs.say(n, line, 3, 1);
+      toast(`Xong ca: ${money(pay + bonus)}${bonus > 0 ? ` (thưởng ${money(bonus)} vì làm khéo ${good}/${total})` : ''}.`, 'good', 'cash', true);
+    });
   }
 
   /** Công trình thi công: xin một ca phụ hồ. Chỉ ban ngày, tối đa `R.SITE_SHIFTS_DAY` ca/ngày. */
@@ -912,10 +1186,14 @@ export class Acts {
     const j = this.job, g = this.g; if (j?.kind !== 'dock' || !j.carrying) return; j.carrying = false; ctx.player.setCarry('');
     // Đã lấy bao trên vai từ trước mà hôm nay vác đủ trần rồi thì trả bao lại, không trả tiền — nếu không sẽ vác lố.
     if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi, trả bao lại cho anh Sáu. Mai ra sớm nha.`, 'info', 'box'); return; }
-    g.wd.sacks++; R.earn(g, R.DOCK_SACK_PAY, 'side'); sfx('coin'); g.st.energy = clamp(g.st.energy - 2.5, 0, STAT_MAX); g.st.hunger = clamp(g.st.hunger - 1.2, 0, STAT_MAX); g.st.hygiene = clamp(g.st.hygiene - 1, 0, STAT_MAX);
-    ctx.ui.float(`+${money(R.DOCK_SACK_PAY)}`, { x: ctx.player.x + ctx.player.fwd[0], y: 1.3, z: ctx.player.z + ctx.player.fwd[1] }, 'good');
-    if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi! Kiếm được ${money(R.DOCK_SACKS_DAY * R.DOCK_SACK_PAY)}.`, 'good', 'cash'); }
+    // Lượt 77: mỗi bao một giá trong khoảng 5.000–8.000₫ (trước cố định một giá) — bao nặng hơn trả cao hơn.
+    const pay = R.sackPay(Math.random());
+    g.wd.sacks++; R.earn(g, pay, 'side'); sfx('coin'); g.st.energy = clamp(g.st.energy - 2.5, 0, STAT_MAX); g.st.hunger = clamp(g.st.hunger - 1.2, 0, STAT_MAX); g.st.hygiene = clamp(g.st.hygiene - 1, 0, STAT_MAX);
+    ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x + ctx.player.fwd[0], y: 1.3, z: ctx.player.z + ctx.player.fwd[1] }, 'good');
+    if (R.sacksLeft(g) <= 0) { this.job = null; this.way = null; toast(`Vác đủ ${R.DOCK_SACKS_DAY} bao hôm nay rồi!`, 'good', 'cash'); }
     else { this.setWay('dock', `Xe tải — lấy bao hàng (còn ${R.sacksLeft(g)} bao)`); toast(`Còn ${R.sacksLeft(g)} bao nữa là hết hàng hôm nay.`, 'info', 'box'); }
+    // Lượt 77: đặt bao xuống cho gọn — mini-game một nút, đặt khéo thì bà Hai thưởng thêm.
+    ctx.anim.startSackDrop();
   }
   dishes() {
     const a = ctx.world.anchors.sink, g = this.g, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
@@ -987,6 +1265,8 @@ export class Acts {
       if (who) { ctx.npcs.say(who, late ? 'Trễ vậy hả chú em… thôi để đó tui trả nửa.' : 'Đủ rồi, cảm ơn chú em nha!', 3.2, 1); ctx.npcs.remove(who); this.receiver = null; }
       toast(late ? `Giao trễ, chủ nhà chỉ trả ${money(pay)}.` : `Giao hàng đúng hẹn: nhận ${money(pay)}.`, late ? 'warn' : 'good', 'box', true);
       g.rep = clamp(g.rep + (late ? 0 : 0.2), 0, 100);
+      // Lượt 77: trao gói cho gọn gàng — mini-game một nút, trao khéo thì được boa thêm.
+      if (!late) ctx.anim.startDeliveryTip(j.x, j.z, ctx.player.yaw);
     }
   }
 
@@ -1569,19 +1849,50 @@ export class Acts {
   }
   /** Công một ca chạy bàn: theo uy tín và tinh thần lúc nhận việc. */
   cafePay() { const g = this.g; return R.cafeWage(g.rep, g.st.mood); }
+  /** Tiền boa ca chạy bàn theo mini-game bưng khay (lượt 77) — luật ở `R.cafeBonus`. */
+  cafeBonusPay(good: number, tables: number) {
+    const g = this.g, bonus = R.cafeBonus(good, tables);
+    if (bonus > 0) { R.earn(g, bonus, 'side'); toast(`Khách boa thêm ${money(bonus)} vì bưng khéo — ${good}/${tables} bàn không đổ.`, 'good', 'cash', true); }
+    else if (bonus < 0) { R.spend(g, -bonus, 'other'); toast(`Làm đổ mất ${money(-bonus)} tiền ly tách, chủ trừ vào công. Lần sau giữ khay cho vững nghen.`, 'warn', 'cash', true); }
+    ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
+    sfx(bonus >= 0 ? 'coin' : 'nope');
+  }
+  /** Thưởng đặt bao gạo nhẹ tay ở sạp Bà Hai (lượt 77) — luật ở `R.sackBonus`. */
+  sackBonusPay(good: number, total: number) {
+    const g = this.g, bonus = R.sackBonus(good, total);
+    if (bonus > 0) { R.earn(g, bonus, 'side'); toast(`Bà Hai thưởng thêm ${money(bonus)} vì đặt bao nhẹ tay — ${good}/${total} bao ngay ngắn.`, 'good', 'cash', true); }
+    else toast(`Đặt hỏng cả ${total} bao, gạo đổ ra đất — bà Hai không thưởng đồng nào.`, 'info', 'box', true);
+    if (bonus > 0) ctx.ui.float(`+${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, 'good');
+  }
+  /** Tiền boa giao hàng theo mini-game trao gói (lượt 77) — luật ở `R.deliveryBonus`. */
+  deliveryBonusPay(good: number, total: number) {
+    const g = this.g, bonus = R.deliveryBonus(good, total);
+    if (bonus > 0) { R.earn(g, bonus, 'side'); g.rep = clamp(g.rep + 0.3 * good, 0, 100); toast(`Giao gọn gàng nên được boa thêm ${money(bonus)} — ${good}/${total} lần trao đẹp.`, 'good', 'cash', true); }
+    else toast('Trao gói hớ hênh quá, người nhận không boa đồng nào.', 'info', 'box', true);
+    if (bonus > 0) ctx.ui.float(`+${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, 'good');
+  }
+  /** Tiền thưởng ca bốc cá theo mini-game vác khay (lượt 77) — luật ở `R.dockBonus`. */
+  dockBonusPay(good: number, crates: number) {
+    const g = this.g, bonus = R.dockBonus(good, crates);
+    if (bonus > 0) { R.earn(g, bonus, 'side'); toast(`Anh Sáu thưởng thêm ${money(bonus)} vì đặt khay gọn — ${good}/${crates} khay không rơi cá.`, 'good', 'cash', true); }
+    else if (bonus < 0) { R.spend(g, -bonus, 'other'); toast(`Làm rơi cá mất ${money(-bonus)} tiền hàng, anh Sáu trừ vào công. Lần sau đặt cho nhẹ tay nghen.`, 'warn', 'cash', true); }
+    ctx.ui.float(`${bonus >= 0 ? '+' : ''}${money(bonus)}`, { x: ctx.player.x, y: 1.4, z: ctx.player.z }, bonus >= 0 ? 'good' : 'bad');
+    sfx(bonus >= 0 ? 'coin' : 'nope');
+  }
   private cafeShift(garden = false) {
     const g = this.g, h = hourOf(g);
     if (R.cafeShiftsLeft(g) <= 0) { toast(`Hôm nay bạn đã chạy đủ ${R.CAFE_SHIFTS_DAY} ca rồi — chủ quán sợ mang tiếng bóc lột, mai quay lại nhé.`, 'info', 'clock'); return; }
     if (g.st.energy < 28) { toast('Mệt quá rồi, xin ca này chủ quán cũng không dám nhận. Ăn ngủ rồi quay lại.', 'bad', 'bolt'); return; }
     if (h < (garden ? 6.5 : 6) || h >= 22) { toast(`Quán chỉ nhận người chạy bàn từ ${garden ? '6h30' : '6h'} tới 22h.`, 'info', 'clock'); return; }
-    const pay = this.cafePay(), tip = Math.round(round1k(Math.random() * 8000 + (g.st.mood > 60 ? 6000 : 0)));
+    // Lượt 77: tiền công trả trước, tiền boa theo mini-game bưng khay (trước là boa ngẫu nhiên).
+    const pay = this.cafePay();
     R.advance(g, 60, this.act());
-    R.earn(g, pay + tip, 'side');
+    R.earn(g, pay, 'side');
     R.consume(g, { e: -18, h: -3, t: -7, m: -2 });
     g.wd.cafeShifts = (g.wd.cafeShifts ?? 0) + 1;
     const left = R.cafeShiftsLeft(g);
-    ctx.ui.float(`+${money(pay + tip)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
-    sfx('coin'); toast(`Chạy bàn một ca: ${money(pay)} công + ${money(tip)} tiền boa. Mỏi chân nhưng có tiền.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ca hôm nay rồi (${R.CAFE_SHIFTS_DAY} ca/ngày).`), 'good', 'cash', true);
+    ctx.ui.float(`+${money(pay)}`, { x: ctx.player.x, y: 1.3, z: ctx.player.z }, 'good');
+    sfx('coin'); toast(`Chạy bàn một ca: nhận ${money(pay)} công. Bưng khéo thì khách boa thêm.` + (left > 0 ? ` Còn ${left} ca hôm nay.` : ` Hết ca hôm nay rồi (${R.CAFE_SHIFTS_DAY} ca/ngày).`), 'good', 'cash', true);
     ctx.anim.startCafeShift(garden);
   }
   /** Ca bốc vác ở cầu cảng — việc nặng, trả cao, chỉ buổi sáng. */

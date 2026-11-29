@@ -88,7 +88,8 @@ export const EVENT_LIST: EventDef[] = [
   { id: 'kiem_tra', name: 'Kiểm tra vệ sinh', text: 'Đoàn kiểm tra an toàn thực phẩm đang đi từng quầy.', icon: 'badge', dur: 3, w: 1.3, cool: 4, minDay: 3, hours: [9, 17], need: 'open', actor: 'inspector', danger: true },
   { id: 'phe_binh', name: 'Nhà phê bình ghé thăm', text: 'Nghe đồn có nhà phê bình ẩm thực đang dạo quanh khu này…', icon: 'pen', dur: 3, w: 1, cool: 6, minDay: 4, hours: [10, 19], need: 'rep20', actor: 'critic' },
   { id: 'khach_vip', name: 'Khách VIP', text: 'Một vị khách sang trọng đang tìm món ngon đường phố.', icon: 'star', dur: 3, w: 0.8, cool: 6, minDay: 5, hours: [10, 20], need: 'rep40', actor: 'vip' },
-  { id: 'bao_ke', name: 'Thu tiền bảo kê', text: 'Đàn em Hùng Sẹo đang đi thu "phí bảo kê" trong hẻm.', icon: 'skull', dur: 3, w: 1.6, cool: 2, minDay: 2, hours: [9, 19], need: 'spot_hem', actor: 'gang', danger: true },
+  // Lượt 77: tần suất sự kiện băng đảng giảm 60% (trọng số gieo × 0,4) — trước đây gặp quá dày.
+  { id: 'bao_ke', name: 'Thu tiền bảo kê', text: 'Đàn em Hùng Sẹo đang đi thu "phí bảo kê" trong hẻm.', icon: 'skull', dur: 3, w: 0.64, cool: 2, minDay: 2, hours: [9, 19], need: 'spot_hem', actor: 'gang', danger: true },
   { id: 'khach_quay', name: 'Khách quậy', text: 'Có ông khách say xỉn đang gây sự quanh đây.', icon: 'angry', dur: 2, w: 1, cool: 4, minDay: 3, hours: [11, 22], need: 'open', actor: 'rowdy', danger: true },
   { id: 'khach_quen_kho', name: 'Khách quen gặp khó', text: 'Một người khách quen đang kẹt tiền, muốn ăn chịu.', icon: 'heart', dur: 4, w: 1, cool: 4, minDay: 4, hours: [10, 19], need: 'open', actor: 'credit' },
   { id: 'trom', name: 'Trộm đêm', text: 'Dạo này khu gầm cầu hay mất trộm lắm.', icon: 'skull', dur: 8, w: 1, cool: 4, minDay: 2, hours: [21, 23], need: 'poor', theft: true, danger: true },

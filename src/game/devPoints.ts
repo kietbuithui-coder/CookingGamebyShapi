@@ -37,10 +37,13 @@ export const DEV_BUILD_TAG = CHANGELOG[0]?.tag ?? '';
  *
  * Lượt 64 — người chơi báo “chỉ nhập được số 7, chưa có nút xoá, mã quá dễ đoán”:
  * - Mã cũ `7777`: gõ tới đâu so tới đó nên chữ số ĐẦU TIÊN khác 7 là bị xoá ngay ⇒ tưởng bàn phím hỏng.
- * - Nay mã 6 số không lặp (`438 291`), và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
+ * - Nay mã 6 số, và chỉ so khi đã gõ đủ 6 số, nên gõ số nào cũng được.
  * - Số SAI thì KHÔNG nói sai ở số nào (không dò ra mã bằng cách thử từng số), xoá sạch và bắt gõ lại.
+ *
+ * Lượt 77 — người chơi dặn đổi mã thành `777123` (mã dễ nhớ cho người làm game). Vẫn 6 số và vẫn chỉ so
+ * khi gõ đủ, nên lỗi “chỉ nhập được số 7” của mã `7777` cũ không quay lại.
  */
-export const DEV_PIN = '438291';
+export const DEV_PIN = '777123';
 /** Độ dài mã PIN — dùng chung cho bàn phím số và test. */
 export const DEV_PIN_LEN = DEV_PIN.length;
 
@@ -242,32 +245,64 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 76', id: 'mx_bo_thanh_tren', tone: 'green',
-      label: '① Đã bỏ dải thanh trên cùng — bảy nút nổi trở lại như cũ',
-      sub: 'Người chơi dặn “không muốn cái thanh ở trên, trả lại như cũ”: thanh tiền · giờ · ☰ và ngăn kéo đã gỡ hẳn, màn hình chỉ còn bảy nút ở góc phải như trước lượt 73',
+      since: 'Lượt 77', id: 'mx_cho_dem', anchor: 'buffet_quay', tone: 'green',
+      label: '① Khu chợ đêm gầm cầu — năm chỗ mới ngay cạnh lều',
+      sub: 'Buffet băng chuyền 99K (rộng, đông, có góc học công thức), quán ốc cô Bảy, kho lạnh Bình Minh, sạp đồ cũ anh Tư, CLB bida Hạng Nhất — đứng đây bấm nói chuyện với anh Hai là thấy thực đơn buffet',
       run: () => {
-        ctx.ui.closePanel();
-        toast('Đã bỏ dải thanh trên cùng: bảy nút nổi ở góc phải trên như cũ, mọi máy đều vậy.', 'good', 'gear', true);
+        if (!standAt('v_buffet', 2.0, 'Khu chợ đêm gầm cầu — Buffet Băng Chuyền 99K.')) return toast('Không thấy buffet ở gầm cầu.', 'warn');
+        const n = ctx.npcs.fixed.get('buffet');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
       },
     },
     {
-      since: 'Lượt 76', id: 'mx_cham_bay_nut', tone: 'yellow',
-      label: '② Chạm thử: bảy nút nổi mở bảng ngay, ở yên',
-      sub: 'Mở Túi đồ rồi Sổ tay bằng chính hàng nút ở góc phải — bảng phải mở và Ở LẠI (lỗi “hiện ra rồi tự đóng” của lượt 75 không được tái phát khi gỡ ngăn kéo)',
+      since: 'Lượt 77', id: 'mx_buffet_hoc', anchor: 'buffet_hoc', tone: 'green',
+      label: '② Góc học công thức trong buffet — học rẻ hơn ngoài tiệm',
+      sub: 'Đứng ở góc bếp mở rồi nói chuyện với anh Hai: chọn “Học công thức ở góc bếp mở” — mỗi món rẻ hơn 30% so với học lén ở tiệm khác',
       run: () => {
-        ctx.ui.closePanel();
-        if (!ctx.g.phone) ctx.g.phone = { id: 'napgap', battery: 100 };
-        setTimeout(() => ctx.ui.panel('bag'), 200);
-        toast('Chạm Túi đồ rồi Sổ tay: bảng mở ra và ở yên, chạm lại đúng nút đó thì đóng.', 'good', 'bag', true);
+        if (!standAt('buffet_hoc', 1.8, 'Góc bếp mở của buffet — chỗ học công thức.')) return toast('Không thấy góc học nghề của buffet.', 'warn');
+        const n = ctx.npcs.fixed.get('buffet');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
       },
     },
     {
-      since: 'Lượt 76', id: 'mx_hang_nut_man_doc', tone: 'yellow',
-      label: '③ Xoay dọc xem hàng bảy nút có đè thanh chỉ số không',
-      sub: 'Hàng nút cũ được canh lại ở lượt 75: màn dọc nó nằm dưới sáu thanh đói/khát/sức bền và trên ô mục tiêu — xoay máy dọc để tự thấy',
+      since: 'Lượt 77', id: 'mx_minigame_boc_ca', anchor: 'v_m_kho', tone: 'yellow',
+      label: '③ Ca bốc cá — mini-game giữ/nhả sáu khay',
+      sub: 'Ra bến cảng xin một ca: GIỮ nút cho kim dâng, NHẢ khi kim vào vùng vàng. Đặt khéo thì anh Sáu thưởng thêm, làm rơi cá thì bị trừ vào công',
       run: () => {
-        ctx.ui.closePanel();
-        toast('Hàng bảy nút: màn dọc nằm dưới khối chỉ số, màn ngang sát mép phải. Xoay máy để xem.', 'info', 'map', true);
+        if (!standAt('dock', 2.4, 'Bến bốc hàng — ca bốc cá sáu khay.')) return toast('Không thấy bến bốc hàng.', 'warn');
+        const n = ctx.npcs.fixed.get('dock');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+        toast('Vào ca bốc cá: GIỮ nút cho kim dâng, NHẢ khi kim vào VÙNG VÀNG — sáu khay.', 'info', 'box', true);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_cong_trinh_1_nut', anchor: 'site_phu', tone: 'yellow',
+      label: '④ Công trường chỉ còn MỘT nút — ba xe, ba công đoạn',
+      sub: 'Xin ca phụ hồ rồi coi: chỉ một nút GIỮ/NHẢ, xe tự đẩy ra công trình. Xe một xúc đất, xe hai trộn hồ, xe ba khuân gạch — mỗi xe một vùng vàng khác nhau',
+      run: () => {
+        if (!standAt('v_site', 2.0, 'Chòi công trình — ca phụ hồ một nút.')) return toast('Không thấy chòi công trình.', 'warn');
+        const n = ctx.npcs.fixed.get('site');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_viec_ba_nam', anchor: 'v_m_haisan', tone: 'green',
+      label: '⑤ Bà Năm Lửa — nhiệm vụ hằng ngày',
+      sub: 'Ghé sạp cá của bà: mục “Việc bà Năm giao hôm nay” đứng đầu menu. Mỗi ngày một việc nhỏ, làm đủ thì vô nhận công (bà trả thêm tiền và cộng uy tín)',
+      run: () => {
+        if (!standAt('v_ba_nam', 1.8, 'Sạp cá Bà Năm Lửa — việc hằng ngày.')) return toast('Không thấy sạp bà Năm Lửa.', 'warn');
+        const n = ctx.npcs.fixed.get('ba_nam');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+      },
+    },
+    {
+      since: 'Lượt 77', id: 'mx_viec_bang_minigame', anchor: 'tra_ban', tone: 'yellow',
+      label: '⑥ Việc băng đảng — mini-game canh tay, không còn câu thoại khô',
+      sub: 'Nói chuyện với Hùng Sẹo, vào “Sổ việc hôm nay” rồi chọn một việc: mỗi việc một mini-game riêng, làm khéo thì thưởng thêm tới 25% công, làm hỏng thì bị để ý',
+      run: () => {
+        if (!standAt('v_shark', 1.8, 'Hùng Sẹo — sổ việc băng đảng.')) return toast('Không thấy Hùng Sẹo.', 'warn');
+        const n = ctx.npcs.fixed.get('shark');
+        if (n) setTimeout(() => ctx.acts.talk(n), 140);
       },
     },
     {
@@ -670,6 +705,12 @@ export function getDevSections(): DevSection[] {
         di('tp_net', 'v_net', 'Quán net', 'Chơi game, lướt web, sạc nhờ'),
         di('tp_cafe', 'v_cafe', 'Quán cà phê', 'Uống cà phê, nghe tin trong xóm'),
         di('tp_scrap2', 'v_scrap2', 'Vựa ve chai Bà Chín', 'Khu Dân Cư — bán ve chai cho tiện, khỏi chạy về Xóm Lao Động'),
+        // ── lượt 77: khu chợ đêm gầm cầu, ngay cạnh lều người chơi ──
+        di('tp_buffet', 'v_buffet', 'Buffet Băng Chuyền 99K', 'Ăn buffet no căng · góc học công thức · ca phụ bếp (mở 16h–1h)'),
+        di('tp_oc', 'v_oc', 'Quán Ốc Cô Bảy', 'Ăn ốc, nhậu với mấy anh xe ôm, phụ bưng ốc (mở 15h–1h)'),
+        di('tp_kholanh', 'v_kholanh', 'Kho Lạnh Bình Minh', 'Hải sản & đá giá sỉ, thu mua cá, ca khuân hàng lạnh (4h–21h)'),
+        di('tp_chodo', 'v_chodo', 'Sạp Đồ Cũ Anh Tư', 'Bán ve chai giá cao hơn vựa · mua đồ cũ hên xui (7h–23h)'),
+        di('tp_bida', 'v_bida', 'CLB Bida Hạng Nhất', 'Chơi một ván ăn thua nhỏ, uống nước coi người ta chơi (10h–2h)'),
         // ── trong nhà hàng ──
         { id: 'tp_lavabo', label: 'Bồn rửa tay trong nhà hàng', sub: 'Lắp bồn rửa (nếu chưa có) rồi đứng cạnh để thử rửa tay', run: () => {
           const g = ctx.g;
