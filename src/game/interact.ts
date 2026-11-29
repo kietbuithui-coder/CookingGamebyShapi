@@ -93,14 +93,14 @@ export class Interact {
         const n: Npc = c.ref;
         if (n.actor === 'helper' || n.actor === 'helper2') return mk(`Nói chuyện với ${n.name} — phục vụ`, () => { ctx.player.face(n.x, n.z); ctx.stall.talkHelper(n.actor === 'helper2' ? 2 : 1); }, 'Hỏi chuyện bán buôn · dặn dò · cho nghỉ việc');
         if (n.actor === 'sous' || n.actor === 'sous2') return mk(`Nói chuyện với ${n.name} — phụ bếp`, () => { ctx.player.face(n.x, n.z); ctx.stall.talkSous(n.actor === 'sous2' ? 2 : 1); }, 'Kiểm tra bếp · thúc nấu thêm món · cho nghỉ việc');
-        if (n.state === 'fixed') { const cart = A.cart && A.cart.shop === n.fixedId; return mk(cart ? `Tính tiền — ${money(A.cartTotal())}` : `Nói chuyện với ${whoIn(n)}`, () => { ctx.player.face(n.x, n.z); A.talk(n); }); }
+        if (n.state === 'fixed') { const cart = A.cart && A.cart.shop === n.fixedId; const offer = !cart && (n.fixedId === 'cafe' || n.fixedId === 'pawn') && Object.values(g.gang?.stock ?? {}).some(v => v > 0); return mk(cart ? `Tính tiền — ${money(A.cartTotal())}` : `Nói chuyện với ${whoIn(n)}`, () => { ctx.player.face(n.x, n.z); A.talk(n); }, undefined, offer ? { label: 'Chào hàng', act: () => A.offerGangGoods(n) } : undefined); }
         const ordNpc: Npc | undefined = n.state === 'queue' && n.order ? n : (n.state === 'queue' && n.data?.leader?.order ? n.data.leader : undefined);
         if (ordNpc && ordNpc.order) { const r = RECIPES[ordNpc.order.rid], have = R.readyCount(g, r.id) >= ordNpc.order.n; return mk(have ? `Giao ${ordNpc.order.n} ${r.short}` : `Làm ${r.short} cho ${ordNpc.order.group ? `đoàn ${ordNpc.order.group} người` : 'khách'}`, () => ctx.stall.serve(ordNpc), who(ordNpc) + (ordNpc.regular && known(ordNpc) ? ' · khách quen' : '')); }
         // Khách đang lựa hàng trong tiệm nhỏ: vẫn bấm nói chuyện được (họ nhờ lấy giùm món trên kệ cao).
         if (n.actor === 'browse') return mk(`Nói chuyện với ${n.name}`, () => { ctx.player.face(n.x, n.z); A.talk(n); }, 'Đang lựa hàng trong tiệm');
         if (n.state === 'toStall' || n.state === 'actor' || n.state === 'queue' || n.kind === 'actor') return null;
         if (g.stall.open) return null;
-        return mk(`Xin tiền ${whoIn(n)}`, () => { ctx.player.face(n.x, n.z); A.beg(n); });
+        return mk(`Xin tiền ${whoIn(n)}`, () => { ctx.player.face(n.x, n.z); A.beg(n); }, undefined, n.kind === 'ped' && n.arch.id !== 'congan' && Object.values(g.gang?.stock ?? {}).some(v => v > 0) ? { label: 'Chào hàng', act: () => A.offerGangGoods(n) } : undefined);
       }
       case 'stall': return mk(g.stall.open ? (R.isRestaurant(g) ? 'Nhà hàng (đang mở)' : 'Quầy hàng (đang mở bán)') : (R.isRestaurant(g) ? 'Nhà hàng bình dân' : 'Quầy hàng'), () => ctx.ui.panel('stall'), R.isRestaurant(g) ? 'Thực đơn · Sơ chế · Nhân sự & Đặt bàn · Kho' : 'Thực đơn · Sơ chế · Kho quầy');
       case 'homeStall': return mk('Mang quầy đi', () => { ctx.stall.pickUp(); }, 'Chạm để gánh lên vai', { label: 'Kho', act: () => ctx.ui.panel('stall') });

@@ -25,6 +25,8 @@ export interface Npc {
   persona?: Persona; order?: Order; patience: number; waited: number; slot: number; asked: boolean; served: boolean; barkT: number;
   parent?: Npc; onArrive?: (n: Npc) => void; hidden: boolean; talkT: number; actor?: string; data?: any; home?: { x: number; z: number; yaw: number };
   /** hành động lúc rảnh (đọc báo / uống nước / tám chuyện) và người đang nói cùng */ idleT?: number; idleT2?: number; chatWith?: number;
+  /** Ngày đã chào hàng với người đi đường này trong phiên. */
+  contraDay?: number;
   /** Bị đấm mấy lần + còn giận tới lúc nào (giây ctx.time). */ hurt?: number; madUntil?: number;
   /** nhảy tại chỗ (nhân vật phụ ở góc hip hop) */ dance?: boolean;
   /** lịch sinh hoạt: ba chỗ hay lui tới trong ngày (xem sim/life) */ plan?: string[];

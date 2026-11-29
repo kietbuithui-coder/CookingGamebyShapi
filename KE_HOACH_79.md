@@ -6,7 +6,7 @@
 - [x] Sự kiện `bang_goi`, `bang_doi`, `bang_dap` và tin xấu hàng ngày: giữ 40% các lần lẽ ra xảy ra (giảm 60%); không tăng tần suất các sự kiện khác. Các cơ chế đụng độ / trả đũa riêng không bị loại bỏ.
 
 ## Đợt 2 — lỗi băng và giao dịch hàng
-- [ ] Bỏ cửa mua rồi bán ngay cho Hùng Sẹo; chuyển sang mang hàng đi chào người qua đường hoặc mối mua cố định. Rà bản lưu cũ, tồn kho, tiền, rủi ro và chặn bán trùng; hiện rõ giá/rủi ro trước khi chọn.
+- [x] Bỏ bán lại ngay cho đại ca; đi chào người qua đường hoặc chủ cà phê Sân Vườn / Chú Lâm cầm đồ. Hàng vẫn ở kho băng và được giao khi có khách nhận (không giả vờ đưa vào túi). Nói rõ giá, xác suất, mức bị để ý và nguy cơ mất kho; kiểm bán đúng một món, từ chối giữ hàng, không bán khi hết. Có điểm thử trong menu ẩn.
 - [x] Bổ sung nút TRẤN cho cảm ứng từ bậc 4, thử chạm màn ngang và dọc; chỉ chọn người đi đường, không chọn đại ca, trẻ em hoặc công an. Không phục hồi dải thanh hay ngăn kéo.
 - [x] Đưa Bà Năm ra ngoài cửa cuốn vựa, thêm Bản đồ và điểm thử; kiểm nhân vật hiện thật và chạm mở hội thoại lúc vựa đóng.
 

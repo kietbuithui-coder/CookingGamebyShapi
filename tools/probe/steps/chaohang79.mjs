@@ -1,0 +1,21 @@
+import { boot, fresh } from '../lib.mjs';
+const nut = (re) => new Function(`const b=[...document.querySelectorAll('#dlg button')].find(x=>${re}.test(x.innerText)); if(!b)return []; b.scrollIntoView({block:'center'}); const r=b.getBoundingClientRect(); return [[r.x+r.width/2,r.y+r.height/2]];`);
+export default [boot,fresh(15*60),
+ {eval:()=>{ const game=window.__game; game.set.portraitOk=true;document.getElementById('rotate')?.classList.add('hide');game.ui.closeDialog();let g=game.g;g.cash=500000;g.gang={id:'hem',respect:200,tier:3,since:0,jobsToday:0,jobDay:-1,stock:{thuocla:1},paid:0,turfDay:-1};window.__gangMenu('hem');return true;}},
+ {wait:400}, {tapsEval:nut('/Hàng cấm của băng/')}, {wait:400},
+ {eval:()=>({menu:document.querySelector('#dlg')?.innerText, cash:window.__game.g.cash})}, {shot:'chaohang79-kho'},
+ {eval:()=>{const game=window.__game;game.ui.closeDialog();const n=game.npcs.fixed.get('cafe');game.player.place(n.x+1.2,n.z, -Math.PI/2);return {x:n.x,z:n.z};}},
+ {wait:1500}, {eval:()=>({focus:window.__game.interact.focus?.label,alt:window.__game.interact.focus?.alt?.label,altText:document.querySelector('#act .alt')?.innerText})}, {shot:'chaohang79-tiep-can'},
+ {tapsEval:()=>{const b=document.querySelector('#act .alt'),r=b.getBoundingClientRect();return [[r.x+r.width/2,r.y+r.height/2]];}}, {wait:400},
+ {eval:()=>({dialog:document.querySelector('#dlg')?.innerText, cash:window.__game.g.cash,stock:window.__game.g.gang.stock})}, {shot:'chaohang79-chao'},
+ {tapsEval:nut('/Chào Thuốc lá lậu/')},{wait:600},
+ {eval:()=>({cash:window.__game.g.cash,stock:window.__game.g.gang.stock,wanted:window.__game.g.wanted,toast:document.querySelector('#toasts')?.innerText})},
+ {waitFor:()=>window.__game.npcs.list.some(n=>n.kind==='ped'&&n.arch.id!=='congan'&&!n.hidden&&n.state==='walk'),timeout:15000},
+ {eval:()=>{const game=window.__game;game.ui.closeDialog();game.g.gang.stock.thuocla=1;const n=game.npcs.list.find(n=>n.kind==='ped'&&n.arch.id!=='congan'&&!n.hidden&&n.state==='walk');n.speed=0;game.player.place(n.x+1.1,n.z,-Math.PI/2);return n.name;}},
+ {wait:900},{eval:()=>({focus:window.__game.interact.focus?.label,alt:window.__game.interact.focus?.alt?.label})},
+ {tapsEval:()=>{const r=document.querySelector('#act .alt').getBoundingClientRect();return [[r.x+r.width/2,r.y+r.height/2]];}},{wait:300},
+ {eval:()=>document.querySelector('#dlg')?.innerText},{shot:'chaohang79-khach'},
+ {eval:()=>{window.__oldRandom=Math.random;Math.random=()=>0.99;return true;}},
+ {tapsEval:nut('/Chào Thuốc lá lậu/')},{wait:400},
+ {eval:()=>{Math.random=window.__oldRandom;return {cash:window.__game.g.cash,stock:window.__game.g.gang.stock,toast:document.querySelector('#toasts')?.innerText};}},
+];

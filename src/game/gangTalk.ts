@@ -223,12 +223,12 @@ export function rivalScreen(host: TalkHost, gangId: G.GangId, n: Npc | undefined
 /** Tên đại ca theo mã nhân vật — đọc từ danh sách nhân vật cố định để không phải chép tay hai lần. */
 function bossName(gangId: G.GangId) { return FIXED[G.GANGS[gangId].boss]?.name ?? G.GANGS[gangId].name; }
 
-/** Màn hình mua/bán hàng cấm: mỗi món một nút mua, một nút bán, kèm mức phạt nếu bị bắt. */
+/** Mua hàng của băng; phải đi chào khách bên ngoài để bán. */
 export function contrabandMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefined) {
   const g = host.g, def = G.GANGS[gangId], rank = GG.rankOf(g), bye: Opt = { t: 'Thôi, quay lại.' };
   const opts: Opt[] = [], stock = GG.stockOf(g);
   for (const c of G.CONTRA_LIST) {
-    const locked = rank.tier < c.minTier, have = stock[c.id] ?? 0;
+    const locked = rank.tier < c.minTier;
     opts.push({
       t: `Mua ${c.name} — ${money(c.buy)}`,
       sub: locked ? `Bậc ${c.minTier} trở lên mới được đụng món này` : `${c.desc} Bị bắt: phạt chừng ${money(Math.round(c.sell * c.fineMul / 1000) * 1000)}/món, +${c.jail} giờ tù.`,
@@ -241,12 +241,9 @@ export function contrabandMenu(host: TalkHost, gangId: G.GangId, n: Npc | undefi
         contrabandMenu(host, gangId, n);
       },
     });
-    if (have > 0) opts.push({
-      t: `Bán lại 1 ${c.name} — ${money(c.sell)}`, sub: `Đang giữ ${have} · bán hết thì kho sạch`, 
-      fn: () => { const r = GG.sellContraband(g, c.id, 1); if (r.ok) { toast(`Bán được ${money(r.got)}.`, 'good', 'cash'); } contrabandMenu(host, gangId, n); },
-    });
+
   }
-  host.D(n?.name ?? def.name, n, `Hàng của băng. Băng giữ hộ trong kho, mày không phải chở trong túi — mà bị khám kho là cả hai cùng mất.\nĐang giữ: ${GG.stockValue(g) > 0 ? `${money(GG.stockValue(g))} (${Object.entries(stock).map(([id, k]) => `${k} ${contraName(id)}`).join(', ')})` : 'chưa có gì'}.`, [...opts.slice(0, 8), bye]);
+  host.D(n?.name ?? def.name, n, `Hàng băng giữ hộ trong kho; mua xong phải đi chào người đi đường, chủ cà phê Sân Vườn hoặc Chú Lâm cầm đồ. Đứng gần họ và bấm “Chào hàng”. Không bán lại ngay cho đại ca. Bị khám kho vẫn mất hàng.\nĐang giữ: ${GG.stockValue(g) > 0 ? `${money(GG.stockValue(g))} (${Object.entries(stock).map(([id, k]) => `${k} ${contraName(id)}`).join(', ')})` : 'chưa có gì'}.`, [...opts.slice(0, 8), bye]);
 }
 
 /** Tên món hàng cấm viết thường — hàm nhỏ cho câu chữ ở trên gọn. */

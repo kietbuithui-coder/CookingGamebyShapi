@@ -86,7 +86,7 @@ export interface Contraband {
   name: string;
   /** Giá băng bán cho người chơi (mua vào). */
   buy: number;
-  /** Giá băng thu lại (bán ra) — thấp hơn giá bán lẻ ngoài phố, vì băng ăn phần. */
+  /** Giá khách bên ngoài trả cho một món, khi chào hàng thành công. */
   sell: number;
   /** Một đơn vị nặng bao nhiêu kg (tính vào khối lượng mang theo). */
   kg: number;

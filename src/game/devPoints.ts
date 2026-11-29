@@ -243,6 +243,17 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 78', id: 'mx_chao_hang_bang', tone: 'yellow',
+      label: 'Thử đi chào hàng cho mối cà phê',
+      sub: 'Dựng băng và một cây thuốc trong kho, đưa tới chủ cà phê Sân Vườn; chạm “Chào hàng” để xem giá, xác suất và mức bị để ý trước khi chọn.',
+      run: () => {
+        const gg = g();
+        if (!gg.gang) { gg.cash = Math.max(gg.cash, 500000); GANGSIM.joinGang(gg, 'hem'); }
+        if (gg.gang) { gg.gang.respect = Math.max(gg.gang.respect, 60); gg.gang.tier = Math.max(gg.gang.tier ?? 1, 2); gg.gang.stock ??= {}; gg.gang.stock.thuocla = Math.max(gg.gang.stock.thuocla ?? 0, 1); }
+        if (!standAt('v_cafe', 1.7, 'Đứng trước chủ cà phê, chạm Chào hàng.')) toast('Không tìm thấy chủ cà phê.', 'warn');
+      },
+    },
+    {
       since: 'Lượt 78', id: 'mx_tran_lot_mobile', tone: 'yellow',
       label: 'Thử nút trấn lột trên điện thoại',
       sub: 'Dựng băng bậc 4, đứng gần tiệm Ba Tài; chạm nút TRẤN cạnh nút đấm. Chọn người gần trong 4 m, bảng hiện cả lợi ích và nguy cơ bị báo công an.',

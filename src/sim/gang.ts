@@ -173,6 +173,19 @@ export function sellContraband(g: Game, id: string, n = 1): { ok: boolean; got: 
   return { ok: true, got };
 }
 
+/** Chào một món cho khách ngoài băng: mỗi lần chào đều tăng mức bị để ý, kể cả khi bị từ chối. */
+export type ContraBuyer = 'street' | 'cafe' | 'pawn';
+export const offerChance = (buyer: ContraBuyer) => buyer === 'street' ? 0.65 : 0.85;
+export const offerHeat = (buyer: ContraBuyer) => buyer === 'street' ? 6 : 4;
+export function offerContraband(g: Game, id: string, buyer: ContraBuyer, roll: number): { status: 'sold' | 'refused' | 'unavailable'; got: number; heat: number } {
+  if (!g.gang || !G.CONTRABAND[id] || (g.gang.stock?.[id] ?? 0) < 1 || !['street', 'cafe', 'pawn'].includes(buyer)) return { status: 'unavailable', got: 0, heat: 0 };
+  const heat = offerHeat(buyer);
+  g.wanted = clamp(g.wanted + heat, 0, 100);
+  if (roll >= offerChance(buyer)) return { status: 'refused', got: 0, heat };
+  const r = sellContraband(g, id, 1);
+  return { status: r.ok ? 'sold' : 'unavailable', got: r.got, heat };
+}
+
 /** Tiền phạt khi bị bắt vì hàng cấm (chỉ tính hàng đang giữ trong kho băng). */
 export const bustFine = (g: Game) => G.contrabandFine(g.gang?.stock ?? {});
 /** Giờ tạm giữ cộng thêm vì hàng cấm. */

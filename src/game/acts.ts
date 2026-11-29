@@ -36,7 +36,7 @@ import { advice, pickAdvice, rememberAdvice } from '../sim/advice';
 import * as GANGTALK from './gangTalk';
 import * as GANGSIM from '../sim/gang';
 import { gangBonus, GANG_MINIS, type GangMiniId } from '../sim/gangMini';
-import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS } from '../data/gang';
+import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS, CONTRA_LIST } from '../data/gang';
 import { MB, MAT } from '../gfx/mb';
 import { ingModel } from '../gfx/props';
 
@@ -1076,6 +1076,30 @@ export class Acts {
     this.working = 0.35;
     ctx.npcs.hit(best);
     P.addHeat(g, P.HEAT_PUNCH);
+  }
+
+  /** Chào hàng cho người đi đường hoặc hai mối cố định, không giao dịch với đại ca. */
+  offerGangGoods(n: Npc) {
+    const g = this.g, p = ctx.player;
+    const buyer: GANGSIM.ContraBuyer | null = n.fixedId === 'cafe' ? 'cafe' : n.fixedId === 'pawn' ? 'pawn'
+      : n.kind === 'ped' && n.arch.id !== 'congan' && n.state !== 'queue' && n.state !== 'toStall' ? 'street' : null;
+    if (!buyer || n.hidden || dist2(n.x, n.z, p.x, p.z) > 16 || !g.gang) { toast('Người mua không còn ở gần hoặc không nhận hàng.', 'warn'); return; }
+    const key = buyer === 'street' ? '' : `contraOffer_${buyer}`;
+    const used = () => buyer === 'street' ? n.contraDay === g.day : g.flags[key] === g.day + 1;
+    if (used()) { toast('Hôm nay đã chào người này rồi, hãy tìm người khác.', 'info'); return; }
+    const goods = CONTRA_LIST.filter(c => (g.gang?.stock?.[c.id] ?? 0) > 0);
+    if (!goods.length) { toast('Kho băng không còn hàng để chào.', 'info'); return; }
+    const chance = Math.round(GANGSIM.offerChance(buyer) * 100), heat = GANGSIM.offerHeat(buyer);
+    this.D(`Chào hàng cho ${n.name}`, n, `Băng giữ hàng trong kho và giao khi có khách nhận. Mỗi người chỉ chào một lần mỗi ngày; chào dù bị từ chối vẫn bị để ý +${heat}. Bị khám kho có thể mất hàng và bị phạt.`, [
+      ...goods.map(c => ({ t: `Chào ${c.name} — ${money(c.sell)}`, sub: `Còn ${g.gang!.stock?.[c.id]} · ${chance}% nhận mua · bị để ý +${heat} dù thành hay bại`, fn: () => {
+        if (used() || n.hidden || dist2(n.x, n.z, p.x, p.z) > 16) { toast('Người này đã được chào hoặc không còn ở gần.', 'warn'); return; }
+        const r = GANGSIM.offerContraband(g, c.id, buyer, Math.random());
+        if (r.status === 'unavailable') { toast('Hàng không còn trong kho.', 'warn'); return; }
+        if (buyer === 'street') n.contraDay = g.day; else g.flags[key] = g.day + 1;
+        toast(r.status === 'sold' ? `Khách nhận hàng: +${money(r.got)}; bị để ý +${r.heat}.` : `Khách từ chối, hàng vẫn còn; bị để ý +${r.heat}.`, r.status === 'sold' ? 'good' : 'warn', 'cash', true);
+        bus.emit('save', 'chao hang');
+      }})), { t: 'Thôi, không chào nữa.' },
+    ]);
   }
 
   // ───────────────────────── Đe doạ người lạ (lượt 73) ─────────────────────────
