@@ -2041,3 +2041,23 @@ trình, dù game có tự lưu.
 
 **Đo:** `tsc` sạch · `tests/savecode80.test.ts` 10 bài (gói–mở lại đúng, ngắn hơn JSON, chịu dấu cách,
 bắt lỗi cắt ký tự / sửa ký tự / mã game khác) · `npm test` xanh · dựng lại `docs/` cho bản web.
+
+## Sửa lần 13 — mã lưu ngắn lại
+
+Người chơi kêu: *“huhu cho mã ngắn tí được hong”*.
+
+**Vì sao mã dài:** bản lưu thô 5.927 ký tự JSON, riêng `rec` (61 công thức × `{known,price,on,made,best}`)
+đã 4.361 ký tự — mà phần lớn vẫn đúng như mặc định. Nén xong vẫn còn 1.848 ký tự.
+
+**Đã làm** (`sim/savecode.ts`):
+- `packSave(g)`: dựng `newGame(seed, ac)` rồi **so từng khoá**, chỉ gửi phần khác mặc định (đệ quy; mảng so
+  nguyên khối; số làm tròn 2 chữ số). Gói có dấu `p: SAVE_PACK_V = 2`.
+- `unpackSave(pack)`: ghép phần khác vào `newGame(seed, ac)` của máy đang chạy, rồi `migrate()` như cũ ⇒
+  công thức nào máy kia có mà mã không nhắc thì giữ mặc định (mã của bản cũ vẫn lên được).
+- Mã đời đầu (cả bản lưu, không có `p`) vẫn đọc được.
+
+**Đo thật** (`__sz.mts`, đã xoá): ván mới **1.848 → 63 ký tự**; ván giữa game (ngày 12, 486.500₫, có túi
+đồ, 2 quán bật bán, 6 ngày sổ sách, quen 2 người) **672 ký tự**, nạp lại đúng từng trường.
+
+**Đo test:** `tsc` sạch · `tests/savecode80.test.ts` **14 bài** (thêm: ván mới <140 ký tự, ván giữa <800 và
+nạp đúng tiến trình, gói chỉ có dòng `rec` lệch, mã đời đầu vẫn nạp được) · `npm test` xanh.

@@ -536,7 +536,7 @@ export function openPanel(ui: UI, name: string) {
       // Bảng MÃ LƯU: một ô chữ to để dán mã từ máy khác, hoặc chép mã của máy này.
       const info = saveCodeText ? saveCodeInfo(saveCodeText) : null;
       draw(`${ic('bin')} Mã lưu — chuyển sang máy khác`, [], `
-        <p class="muted" style="margin:.15em 0 .55em">Bản lưu nằm trong trình duyệt của <b>từng máy</b>. Muốn chơi tiếp trên máy khác: bấm <b>Sao chép mã</b> ở đây, gửi mã sang máy kia, rồi mở game ở máy kia → <b>Cài đặt → Xuất / nhập mã lưu</b>, dán mã vào ô này và bấm <b>Nạp mã</b>.</p>
+        <p class="muted" style="margin:.15em 0 .55em">Mã rất ngắn — ván mới chỉ vài chục ký tự, ván giữa game cỡ vài trăm; chỉ gửi phần khác mặc định nên không phải chép cả bản lưu. Bản lưu nằm trong trình duyệt của <b>từng máy</b>. Muốn chơi tiếp trên máy khác: bấm <b>Sao chép mã</b> ở đây, gửi mã sang máy kia, rồi mở game ở máy kia → <b>Cài đặt → Xuất / nhập mã lưu</b>, dán mã vào ô này và bấm <b>Nạp mã</b>.</p>
         <textarea id="sc-text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Dán mã GHDP1… vào đây rồi bấm Nạp mã" style="width:100%;height:7.5em;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78em;line-height:1.35;border:2px solid var(--line);border-radius:.5em;padding:.4em;background:#fffdf5;word-break:break-all"></textarea>
         <div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em">
           <button class="btn green" data-a="scCopy">Sao chép mã</button>
