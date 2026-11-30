@@ -102,6 +102,7 @@ export class UI {
     // LƯỢT 76: giao diện kiểu Android (dải thanh trên cùng + ngăn kéo ☰, lượt 73–75) ĐÃ BỎ HẲN. Người chơi xem
     // ảnh chụp bản trên điện thoại rồi dặn *“mình không muốn cái thanh ở trên, trả lại như cũ”* ⇒ chỉ còn bảy nút
     // nổi ở góc phải (#menub) như kiểu cổ điển, ở mọi máy. Đừng dựng lại dải thanh trừ khi người chơi đòi lại.
+    add('saved', '<b>Đã lưu</b>', 'chip hide');   // nháy lên mỗi lần lưu (xem `saveFlash`)
     add('tip', '', 'tip hide');
     add('stick', '<i></i>', 'hide'); add('cart', '', 'chip hide'); add('stallchip', '', 'chip hide'); add('toasts');
     add('cook', `<button class="btn small red quit">${ic('x')} Bỏ dở</button><div class="top"><div class="title"></div><div class="steps"></div><div class="hint"></div><div class="prog hide"><div class="meter"><div class="z"></div><div class="v"></div></div><small></small></div></div><div class="heat hide"><small>LỬA</small><div class="meter"><div class="z"></div><div class="v"></div><div class="n"></div></div></div><div class="slider hide"><i>LỬA</i></div><div class="card hide"></div><div class="custom hide"></div><div class="btns"></div>`, 'hide');
@@ -260,6 +261,17 @@ export class UI {
     bus.emit('ui', 'view');
   }
   $(id: string) { return this.E[id]; }
+  /**
+   * Nháy chữ “Đã lưu” ở góc dưới trái ~1,4 giây. Lượt 80 (sửa 11): người chơi không thấy chức năng lưu
+   * đâu cả vì game lưu ngầm — nay mỗi lần lưu (tự động hay bấm tay) đều có dấu hiệu nhìn thấy được.
+   */
+  saveFlash() {
+    const el = this.E.saved; if (!el) return;
+    el.classList.remove('hide');
+    clearTimeout(this.saveT);
+    this.saveT = window.setTimeout(() => el.classList.add('hide'), 1400);
+  }
+  private saveT = 0;
   /** Áp lại cỡ giao diện và vị trí nút (sau khi đổi cài đặt). */
   layout() { applyLayout(); }
   /**

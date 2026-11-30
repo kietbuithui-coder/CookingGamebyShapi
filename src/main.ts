@@ -1,7 +1,7 @@
 // GÁNH HÀNG ĐƯỜNG PHỐ — điểm khởi động: dựng thành phố, nối các hệ thống, vòng lặp chính, lưu/tải game.
 import * as THREE from 'three';
 import './ui/fonts.css';
-import { ctx, QUALITY, MIN_PER_SEC, SAVE_KEY, loadSettings, saveSettings, baseFov, canFullscreen, toggleFullscreen } from './game/ctx';
+import { ctx, QUALITY, MIN_PER_SEC, SAVE_KEY, SAVE_META_KEY, SaveMeta, loadSettings, saveSettings, baseFov, canFullscreen, toggleFullscreen } from './game/ctx';
 import { fontsReady, faceAtlas, FACE_COLS, FACE_ROWS } from './gfx/tex';
 import { EXPR_NAMES } from './data/expr';
 import { buildCity } from './world/city';
@@ -79,10 +79,48 @@ async function boot() {
   boot?.stage?.();
 
   // ───────── lưu / tải ─────────
-  let dirty = false, saveT = 0;
-  ctx.save = () => { if (ctx.mode === 'menu') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(ctx.g)); } catch { /* bộ nhớ đầy */ } dirty = false; saveT = 0; };
+  let dirty = false, saveT = 0, saveBlocked = false;
+  // Lượt 80 (sửa 11) — người chơi hỏi “có chức năng lưu game chưa sao hong thấy”. Game vẫn tự lưu từ
+  // lâu, nhưng không có chỗ nào báo ⇒ nay: (1) lưu xong nháy chữ “Đã lưu” trên HUD, (2) màn hình chính
+  // ghi “Chơi tiếp — Ngày N · mấy giờ”, (3) Cài đặt in mốc lưu gần nhất, (4) trình duyệt CHẶN lưu
+  // (chế độ ẩn danh, quyền lưu bị tắt) thì nói thẳng một lần, chứ không im lặng mất tiến trình.
+  ctx.lastSaveAt = 0;
+  ctx.save = () => {
+    if (ctx.mode === 'menu') return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(ctx.g));
+      const meta: SaveMeta = { at: Date.now(), day: ctx.g.day, hour: Math.floor(ctx.g.min / 60), cash: ctx.g.cash };
+      localStorage.setItem(SAVE_META_KEY, JSON.stringify(meta));
+      ctx.lastSaveAt = meta.at;
+    } catch {
+      if (!saveBlocked) {
+        saveBlocked = true;
+        toast('Trình duyệt đang CHẶN lưu trên máy này — tiến trình sẽ mất khi đóng tab. Mở bằng tab thường (không phải chế độ ẩn danh) và cho phép lưu dữ liệu trang.', 'bad', 'bin', true);
+      }
+      return;
+    }
+    dirty = false; saveT = 0;
+    ui.saveFlash();
+  };
   bus.on('save', () => { dirty = true; });
   const hasSave = () => { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } };
+  /** Đọc mốc lưu (ngày/giờ trong game + lúc lưu) để màn hình chính và Cài đặt nói rõ đang có bản lưu gì. */
+  const readMeta = (): SaveMeta | null => {
+    try { const raw = localStorage.getItem(SAVE_META_KEY); return raw ? (JSON.parse(raw) as SaveMeta) : null; } catch { return null; }
+  };
+  ctx.saveMeta = readMeta;
+  // Mã lưu để chuyển máy (lượt 80 sửa 12): xuất JSON hiện tại, nạp lại qua `migrate` rồi vào ván luôn.
+  ctx.exportSave = () => JSON.stringify(ctx.g);
+  ctx.importSave = (data: unknown): string | null => {
+    let g2: Game | null = null;
+    try { g2 = migrate(data as any); } catch { g2 = null; }
+    if (!g2) return 'Mã lưu không đọc được — có thể của bản quá cũ hoặc đã bị sửa.';
+    ui.closePanel();
+    start(g2, false);
+    ctx.save('nhap ma');
+    toast('Đã nạp bản lưu từ mã — chơi tiếp thôi!', 'good', 'bin', true);
+    return null;
+  };
   const start = (g: Game, fresh: boolean) => {
     ctx.anim.stop();
     ctx.g = g; ctx.mode = 'play'; ctx.speed = MIN_PER_SEC; ctx.player.place(g.pos.x, g.pos.z, g.pos.yaw, g.pos.pitch); ctx.player.eyeTarget = 1.6; ctx.player.setCarry(''); ctx.player.applyLook();
@@ -97,8 +135,9 @@ async function boot() {
   ctx.newGame = (ac) => start(newGame((Math.random() * 1e9) | 0, ac), true);
   const menu = () => {
     ctx.anim.stop();
+    const meta = readMeta();
     ctx.mode = 'menu'; ui.hud(false); ui.fade(false, 0.5);
-    const m = ui.menu(`<div class="box"><h1>Gánh Hàng<br>Đường Phố<small>Từ gầm cầu tới ông chủ quán — tự tay nấu, tự tay bán</small></h1><div class="btns">${hasSave() ? '<button class="btn yellow" data-m="cont">Chơi tiếp</button>' : ''}<button class="btn ${hasSave() ? '' : 'yellow'}" data-m="new">Chơi mới</button><button class="btn small" data-m="q">Đồ hoạ: ${QUALITY[ctx.set.quality].name}</button>${canFullscreen() ? '<button class="btn small" data-m="fs">Toàn màn hình</button>' : ''}</div><div class="note">Nên xoay ngang điện thoại · Game tự lưu trên máy này</div></div>`);
+    const m = ui.menu(`<div class="box"><h1>Gánh Hàng<br>Đường Phố<small>Từ gầm cầu tới ông chủ quán — tự tay nấu, tự tay bán</small></h1><div class="btns">${hasSave() ? `<button class="btn yellow" data-m="cont">Chơi tiếp${meta ? ` — Ngày ${meta.day + 1}, ${meta.hour} giờ` : ''}</button>` : ''}<button class="btn ${hasSave() ? '' : 'yellow'}" data-m="new">Chơi mới</button><button class="btn small" data-m="q">Đồ hoạ: ${QUALITY[ctx.set.quality].name}</button>${canFullscreen() ? '<button class="btn small" data-m="fs">Toàn màn hình</button>' : ''}</div><div class="note">Nên xoay ngang điện thoại · ${hasSave() ? `Tự lưu trên máy này — bản lưu gần nhất${meta ? ` lúc ${new Date(meta.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}. Xem trong Cài đặt → Bản lưu.` : 'Game tự lưu trên máy này sau mỗi việc quan trọng.'}</div></div>`);
     m.onclick = (e) => {
       const b = (e.target as HTMLElement).closest('[data-m]') as HTMLElement | null; if (!b) return; ctx.sound.unlock(); ctx.sound.play('ui'); const k = b.dataset.m;
       if (k === 'cont') { try { const g = migrate(JSON.parse(localStorage.getItem(SAVE_KEY)!)); if (g) { start(g, false); return; } } catch { /* save hỏng */ } toast('Không đọc được bản lưu cũ.', 'bad'); }
@@ -110,9 +149,18 @@ async function boot() {
   };
   ctx.toMenu = menu;
   ctx.resetSave = () => {
-    try { localStorage.removeItem(SAVE_KEY); } catch { /* trình duyệt chặn bộ nhớ */ }
+    try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_META_KEY); } catch { /* trình duyệt chặn bộ nhớ */ }
     dirty = false; menu(); toast('Đã xoá bản lưu trên máy này. Lần sau bấm "Chơi mới" là bắt đầu lại từ đầu.', 'good', 'bin');
   };
+  // Ctrl/⌘ + S: lưu ngay, có báo. Người chơi quen tay bấm lưu như mọi phần mềm — trước đây tổ hợp này
+  // chỉ mở hộp thoại “Lưu trang” của trình duyệt, còn game thì lưu ngầm, không ai biết.
+  window.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return;
+    e.preventDefault();
+    if (ctx.mode === 'menu') return;
+    ctx.save('phim tat');
+    toast(`Đã lưu — Ngày ${ctx.g.day + 1}, ${Math.floor(ctx.g.min / 60)} giờ.`, 'good', 'bin');
+  });
   window.addEventListener('pointerdown', () => ctx.sound.unlock(), { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.save(); }); window.addEventListener('pagehide', () => ctx.save());
   let summary = false; bus.on('day', () => { summary = true; }); let bankrupt = false; bus.on('bankrupt', () => { bankrupt = true; });

@@ -23,6 +23,7 @@ import { money, qty, clamp, round1k, dist2, hhmm } from '../core/util';
 import { FB_KINDS, FB_MAX, FB_TEXT_MAX, type FbKind, loadFeedback, addFeedback, editFeedback, removeFeedback, clearFeedback, exportFeedback, checkText } from '../game/feedback';
 import { canOffline, downloadForOffline, offlineState, offlineBytes } from '../core/offline';
 import { toast, sfx, bus } from '../core/bus';
+import { encodeSaveCode, decodeSaveCode, saveCodeInfo } from '../sim/savecode';
 import { BX, CORR, SPOTS, LOTS, lotPoint, DISTRICT, MAP, districtAt } from '../world/layout';
 
 let tab = '';
@@ -70,6 +71,34 @@ export function resetDevUnlock() { DEV_UNLOCKED = false; }
 
 /** Bảng Góp ý đang mở khối chữ để sao chép hay không (bảng vẽ lại sau mỗi thao tác nên phải nhớ ở cấp tệp). */
 let fbExportOpen = false;
+/**
+ * Mã lưu chuyển máy (lượt 80 sửa 12) — bảng “Mã lưu” vẽ lại sau mỗi thao tác nên mã và câu báo phải
+ * nhớ ở cấp tệp. `saveCodeText = ''` nghĩa là cần tạo lại mã từ bản lưu hiện tại.
+ */
+let saveCodeText = '';
+let saveCodeMsg = '';
+/** Chép mã: ưu tiên Clipboard API, không có (hoặc bị chặn) thì dùng cách chọn-vùng-văn-bản cổ điển. */
+function copyText(txt: string) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch { /* trình duyệt không cho */ }
+    ta.remove();
+  };
+  if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(txt).catch(fallback);
+  else fallback();
+}
+/** Tạo (lại) mã từ bản lưu đang chơi; xong thì vẽ lại bảng nếu vẫn đang mở. */
+function makeSaveCode(ui: UI) {
+  const raw = ctx.exportSave?.() ?? '';
+  saveCodeMsg = raw ? 'Đang tạo mã…' : 'Chưa vào ván nào — mở Cài đặt khi đang chơi mới xuất được mã.';
+  if (!raw) { if (ui.modalName === 'savecode') ui.reopenPanel('savecode'); return; }
+  void encodeSaveCode(raw)
+    .then((code) => { saveCodeText = code; saveCodeMsg = ''; })
+    .catch(() => { saveCodeMsg = 'Không tạo được mã lưu — thử lại.'; })
+    .finally(() => { if (ui.modalName === 'savecode') ui.reopenPanel('savecode'); });
+}
 
 export function openPanel(ui: UI, name: string) {
   const M = ui.$('modal'), g = ctx.g;
@@ -90,6 +119,29 @@ export function openPanel(ui: UI, name: string) {
   };
   const acts: Record<string, (i: number, e: HTMLElement) => void> = {
     close: () => ui.closePanel(), errandOpen: () => ui.panel('errand'), reportOpen: () => ui.panel('report'),
+    // Mã lưu chuyển máy (lượt 80 sửa 12).
+    scOpen: () => { saveCodeText = ''; saveCodeMsg = ''; ui.panel('savecode'); },
+    scBack: () => ui.panel('settings'),
+    scRegen: () => { saveCodeText = ''; makeSaveCode(ui); },
+    scCopy: (_i, el2) => {
+      const box = M.querySelector('#sc-text') as HTMLTextAreaElement | null;
+      const txt = (box?.value ?? saveCodeText).trim();
+      if (!txt) { saveCodeMsg = 'Chưa có mã — chờ một nhịp rồi bấm lại.'; render(); return; }
+      copyText(txt);
+      saveCodeMsg = `Đã sao chép mã ${saveCodeInfo(txt).chars} ký tự — gửi sang máy kia rồi dán vào ô này.`;
+      sfx('coin'); render();
+    },
+    scPaste: () => {
+      const box = M.querySelector('#sc-text') as HTMLTextAreaElement | null;
+      const txt = (box?.value ?? '').trim();
+      saveCodeMsg = 'Đang đọc mã…'; render();
+      void decodeSaveCode(txt).then((r) => {
+        if (!r.ok) { saveCodeMsg = r.err; sfx('nope'); render(); return; }
+        const err = ctx.importSave?.(JSON.parse(r.json)) ?? null;
+        if (err) { saveCodeMsg = err; sfx('nope'); render(); return; }
+        saveCodeText = ''; saveCodeMsg = '';
+      });
+    },
     autoBook2: () => toggleAutoBook(), autoBook: () => toggleAutoBook(),
   };
   const render = () => { const sc = (M.querySelector('.body') as HTMLElement | null)?.scrollTop ?? 0; build(); const b = M.querySelector('.body') as HTMLElement | null; if (b) b.scrollTop = sc; };
@@ -480,6 +532,23 @@ export function openPanel(ui: UI, name: string) {
           `<div class="list">${e.items.map((t) => `<div class="item"><div class="grow"><b style="font-weight:600">${t}</b></div></div>`).join('')}</div>`;
       };
       draw(`${ic('book')} Nhật ký phát triển`, [], `<p class="muted">Những bản gần đây và việc đã làm trong từng bản. Bản mới nhất ở trên cùng.</p>` + CHANGELOG.map(tag).join(''));
+    } else if (name === 'savecode') {
+      // Bảng MÃ LƯU: một ô chữ to để dán mã từ máy khác, hoặc chép mã của máy này.
+      const info = saveCodeText ? saveCodeInfo(saveCodeText) : null;
+      draw(`${ic('bin')} Mã lưu — chuyển sang máy khác`, [], `
+        <p class="muted" style="margin:.15em 0 .55em">Bản lưu nằm trong trình duyệt của <b>từng máy</b>. Muốn chơi tiếp trên máy khác: bấm <b>Sao chép mã</b> ở đây, gửi mã sang máy kia, rồi mở game ở máy kia → <b>Cài đặt → Xuất / nhập mã lưu</b>, dán mã vào ô này và bấm <b>Nạp mã</b>.</p>
+        <textarea id="sc-text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Dán mã GHDP1… vào đây rồi bấm Nạp mã" style="width:100%;height:7.5em;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78em;line-height:1.35;border:2px solid var(--line);border-radius:.5em;padding:.4em;background:#fffdf5;word-break:break-all"></textarea>
+        <div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em">
+          <button class="btn green" data-a="scCopy">Sao chép mã</button>
+          <button class="btn yellow" data-a="scPaste">Nạp mã</button>
+          <button class="btn" data-a="scRegen">Tạo lại mã</button>
+        </div>
+        <p class="muted" style="margin:.55em 0 0">${saveCodeMsg || (info ? `Mã hiện tại: ${info.chars} ký tự${info.zipped ? ' (đã nén)' : ''} · Ngày ${g.day + 1}, ${Math.floor(g.min / 60)} giờ.` : '')}</p>`,
+        `<button class="btn" data-a="scBack">Về Cài đặt</button>`);
+      const box = M.querySelector('#sc-text') as HTMLTextAreaElement | null;
+      if (box && saveCodeText && box.value !== saveCodeText) box.value = saveCodeText;
+      if (!saveCodeText && !saveCodeMsg) makeSaveCode(ui);
+      return;
     } else if (name === 'settings') {
       if (devPinErr) {
         // Bàn phím số của menu ẩn: đủ 10 số + nút XOÁ một số + nút C xoá sạch. Gõ số nào cũng được — chỉ khi
@@ -522,6 +591,11 @@ export function openPanel(ui: UI, name: string) {
         return;
       }
       const st = ctx.set;
+      // Lượt 80 (sửa 11): người chơi hỏi “có chức năng lưu game chưa sao hong thấy” ⇒ in rõ mốc lưu.
+      const meta = ctx.saveMeta?.() ?? null;
+      const saveInfo = meta
+        ? `Đã lưu ${new Date(meta.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · Ngày ${meta.day + 1}, ${meta.hour} giờ trong game`
+        : 'Chưa có bản lưu nào trên máy này';
       // Chưa đọc bản mới nhất thì nút có nhãn "mới" — chỉ để người chơi biết vừa có gì đổi.
       const newestVer = Number(((CHANGELOG[0]?.v ?? '').replace(/\D/g, '')) || 0);
       const unreadLog = (g.flags.logSeen ?? 0) !== newestVer;
@@ -555,7 +629,7 @@ export function openPanel(ui: UI, name: string) {
         <h4>Âm thanh hiệu ứng</h4><input type="range" min="0" max="100" value="${Math.round(st.sfx * 100)}" data-r="sfx"><h4>Nhạc nền</h4><input type="range" min="0" max="100" value="${Math.round(st.music * 100)}" data-r="music"><h4>Độ nhạy xoay góc nhìn</h4><input type="range" min="30" max="250" value="${Math.round(st.sens * 100)}" data-r="sens">
         <h4>Chơi offline</h4><div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap">${canOffline() ? `<button class="btn ${offlineState() === 'san sang' ? 'green' : 'yellow'}" data-a="offline">Lưu để chơi offline</button><span class="muted">${offlineState() === 'san sang' ? 'Đã lưu' : 'Đang lưu'}${offlineBytes() ? ` · ${(offlineBytes() / 1048576).toFixed(1)} MB` : ''} — mất mạng vẫn mở được</span>` : '<span class="muted">Trình duyệt này không hỗ trợ lưu offline</span>'}</div>
         <h4>Nhật ký phát triển</h4><div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap"><button class="btn yellow" data-a="log">Xem các bản gần đây${unreadLog ? ' <span class="tag good">mới</span>' : ''}</button><span class="muted">${CHANGELOG[0]?.v ?? ''} · ${CHANGELOG[0]?.tag ?? ''}</span></div>
-        <h4>Bản lưu trên máy này</h4><div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap"><button class="btn ${resetArmed ? 'red' : ''}" data-a="resetSave">${resetArmed ? 'Bấm lần nữa để XOÁ bản lưu' : 'Xoá bản lưu, chơi lại từ đầu'}</button><span class="muted">Bản lưu nằm trong trình duyệt này. Xoá xong không lấy lại được.</span></div>
+        <h4>Bản lưu trên máy này <span class="muted" id="saveinfo-v">${saveInfo}</span></h4><div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap"><button class="btn green" data-a="save">Lưu ngay</button><button class="btn yellow" data-a="scOpen">Xuất / nhập mã lưu (chuyển máy)</button><button class="btn ${resetArmed ? 'red' : ''}" data-a="resetSave">${resetArmed ? 'Bấm lần nữa để XOÁ bản lưu' : 'Xoá bản lưu, chơi lại từ đầu'}</button><span class="muted">Game TỰ LƯU sau mỗi việc quan trọng (chậm nhất 45 giây một lần) và lưu ngay khi bạn đóng tab. Muốn chắc thì bấm “Lưu ngay”. Bản lưu nằm trong trình duyệt này; xoá xong không lấy lại được.</span></div>
         <h4>Cách chơi</h4><p class="muted">Điện thoại: ngón trái kéo để đi, ngón phải vuốt để nhìn, chạm vào người hoặc đồ vật (hay nút tròn vàng) để tương tác. Máy tính: W A S D đi, giữ Shift chạy, phím Q và Z xoay trái/phải, kéo chuột để nhìn, E tương tác, R tương tác phụ, F đấm, Space nhảy, Tab túi đồ, B sổ tay, M bản đồ, P điện thoại, V đổi góc nhìn, Esc mở Cài đặt — bấm lại đúng phím đó để đóng bảng. Game tự lưu sau mỗi việc quan trọng.</p>`,
         `<button class="btn green" data-a="save">Lưu ngay</button><button class="btn" data-a="menu">Về màn hình chính</button>`);
       // Lượt 80 (sửa 10): bấm 8 lần vào TIÊU ĐỀ "Cài đặt" — gắn `id` cả vùng tiêu đề (không chỉ chữ) cho
