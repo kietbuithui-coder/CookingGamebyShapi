@@ -2061,3 +2061,30 @@ Người chơi kêu: *“huhu cho mã ngắn tí được hong”*.
 
 **Đo test:** `tsc` sạch · `tests/savecode80.test.ts` **14 bài** (thêm: ván mới <140 ký tự, ván giữa <800 và
 nạp đúng tiến trình, gói chỉ có dòng `rec` lệch, mã đời đầu vẫn nạp được) · `npm test` xanh.
+
+## Sửa lần 14 — soát kĩ lần cuối (Lượt 80)
+
+Người chơi: *“ok test kĩ lần cuối để chắc nó lỗi”*.
+
+Lần này không chỉ chạy test đơn vị mà **chạy game thật trong Chromium không giao diện** (`tools/probe`,
+`@sparticuz/chromium` + `puppeteer-core`), kịch bản mới `tools/probe/steps/final80.mjs`:
+
+| Chỗ soát | Kết quả thật đo được |
+|---|---|
+| Menu ẩn | đích bấm là `H2` (cả thanh tiêu đề) · bấm trúng bánh răng vẫn tính · bàn phím 12 phím · PIN `777123` mở menu, 42 mục |
+| Mã lưu | tự sinh `GHDP1…` đúng tiền tố, ván mới 79–176 ký tự · bấm “Nạp mã” quay lại ván (cùng ngày, cùng tiền), không ném lỗi |
+| Phản hồi lưu | trước: “Chưa lưu lần nào…” → bấm **Lưu ngay** → “Đã lưu 09:47 · Ngày 1, 10 giờ trong game”, chip “Đã lưu” hiện |
+| Ván bida | không lỗi, khung vẽ 2D 164 × 242 px có thật, nút “ĐÁNH — giữ lấy lực · còn 6 lượt” |
+| Buffet | “GẮP ĐĨA — lượt 1/12 · chuẩn 0”, lời nhắc 12 lượt |
+| Hồi quy chung (`steps/flow.mjs`) | vào ván, đi, sắm đồ, đặt quầy, nướng bắp, thoát — chạy hết, 0 lỗi console |
+
+Hai lỗi nhỏ phát hiện khi soát và đã sửa:
+- Hàng nút nổi (`#menub`, `z-index: 5`) vẽ **đè lên đầu bảng**, che mất nút ✕ đóng bảng ⇒ thêm lớp
+  `#ui.panel-open` (bật trong `UI.panel`, tắt trong `UI.closePanel`) và CSS `#ui.panel-open #menub { display: none; }`.
+- Câu “Chưa có bản lưu nào trên máy này” hiện ngay sau khi vào ván (chưa kịp tự lưu) dễ tưởng hỏng ⇒ đổi thành
+  “Chưa lưu lần nào trong phiên này — bấm “Lưu ngay”, hoặc chờ vài giây để game tự lưu”.
+
+`steps/checkdev35.mjs` cũng được cập nhật: từ lượt 64, 8 lần bấm chỉ mở bàn phím số nên kịch bản phải nhập PIN.
+
+**Đo lại:** `tsc` sạch · `npm test` **924/924 (78 tệp)**, chạy 3 lần đều xanh · `npm run build:pages` + `docs/`
+dựng lại. Không tự gộp PR — chờ người chơi bảo.
