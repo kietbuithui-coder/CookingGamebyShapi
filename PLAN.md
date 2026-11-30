@@ -1993,3 +1993,51 @@ không biết đã trúng hay chưa.
 - Vẫn 8 lần (`DEV_TAPS = 8`) cho khó bấm nhầm; mã vẫn `777123`, sai 5 lần khoá 30 giây.
 
 **Đo:** `tsc` sạch · `tests/devpoints.test.ts` thêm 3 bài (vùng bấm, touch-action, phản hồi) · `npm test` xanh.
+
+## Sửa lần 11 — lưu game phải nhìn thấy
+
+Người chơi hỏi: *“có chức năng lưu game chưa sao hong thấy”*.
+
+**Sự thật trong mã:** game **vẫn lưu từ lâu** — `ctx.save` ghi `ganhhang.save.v1` vào `localStorage`, tự
+lưu sau việc quan trọng (2 giây), chậm nhất 45 giây, lưu khi ẩn tab / đóng tab; màn hình chính có nút
+“Chơi tiếp”; Cài đặt có “Lưu ngay” và “Xoá bản lưu”. **Nhưng không chỗ nào báo là đã lưu**, nút “Chơi
+tiếp” trơ một mình, và trường hợp chế độ ẩn danh thì `localStorage.setItem` ném lỗi bị `catch` nuốt mất
+⇒ người chơi thấy y như “game không có lưu”.
+
+**Đã sửa:**
+- `SaveMeta` (`ganhhang.savemeta.v1`): mỗi lần lưu ghi kèm `{at, day, hour, cash}`; `ctx.lastSaveAt` +
+  `ctx.saveMeta()` cho UI đọc.
+- HUD: thêm chip `#saved` “Đã lưu”, nháy 1,4 giây sau **mỗi** lần lưu (`ui.saveFlash()`).
+- Màn hình chính: nút **“Chơi tiếp — Ngày N, H giờ”** và dòng ghi chú nói rõ tự lưu + mốc lưu gần nhất.
+- Cài đặt: mục **“Bản lưu trên máy này”** in *“Đã lưu HH:MM · Ngày N, H giờ”* (hoặc “chưa có bản lưu”),
+  thêm nút **Lưu ngay** ngay trong mục đó, câu giải thích nhịp tự lưu.
+- **Ctrl/⌘ + S** lưu ngay + toast xác nhận.
+- Trình duyệt chặn lưu: báo **một lần** rất rõ *“Trình duyệt đang CHẶN lưu trên máy này…”* thay vì im lặng.
+- Xoá bản lưu thì xoá luôn mốc lưu.
+
+**Đo:** `tsc` sạch · `tests/save80.test.ts` 7 bài mới · `npm test` xanh · dựng lại `docs/` cho bản web.
+
+## Sửa lần 12 — mã lưu để chuyển sang máy khác
+
+Người chơi nói rõ ý: *“làm mã để lưu game chuyển đổi thiết bị”*.
+
+**Vì sao cần:** bản lưu nằm trong `localStorage` của từng trình duyệt ⇒ đổi máy/đổi điện thoại là mất tiến
+trình, dù game có tự lưu.
+
+**Đã làm** (`src/sim/savecode.ts` — thuần JS, có test):
+
+- Định dạng: `GHDP1` + `z` (gzip) hoặc `r` (thô) + `.` + thân **base64url** + `.` + 8 ký tự kiểm tra.
+  Chỉ dùng `A–Z a–z 0–9 - _` nên tin nhắn/ô nhập không cắt mất ký tự; dán kèm dấu cách, xuống dòng vẫn đọc.
+- **Nén**: dùng `CompressionStream('gzip')` khi trình duyệt có (Chrome/Safari 16.4+/Firefox 113+), không có
+  thì gửi thẳng — bản lưu 5,9 KB JSON co còn vài trăm ký tự.
+- **Kiểm tra**: FNV-1a 32 bit của thân mã ⇒ chép thiếu/thừa một ký tự là báo *“Mã bị cắt hoặc dán thiếu…”*
+  hoặc *“…kiểm tra không khớp”*, không nạp bản hỏng.
+- `decodeSaveCode` trả `{ok, json}` / `{ok:false, err}` với câu tiếng Việt rõ ràng; nạp xong đi qua `migrate`
+  nên bản lưu cũ vẫn lên được.
+
+**Giao diện:** Cài đặt → mục “Bản lưu trên máy này” có nút **“Xuất / nhập mã lưu (chuyển máy)”** mở bảng
+`savecode`: một ô chữ to (dán mã), nút **Sao chép mã** (Clipboard API, fallback `execCommand`), **Nạp mã**,
+**Tạo lại mã**, kèm dòng cho biết mã dài bao nhiêu ký tự, có nén không, và ngày/giờ trong game.
+
+**Đo:** `tsc` sạch · `tests/savecode80.test.ts` 10 bài (gói–mở lại đúng, ngắn hơn JSON, chịu dấu cách,
+bắt lỗi cắt ký tự / sửa ký tự / mã game khác) · `npm test` xanh · dựng lại `docs/` cho bản web.

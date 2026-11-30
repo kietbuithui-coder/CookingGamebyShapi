@@ -86,11 +86,29 @@ export interface Ctx {
   /** Cho phép vẽ lớp chi tiết của khu phố (mức đồ hoạ thấp thì tắt hẳn). */
   detailOn?: boolean;
   save(reason?: string): void; applyQuality(): void; newGame(ac: 'anh' | 'chị'): void; toMenu(): void;
+  /**
+   * Mốc thời gian (Date.now) của lần lưu THÀNH CÔNG gần nhất trên máy này — 0 là chưa lưu lần nào.
+   * Lượt 80 (sửa 11): người chơi hỏi *“có chức năng lưu game chưa sao hong thấy”* ⇒ game vẫn tự lưu
+   * nhưng không chỗ nào NÓI cho người chơi biết, nên nay Cài đặt in ra “đã lưu lúc …” và HUD nháy
+   * chữ “Đã lưu” mỗi lần lưu.
+   */
+  lastSaveAt: number;
+  /** Đọc mốc lưu đã ghi (`SAVE_META_KEY`) — `null` nếu máy này chưa có bản lưu nào. */
+  saveMeta?(): SaveMeta | null;
+  /** Xuất bản lưu hiện tại thành JSON (để bọc thành mã chuyển máy), `null` khi đang ở màn hình chính. */
+  exportSave?(): string;
+  /**
+   * Nạp một bản lưu từ mã chuyển máy: `null` là nạp xong (đã vào ván), ngược lại trả câu báo lỗi.
+   */
+  importSave?(data: unknown): string | null;
   /** Xoá bản lưu trên máy này rồi về màn hình chính (menu sẽ không còn nút "Chơi tiếp"). */
   resetSave(): void;
 }
 export const ctx = { mode: 'menu', time: 0, speed: MIN_PER_SEC } as Ctx;
 export const SAVE_KEY = 'ganhhang.save.v1', SET_KEY = 'ganhhang.settings.v1';
+/** Ghi kèm mốc lưu + ngày/giờ trong game để màn hình chính và Cài đặt đọc được mà không phải nạp cả bản lưu. */
+export const SAVE_META_KEY = 'ganhhang.savemeta.v1';
+export interface SaveMeta { at: number; day: number; hour: number; cash: number }
 export function loadSettings(mobile: boolean): Settings {
   // FPS mặc định TẮT trên điện thoại: con số "60 FPS · n lệnh vẽ" chỉ dành cho người chỉnh đồ hoạ,
   // mà nó chiếm nguyên một dòng HUD ngay dưới hàng nút, chữ chỉ 10–11 px. Máy tính vẫn bật như trước.
