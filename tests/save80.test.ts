@@ -43,7 +43,7 @@ describe('lưu game phải NHÌN THẤY được', () => {
   it('Cài đặt in mốc lưu và có nút “Lưu ngay” ngay trong mục bản lưu', () => {
     expect(panels).toContain('id="saveinfo-v"');
     expect(panels).toContain('Đã lưu ${new Date(meta.at).toLocaleTimeString');
-    expect(panels).toContain('Chưa có bản lưu nào trên máy này');
+    expect(panels).toContain('Chưa lưu lần nào trong phiên này');
     expect(panels).toMatch(/<button class="btn green" data-a="save">Lưu ngay<\/button>/);
   });
 
