@@ -8,8 +8,10 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error — chỉ dùng trong test
 import { readFileSync } from 'node:fs';
 import { newGame } from '../src/sim/state';
+import { migrate } from '../src/sim/state';
 import {
   SAVE_CODE_PREFIX, SAVE_CODE_SUM_LEN, SAVE_PREFIX_RE, encodeSaveCode, decodeSaveCode, saveCodeInfo, saveCodeSum,
+  packSave, unpackSave, SAVE_PACK_V,
 } from '../src/sim/savecode';
 
 const g = newGame(424242, 'chị');
@@ -30,9 +32,12 @@ describe('mã lưu: bọc – đọc lại', () => {
     if (!r.ok) return;
     const back = JSON.parse(r.json);
     expect(back.seed).toBe(g.seed);
+    expect(back.ac).toBe(g.ac);
     expect(back.cash).toBe(g.cash);
     expect(back.day).toBe(g.day);
     expect(back.bag.length).toBe(g.bag.length);
+    // Bảng công thức vẫn đủ 61 món sau khi mở gói (phần giống mặc định được ghép lại từ `newGame`).
+    expect(Object.keys(back.rec).length).toBe(Object.keys(g.rec).length);
   });
 
   it('chép sang máy khác thì nén lại cho ngắn: mã ngắn hơn JSON thô', async () => {
@@ -104,5 +109,69 @@ describe('dây nối vào giao diện', () => {
     expect(main).toContain('g2 = migrate(data as any);');
     expect(main).toContain("ctx.save('nhap ma');");
     expect(main).toContain('ctx.exportSave = () => JSON.stringify(ctx.g);');
+  });
+});
+
+describe('mã ngắn (sửa 13): “cho mã ngắn tí”', () => {
+  it('ván mới tinh gần như không có gì để gửi ⇒ mã chỉ vài chục ký tự', async () => {
+    const fresh = newGame(777001, 'anh');
+    const code = await encodeSaveCode(fresh);
+    expect(code.length).toBeLessThan(140);
+    const r = await decodeSaveCode(code);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const back = migrate(JSON.parse(r.json))!;
+    expect(back.seed).toBe(fresh.seed);
+    expect(back.cash).toBe(fresh.cash);
+  });
+
+  it('ván giữa game: mã vẫn dưới 800 ký tự (trước đây ~2.000) và nạp lại đúng tiến trình', async () => {
+    const mid = newGame(424242, 'chị') as any;
+    mid.day = 12; mid.cash = 486500; mid.min = 865;
+    mid.st = { hunger: 41, thirst: 66, energy: 73, health: 88, hygiene: 55, mood: 61 };
+    mid.bag = [{ id: 'heo', n: 6, q: 0.92, cost: 42000 }];
+    mid.stall = { ...mid.stall, tier: 3, open: true, cond: 82, fuel: 44 };
+    for (const id of ['banh_trang_tron', 'bap_nuong']) { mid.rec[id].on = true; mid.rec[id].made = 140; mid.rec[id].price = 18000; }
+    mid.met = { ba_nam: 2, chu_ba: 3 };
+    mid.hist = Array.from({ length: 6 }, (_, i) => ({ ...mid.led, day: i }));
+    const code = await encodeSaveCode(mid);
+    expect(code.length).toBeLessThan(800);
+    const r = await decodeSaveCode(code);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const back = migrate(JSON.parse(r.json))! as any;
+    expect(back.day).toBe(12);
+    expect(back.cash).toBe(486500);
+    expect(back.bag[0].id).toBe('heo');
+    expect(back.rec['banh_trang_tron'].made).toBe(140);
+    expect(back.stall.tier).toBe(3);
+    expect(back.met.ba_nam).toBe(2);
+    expect(back.hist.length).toBe(6);
+  });
+
+  it('gói chỉ chứa phần khác mặc định; mở gói ra thì bằng bản lưu gốc', () => {
+    const g2 = newGame(123, 'anh') as any;
+    g2.cash = 99999; g2.rec['tra_da'].price = 7000;
+    const pack = packSave(g2);
+    expect(pack.p).toBe(SAVE_PACK_V);
+    expect(Object.keys(pack.d.rec)).toEqual(['tra_da']);       // chỉ gửi dòng lệch, không gửi cả 61 dòng
+    expect(pack.d.rec.tra_da.price).toBe(7000);
+    expect(pack.d.cash).toBe(99999);
+    const back = unpackSave(pack) as any;
+    expect(back.cash).toBe(99999);
+    expect(back.rec['tra_da'].price).toBe(7000);
+    expect(back.rec['tra_da'].known).toBe(g2.rec['tra_da'].known);   // phần mặc định vẫn còn
+    expect(Object.keys(back.rec).length).toBe(61);
+  });
+
+  it('mã đời đầu (cả bản lưu, không có gói) vẫn nạp được', async () => {
+    const raw = JSON.stringify(newGame(555, 'anh'));
+    const b64u = btoa(String.fromCharCode(...new TextEncoder().encode(raw)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const legacy = `${SAVE_CODE_PREFIX}r.${b64u}.${saveCodeSum(b64u)}`;
+    const r = await decodeSaveCode(legacy);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(JSON.parse(r.json).seed).toBe(555);
   });
 });
