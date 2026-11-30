@@ -7,6 +7,9 @@ export default [boot, fresh(10 * 60),
       await new Promise((r) => setTimeout(r, 300));
       for (let i = 0; i < 8; i++) { document.getElementById('dev-unlock')?.click(); await new Promise((r) => setTimeout(r, 60)); }
       await new Promise((r) => setTimeout(r, 300));
+      // Từ lượt 64, 8 lần bấm chỉ mở BÀN PHÍM SỐ — phải nhập mã PIN (DEV_PIN) mới thấy menu ẩn.
+      for (const k of '777123') { document.querySelector(`#modal [data-pin="${k}"]`)?.click(); await new Promise((r) => setTimeout(r, 60)); }
+      await new Promise((r) => setTimeout(r, 400));
       const item = [...document.querySelectorAll('#modal .item')].find((e) => /Nhân sự/.test(e.textContent || ''));
       item?.querySelector('button')?.click();
       await new Promise((r) => setTimeout(r, 900));

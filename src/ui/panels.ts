@@ -595,7 +595,7 @@ export function openPanel(ui: UI, name: string) {
       const meta = ctx.saveMeta?.() ?? null;
       const saveInfo = meta
         ? `Đã lưu ${new Date(meta.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · Ngày ${meta.day + 1}, ${meta.hour} giờ trong game`
-        : 'Chưa có bản lưu nào trên máy này';
+        : 'Chưa lưu lần nào trong phiên này — bấm “Lưu ngay”, hoặc chờ vài giây để game tự lưu';
       // Chưa đọc bản mới nhất thì nút có nhãn "mới" — chỉ để người chơi biết vừa có gì đổi.
       const newestVer = Number(((CHANGELOG[0]?.v ?? '').replace(/\D/g, '')) || 0);
       const unreadLog = (g.flags.logSeen ?? 0) !== newestVer;
