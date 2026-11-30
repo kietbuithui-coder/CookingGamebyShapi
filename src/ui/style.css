@@ -34,6 +34,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
    (390 px) nó đè lên chính mấy thanh chỉ số của mình — ảnh probe `tmp87` cho thấy chỉ số bị nút che mờ. Giờ nó
    tự đứng ở góc phải, dưới khối chỉ số, và lui xuống khi có thêm chip. */
 #menub { position: absolute; right: .6em; top: 4.1em; z-index: 5; pointer-events: auto; width: max-content; }
+/* Lượt 80 (sửa 14) — soát bằng Chromium thật: hàng nút nổi bảy cái (z-index 5) vẽ ĐÈ lên đầu bảng, che
+   mất nút ✕ đóng bảng. Mở bảng nào thì cất hàng nút đó đi; đóng bảng là hiện lại. */
+#ui.panel-open #menub { display: none; }
 /* Hàng nút nằm trong một `.row` (giữ nguyên lớp cũ để test/probe cũ vẫn tìm được) — hàng đó phải flex, không thì
    mỗi nút là một khối và bảy nút xếp dọc thành cột (ảnh probe `tmp88` bắt đúng lỗi này, đã sửa lại). */
 #menub, #menub .row { display: flex; gap: .3em; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }

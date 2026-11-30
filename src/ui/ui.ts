@@ -371,10 +371,10 @@ export class UI {
     if (!arg && this.modalName === name && TABS_CLOSE.includes(name)) { this.closePanel(); return; }
     // Mở máy mới thật sự (không phải vẽ lại) thì mới đưa điện thoại về màn hình chính
     if (name === 'phone' && this.modalName !== 'phone') PUI.resetPhoneView();
-    this.modalArg = arg ?? null; if (ctx.anim?.active) ctx.anim.stop(); this.closeDialog(); this.modalName = name; ctx.mode = 'panel'; ctx.input.reset(); this.E.modal.classList.remove('hide'); openPanel(this, name); }
+    this.modalArg = arg ?? null; if (ctx.anim?.active) ctx.anim.stop(); this.closeDialog(); this.modalName = name; ctx.mode = 'panel'; ctx.input.reset(); this.E.modal.classList.remove('hide'); this.root.classList.add('panel-open'); openPanel(this, name); }
   /** Vẽ lại bảng đang mở với tham số mới (giữ nguyên tên bảng). */
   reopenPanel(name: string, arg?: any) { if (this.modalName !== name) return this.panel(name, arg); this.modalArg = arg ?? null; openPanel(this, name); }
-  closePanel() { if (!this.modalName) return; this.modalName = ''; this.modalArg = null; this.E.modal.classList.add('hide'); this.E.modal.innerHTML = ''; if (ctx.mode === 'panel' && !this.dlgOpen) ctx.mode = 'play'; ctx.stall.refresh(); }
+  closePanel() { if (!this.modalName) return; this.modalName = ''; this.modalArg = null; this.E.modal.classList.add('hide'); this.E.modal.innerHTML = ''; this.root.classList.remove('panel-open'); if (ctx.mode === 'panel' && !this.dlgOpen) ctx.mode = 'play'; ctx.stall.refresh(); }
   focus(f: Focus | null) {
     const E = this.E, key = f ? f.label + '|' + (f.sub ?? '') + '|' + (f.alt?.label ?? '') : '';
     if (E.focus.dataset.k === key) return; E.focus.dataset.k = key;
