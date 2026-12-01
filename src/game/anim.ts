@@ -297,8 +297,10 @@ export class AnimSystem {
   fightHp = 100; foeHp = 100;
   /** Đòn đang diễn ra: ai vừa đấm (0 = không), và nhịp đếm để tung đòn kế. */
   private fightBeat = 0; private fightHitT = 0; private foeAtk = 0; private fightPoseT = 0;
-  /** Kết thúc ván: thắng/thua, và hàm trả kết quả về lớp game. */
-  fightWin = false; private fightDone: ((win: boolean) => void) | null = null;
+  /** Kết thúc ván: thắng/thua (hoặc công an ập vào), và hàm trả kết quả về lớp game. */
+  fightWin = false; private fightDone: ((win: boolean, broke: boolean) => void) | null = null;
+  /** Giây còn lại tới lúc công an ập vào (0 = không có chuyến nào). Lượt 83, phần 2. */
+  private fightCopIn = 0;
   /** Số đối thủ + máu mất mỗi đòn (lấy từ `data/gang.ts → FIGHTS`). */
   private fightFoes = 2; private fightHitDmg = 5;
   /** Tổng máu ban đầu của cả nhóm đối thủ — thanh tiến trình tính theo tỉ lệ này, không theo số đứa còn đứng. */
@@ -2291,7 +2293,7 @@ export class AnimSystem {
    * Đây là phần người chơi dặn *“animation phải chuẩn”*: người đấm chồm tới, người ăn đòn bật ngửa, người
    * đỡ co tay — không có khối nào đứng im như tượng.
    */
-  startFight(kindId: string, onDone: (win: boolean) => void) {
+  startFight(kindId: string, onDone: (win: boolean, broke: boolean) => void, copsComing = false) {
     // Trả đũa (`tra_dua`) không nằm trong `FIGHTS` vì nó không được bốc ngẫu nhiên — chỉ `repaidAt()` mở.
     const k = FIGHTS.find((x) => x.id === kindId) ?? (kindId === FIGHT_ESCALATE.id ? FIGHT_ESCALATE : FIGHTS[0]);
     const p = ctx.player, g = ctx.g;
@@ -2308,6 +2310,10 @@ export class AnimSystem {
     this.dur = 90;               // cảnh tự do: chỉ kết thúc khi phân thắng bại
     this.fightHp = 100; this.foeHp = 100; this.fightWin = false; this.fightDone = onDone;
     this.fightFoes = k.foes; this.fightHitDmg = k.hit; this.fightBeat = 0; this.fightHitT = 0; this.foeAtk = 0;
+    // Công an có ập vào không là do lớp luật quyết định TRƯỚC khi cảnh bắt đầu (`policeBreak`), còn ở đây chỉ
+    // hẹn giờ: 8–14 giây nữa còi hụ nổi lên giữa ván — để người chơi thấy công an can thiệp ĐÚNG LÚC ĐANG
+    // ĐÁNH NHAU, chứ không phải hôm sau tự nhiên bị gọi lên đồn.
+    this.fightCopIn = copsComing ? 8 + Math.random() * 6 : 0;
     // Dựng đối thủ: giang hồ, đứng thành vòng cung trước mặt người chơi.
     const R = new RNG((Math.random() * 1e9) | 0), a = ARCH.giangho;
     this.fightRigs = [];
@@ -2388,12 +2394,26 @@ export class AnimSystem {
     if (this.fightRigs.every((f) => f.down)) { this.endFight('danh', true); return; }
     if (this.fightHp <= 0) this.endFight('danh', false);
   }
-  private endFight(how: 'danh' | 'chay', win = false) {
+  private endFight(how: 'danh' | 'chay', win = false, broke = false) {
     const cb = this.fightDone; this.fightDone = null; this.fightWin = win;
     for (const f of this.fightRigs) { ctx.scene.remove(f.mesh); ctx.npcs.release(f.rig); }
     this.fightRigs = [];
+    this.fightCopIn = 0;
     this.stop();
-    cb?.(win);
+    cb?.(win, broke);
+  }
+  /**
+   * Công an ập vào giữa ván (lượt 83): còi hụ, hai chú áo xanh xông vào tách đôi. Cảnh kết thúc ngay —
+   * không ai thắng — rồi lớp luật tính hậu quả cho CẢ HAI bên (`resolveFight(..., broke = true)`).
+   */
+  private fightBrokeUp() {
+    const p = ctx.player;
+    // Một chú công an thật bước vào giữa sân cho thấy rõ là có người can, không chỉ là câu chữ.
+    ctx.npcs.sendPolice();   // một chú áo xanh thật đi tới, nói “Đứng lại chú em!” — thấy được, không chỉ là câu chữ
+    this.flt(p.x, 2.0, p.z, 'CÔNG AN!', 'bad');
+    ctx.sound.play('shout');
+    toast('Còi hụ! Công an ập vào giữa lúc đang đánh — cả hai bên bị giữ lại.', 'bad', 'badge', true);
+    this.endFight('danh', false, true);
   }
 
   // ── Cập nhật hoạt ảnh 3D mỗi khung hình ──────────────────────────────────────────
@@ -2471,6 +2491,11 @@ export class AnimSystem {
     } else if (this.kind === 'bida') {
       this.bidaTick(dt);
     } else if (this.kind === 'danh_nhau') {
+      // Công an ập vào giữa ván (lượt 83): hẹn giờ từ lúc cảnh bắt đầu, tới giờ là còi hụ.
+      if (this.fightCopIn > 0) {
+        this.fightCopIn -= dt;
+        if (this.fightCopIn <= 0) { this.fightBrokeUp(); return; }
+      }
       // Ván đánh: đối thủ xông vào theo nhịp, người chơi đỡ/đấm bằng ba nút (xem `fightBtns`).
       // Mỗi nhịp ~1,9 giây thì bên kia tung một đòn vào người chơi — đỡ thì mất nửa máu.
       this.fightBeat += dt;

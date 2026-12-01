@@ -272,6 +272,15 @@ function latestSteps(): DevStep[] {
         setTimeout(() => ctx.acts.openFight(FIGHTS[0]), 80);
       },
     },
+    {
+      since: 'Lượt 83', id: 'mx_cong_an_ap_vao', anchor: 'v_police', tone: 'red',
+      label: '④ Công an ập vào GIỮA ván đánh',
+      sub: 'Mở thẳng một ván có công an can thiệp: 8–14 giây sau còi hụ nổi lên, một chú áo xanh đi tới thật, cả hai bên bị giữ — tiền rơi bị tịch thu, bạn bị phạt tại chỗ 25.000₫ + 500₫ mỗi điểm bị để ý',
+      run: () => {
+        ctx.ui.closePanel(); ctx.mode = 'play';
+        setTimeout(() => ctx.acts.startFightScene(FIGHTS[0], true), 80);
+      },
+    },
   ];
   return all.filter((x) => x.since === v);
 }

@@ -1484,19 +1484,25 @@ export class Acts {
     this.D(k.name, undefined, `${k.line}\n\n${k.note}`, opts);
   }
   /** Cảnh đánh 3D: người chơi tự đấm/đỡ/lùi trong `AnimSystem.startFight`. */
-  private startFightScene(k: import('../data/gang').FightKind) {
+  startFightScene(k: import('../data/gang').FightKind, forceCops?: boolean) {
     ctx.ui.closeDialog();
-    ctx.anim.startFight(k.id, (win) => this.fightResult(k, 'danh', win));
+    // Lượt 83: hỏi trước “ván này công an có ập vào không”. Nếu có, cảnh hẹn 8–14 giây rồi còi hụ nổi lên
+    // giữa lúc đang đánh — công an can thiệp đúng lúc, và khi tới thì xử CẢ HAI bên (`resolveFight` › broke).
+    // `forceCops` chỉ dùng cho menu ẩn / probe, để thử được cảnh còi hụ mà không phải ngồi đợi may rủi.
+    const cops = forceCops ?? GANGSIM.policeBreak(this.g, k);
+    ctx.anim.startFight(k.id, (win, broke) => this.fightResult(k, 'danh', win, broke), cops);
   }
   /** Áp kết quả ván đánh lên người chơi, kèm hậu quả (công an, ngất). */
-  private fightResult(k: import('../data/gang').FightKind, how: 'danh' | 'chay' | 'dan_xep', win = false) {
+  private fightResult(k: import('../data/gang').FightKind, how: 'danh' | 'chay' | 'dan_xep', win = false, broke = false) {
     const g = this.g;
-    const r = GANGSIM.resolveFight(g, k, how, win);
+    const r = GANGSIM.resolveFight(g, k, how, win, broke);
     ctx.ui.closeDialog();
     sfx(win ? 'coin' : 'boo');
     toast(r.line, win ? 'good' : how === 'dan_xep' ? 'info' : 'bad', 'skull', true);
     if (r.cash > 0) ctx.ui.float(`+${money(r.cash)}`, ctx.player, 'good');
-    if (r.heat >= 9) toast(`Mức bị để ý giờ là ${Math.round(g.wanted)} — ra đường là công an để mắt.`, 'warn', 'badge');
+    if (r.police > 0) ctx.ui.float(`−${money(r.police)}`, ctx.player, 'bad');
+    if (broke) toast('Công an ghi tên cả hai bên rồi mới cho về — lần sau đánh nhau là lên phường ngay.', 'warn', 'badge');
+    else if (r.heat >= 9) toast(`Mức bị để ý giờ là ${Math.round(g.wanted)} — ra đường là công an để mắt.`, 'warn', 'badge');
     if (g.st.health <= 0) this.checkFaint();
     else if (r.hp <= -18) toast('Người ê ẩm, về nhà nằm nghỉ một chút đi.', 'warn', 'heart');
     bus.emit('save', 'danh nhau');
@@ -1523,6 +1529,7 @@ export class Acts {
       const a = ctx.world.anchors['giuong_benhvien'];
       if (a) ctx.player.place(a.x, a.z, a.yaw + Math.PI);
       ctx.player.frozen = false; ctx.ui.fade(false, 1.4);
+      g.flags.wokeAt = absMin(g);   // tỉnh dậy ở bệnh viện cũng là “vừa ngủ dậy” (lượt 83)
       this.fainting = false;
       toast(`Bạn ngất giữa đường. Người đi đường đưa vào Bệnh viện Phước An, tỉnh dậy đã ${hhmm(g.min)} sáng hôm sau.`, 'bad', 'heart', true);
       toast(res.fee > 0 ? `Xe cấp cứu với viện phí hết ${money(res.fee)}.` : 'Không còn đồng nào, bệnh viện cho ghi sổ — nhớ trả.', res.fee > 0 ? 'bad' : 'warn', 'cash');
@@ -1555,7 +1562,7 @@ export class Acts {
     const mk = (h: number, t: string): Opt => ({ t: `${t} — ${money(R.recoverCost(h))}`, sub: `${h} giờ · sức khoẻ +${14 * h}`, off: g.cash < R.recoverCost(h), fn: () => {
       if (!R.recover(g, h)) { toast('Không đủ tiền giường.', 'bad', 'cash'); return; }
       ctx.ui.fade(true, 0.6);
-      setTimeout(() => { R.advance(g, h * 60, { ...this.act(), sleeping: true }); ctx.ui.fade(false, 0.8); sfx('wake'); toast(`Nằm phòng hồi sức ${h} giờ. Người khoẻ hơn hẳn.`, 'good', 'heart', true); bus.emit('save', 'hoi suc'); }, 700);
+      setTimeout(() => { R.advance(g, h * 60, { ...this.act(), sleeping: true }); g.flags.wokeAt = absMin(g); ctx.ui.fade(false, 0.8); sfx('wake'); toast(`Nằm phòng hồi sức ${h} giờ. Người khoẻ hơn hẳn.`, 'good', 'heart', true); bus.emit('save', 'hoi suc'); }, 700);
     } });
     this.D('Phòng hồi sức', n, `Giường trắng, rèm kéo, quạt trần chạy êm. Nằm tính theo giờ — ${money(R.RECOVER_FEE)} một giờ.`, [mk(2, 'Nằm 2 giờ'), mk(4, 'Nằm 4 giờ'), mk(8, 'Nằm qua đêm 8 giờ'), { t: 'Thôi, để bữa khác.' }]);
   }
@@ -2058,6 +2065,8 @@ export class Acts {
     const p0 = ctx.player;
     if (ctx.world.blocked(p0.x, p0.z, 0.32)) { const a = ctx.world.anchors[h.anchor]; if (a) { const sp = this.bedSpot(a); p0.place(sp.x, sp.z, sp.yaw); } }
     if (PH.hasPhone(g) && PH.hasPower(g) && PH.battery(g) < 99) { PH.fullCharge(g); toast('Cắm sạc qua đêm, điện thoại đầy pin.', 'info', 'bolt'); } ctx.mode = 'play'; ctx.speed = MIN_PER_SEC; ctx.player.eyeTarget = 1.6; ctx.ui.fade(false, 1.2); ctx.ui.sleeping(false); sfx('wake');
+    // Lượt 83: ghi mốc “vừa ngủ dậy”. Không ai rủ đánh nhau ngay khi mở mắt — `fightAt` đòi tỉnh người 90 phút.
+    g.flags.wokeAt = absMin(g);
     toast(reason || `Tỉnh giấc lúc ${hhmm(g.min)}. Năng lượng ${Math.round(g.st.energy)}/${STAT_MAX}.`, 'info', 'moon');
     // trộm đêm
     const risk = (1 - h.safety) * 0.4 + (R.eventOn(g, 'trom') && h.safety < 0.6 ? 0.35 : 0);
@@ -2139,9 +2148,13 @@ export class Acts {
     if (g.gang) {
       this.fightT -= dt;
       if (this.fightT <= 0) {
+        const gap = 4 * MIN_PER_SEC;   // 4 giây thật ≈ 3 phút trong game
         this.fightT = 4;
         if (ctx.mode === 'play' && !ctx.ui.isDialogOpen() && !ctx.anim?.active && !P.inJail(g)) {
-          const k = GANGSIM.fightAt(g);
+          // Lượt 83: `fightAt` tính tỉ lệ theo SỐ PHÚT trong game, nên phải nói cho nó biết đã trôi bao nhiêu
+          // kể từ lần hỏi trước. Bản cũ bốc 10–30 % mỗi 4 giây ⇒ ngày nào cũng có ván, và ván đầu tiên rơi
+          // đúng lúc vừa ngủ dậy.
+          const k = GANGSIM.fightAt(g, gap);
           if (k) this.openFight(k);
         }
       }

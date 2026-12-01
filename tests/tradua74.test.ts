@@ -59,20 +59,23 @@ describe('đàn em đi theo — con số phải khớp với cái nhìn thấy',
   });
 });
 
+/** Lượt 83: ván trả đũa cũng chỉ mở từ 16 giờ tới nửa đêm, sau khi tỉnh ngủ 90 phút và cách ván trước 8 tiếng. */
+const dusk = (g: Game) => { g.min = 19 * 60; delete g.flags.wokeAt; delete g.flags.fightLastMin; return g; };
+
 describe('băng đối thủ trả đũa sau ba lần đứng lại', () => {
   it('chưa đứng lại lần nào thì không có chuyện trả đũa', () => {
     const g = withGang();
     expect(GG.revengePending(g)).toBe(0);
     expect(GG.repaidAt(g)).toBeNull();
-    for (let i = 0; i < 100; i++) { g.flags.gangFightDay = -1; expect(GG.repaidAt(g)).toBeNull(); }
+    for (let i = 0; i < 100; i++) { dusk(g); g.flags.gangFightDay = -1; expect(GG.repaidAt(g)).toBeNull(); }
   });
 
   it('đứng lại ba lần thì bên kia ghi tên, và ván trả đũa mở được', () => {
     const g = withGang();
     for (let i = 0; i < 3; i++) { g.flags.gangClashDay = -1; GG.resolveClash(g, 'dung'); }
     expect(GG.revengePending(g)).toBe(1);
-    g.flags.gangFightDay = -1;
-    const k = firstOf(80, () => { g.flags.gangFightDay = -1; return GG.repaidAt(g); });
+    dusk(g); g.flags.gangFightDay = -1;
+    const k = firstOf(80, () => { dusk(g); g.flags.gangFightDay = -1; return GG.repaidAt(g); });
     expect(k?.id).toBe('tra_dua');
     expect(G.FIGHT_ESCALATE.id).toBe('tra_dua');
     expect(G.FIGHT_ESCALATE.foes).toBe(3);
@@ -118,7 +121,7 @@ describe('băng đối thủ trả đũa sau ba lần đứng lại', () => {
 
   it('đang bị công an để mắt gắt hoặc đang ở tù thì bên kia chưa tới', () => {
     const g = withGang();
-    g.flags.retaliate = 2; g.wanted = 80; g.flags.gangFightDay = -1;
+    g.flags.retaliate = 2; g.wanted = 80; dusk(g); g.flags.gangFightDay = -1;
     for (let i = 0; i < 40; i++) expect(GG.repaidAt(g)).toBeNull();
     g.wanted = 0; g.jailUntil = 1e9;
     for (let i = 0; i < 40; i++) expect(GG.repaidAt(g)).toBeNull();

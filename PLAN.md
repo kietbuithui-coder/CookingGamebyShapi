@@ -2210,3 +2210,57 @@ Probe `steps/menu83.mjs`: mở menu ẩn thấy đúng ba mục, bấm mục ③
 **Test:** `tests/sua83.test.ts` 12 bài · `tests/police.test.ts` thêm 3 bài · `tests/changelog.test.ts` tra
 theo số bản thay vì theo vị trí · `tests/devpoints.test.ts` cho mục “vừa thay đổi” đứng cùng neo với mục đi
 nhanh · `tsc` sạch · `npm test` **950/950 (81 tệp)**.
+
+---
+
+## Sửa lần 18 (Lượt 83, phần 2) — ván đánh đúng giờ, công an ập vào giữa ván
+
+Người chơi gửi ảnh chat lần nữa: *“Z á mà công an ở đâu cứ mỗi sáng t thức dậy t ch đánh lộn nx mà lại bắt t
+quài”*. Lượt 83 phần 1 mới sửa **hậu quả** (hồ sơ nguôi, nộp phạt là xong). Gốc rễ vẫn còn: **ván đánh mở mỗi
+sáng ngay khi vừa ngủ dậy**, và **công an không hề can thiệp lúc hai bên đang đánh nhau**.
+
+### ① “Sáng nào thức dậy cũng bị rủ đánh nhau”
+
+Chỗ hỏi ván (`acts.update`) chạy **4 giây một lần** và mỗi lần bốc 10–30 %. Nhân lên một buổi là hàng chục
+lượt bốc ⇒ ngày nào cũng có ván; và vì lượt bốc đầu tiên rơi đúng lúc người chơi mở mắt (6 giờ sáng) nên
+cảm giác là “vừa thức dậy đã bị chặn đường”. `fightAt()` lại **không xét giờ** và **không biết vừa ngủ dậy**.
+
+Đã sửa — ba điều kiện phải cùng đúng:
+- **`fightHourOk`**: chỉ từ **16 giờ tới nửa đêm** (ẩu đả ngoài đường là chuyện buổi tối).
+- **`fightAwakeOk`**: phải tỉnh ngủ **90 phút** (`flags.wokeAt` do `acts.wake()`, `checkFaint()`, phòng hồi sức
+  ghi lại).
+- **Thưa**: hai ván ngẫu nhiên cách nhau **2 ngày** (`FIGHT_GAP_DAYS`); ván trả đũa chỉ cần **8 tiếng**
+  (`REVENGE_GAP_MIN`) vì đó là hậu quả mình vừa gây ra.
+- **Tỉ lệ tính theo giờ**: `fightAt(g, dm)` đổi tỉ lệ mỗi giờ (14 %/giờ úp sọt, 10 % người nhà, 5 % đòi nợ,
+  5 % phá quán) thành tỉ lệ cho `dm` phút — hỏi mỗi 4 giây hay mỗi phút đều ra **cùng một tần suất thật**.
+  `acts` truyền `gap = 4 × MIN_PER_SEC` (≈ 3 phút game).
+
+**Đo thật** (probe `steps/sua83b.mjs`, gọi đúng vòng kiểm tra của `acts` 400 lượt mỗi tình huống):
+6 giờ 10 vừa ngủ dậy ⇒ **0** ván · 9 giờ sáng ⇒ **0** · 19 giờ nhưng mới tỉnh 20 phút ⇒ **0** · 19 giờ tỉnh
+cả ngày ⇒ **1–2** ván. Bài `tests/sua83b.test.ts` canh thêm: hỏi 60 phút/lần ra nhiều hơn hỏi 3 phút/lần
+(cùng số lượt), hôm qua đánh thì hôm nay im, đủ 2 ngày mới mở lại.
+
+### ② Công an phải can thiệp GIỮA ván, và xử cả hai bên
+
+Trước đây công an chỉ phản ứng với **hồ sơ** (mức bị để ý) — đứng nhìn hai bên đánh nhau rồi hôm sau đi bắt
+riêng người chơi. Nay:
+- `policeBreakChance(g, k)` = `0,05 + wanted/260 + (foes−1)×0,05 + (đêm ? 0,08 : 0)`, chặn **0,05…0,5**.
+  `startFightScene` hỏi **trước khi** cảnh bắt đầu (`policeBreak`).
+- Cảnh 3D (`anim.startFight(..., copsComing)`) hẹn **8–14 giây**: tới giờ thì `fightBrokeUp()` — còi hụ, một
+  chú áo xanh **đi tới thật** (`npcs.sendPolice()`), chữ “CÔNG AN!” nổi lên, cảnh dừng và trả `broke = true`.
+- `resolveFight(..., broke = true)` → `breakUpFight()`: **không ai thắng**, tiền rơi bị **tịch thu**, người chơi
+  bị phạt tại chỗ **25.000₫ + 500₫/điểm bị để ý**, máu mất **nửa** đòn nặng nhất (công an can kịp), mức bị để
+  ý **hạ 25**, và vết trả đũa vơi một (bên kia cũng bị giữ).
+
+**Đo thật** (probe): ván 3 đứa, wanted 40, 21 giờ ⇒ còi hụ sau ~9 giây; tiền **300.000 → 256.000** (phạt
+44.000), mức bị để ý **40 → 13**, `led.fees` +44.000, màn hình hiện *“Công an ập vào giữa lúc đánh — còi hụ,
+hai chú xông vào tách cả hai bên…”*. Ảnh: `out/sua83b-dang-danh.png`, `out/sua83b-cong-an-ap-vao.png`.
+
+### Nhật ký + menu ẩn
+
+`changelog.ts` bản **Lượt 83** thêm 4 mục (đúng giờ, thưa, công an ập vào, hồ sơ nguôi sau khi bị xử) và đổi
+dòng `tag`. `latestSteps()` thêm mục **④ Công an ập vào GIỮA ván đánh** (`startFightScene(FIGHTS[0], true)`,
+tham số thứ hai chỉ dùng cho menu ẩn/probe để thử được cảnh còi hụ mà không phải chờ may rủi).
+
+**Test:** `tests/sua83b.test.ts` 13 bài · `tests/danhnhau73.test.ts` + `tests/tradua74.test.ts` đặt giờ về 19
+giờ (`dusk`) cho các vòng bốc · `tsc` sạch · `npm test` **963/963 (82 tệp)**.

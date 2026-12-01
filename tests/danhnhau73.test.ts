@@ -7,6 +7,12 @@ import * as GG from '../src/sim/gang';
 import { SAVE_VERSION, cleanGang, Game } from '../src/sim/state';
 import { fresh } from './helpers';
 
+/**
+ * Lượt 83: ván đánh chỉ mở từ 16 giờ tới nửa đêm và sau khi đã tỉnh ngủ 90 phút, nên các vòng bốc dưới đây
+ * phải đứng ở buổi tối. `dusk` dọn luôn mốc giờ để mỗi lượt bốc là một lượt thật.
+ */
+const dusk = (g: Game) => { g.min = 19 * 60; delete g.flags.wokeAt; delete g.flags.fightLastMin; return g; };
+
 const withGang = (tier = 4, respect = 400) => {
   const g = fresh();
   g.gang = { id: 'hem', respect, tier, since: 0, jobsToday: 0, jobDay: -1, paid: 0, stock: {}, turfDay: -1 };
@@ -154,17 +160,17 @@ describe('sự kiện đánh nhau', () => {
     const g = fresh();
     g.debts.push({ id: 1, lender: 'shark', principal: 300000, owed: 360000, due: g.day - 1, late: 3, taken: 0, ext: 0 });
     let seen: string | null = null;
-    for (let d = 0; d < 500 && !seen; d++) { g.flags.gangFightDay = -1; seen = GG.fightAt(g)?.id ?? null; }
+    for (let d = 0; d < 500 && !seen; d++) { dusk(g); g.flags.gangFightDay = -1; seen = GG.fightAt(g)?.id ?? null; }
     expect(seen).toBe('doi_no');
     // Sổ ghi nợ của quán (lender 'tab') thì không tính — chủ nợ là quán, không phải giang hồ.
     const t = fresh();
     t.debts.push({ id: 1, lender: 'tab', principal: 100000, owed: 100000, due: t.day - 1, late: 3, taken: 0, ext: 0 });
-    for (let d = 0; d < 200; d++) { t.flags.gangFightDay = -1; expect(GG.fightAt(t)?.id === 'doi_no').toBe(false); }
+    for (let d = 0; d < 200; d++) { dusk(t); t.flags.gangFightDay = -1; expect(GG.fightAt(t)?.id === 'doi_no').toBe(false); }
     // Bán tốt mà không có băng đỡ lưng ⇒ có ngày bị tới phá quán.
     const s = fresh();
     s.stall.where = 'placed'; s.tot.served = 40; s.gang = null;
     let bao: string | null = null;
-    for (let d = 0; d < 500 && !bao; d++) { s.flags.gangFightDay = -1; bao = GG.fightAt(s)?.id ?? null; }
+    for (let d = 0; d < 500 && !bao; d++) { dusk(s); s.flags.gangFightDay = -1; bao = GG.fightAt(s)?.id ?? null; }
     expect(bao).toBe('bao_ke');
   });
 
@@ -182,10 +188,10 @@ describe('sự kiện đánh nhau', () => {
     g.flags.rel_cho = 0;
     g.gang!.threats = 0;
     // quan hệ còn tốt mà đe doạ chưa tới 3 lần ⇒ không có ván nào, dù quay bao nhiêu lần
-    for (let d = 0; d < 30; d++) { g.flags.gangFightDay = -1; expect(GG.fightAt(g)).toBeNull(); }
+    for (let d = 0; d < 30; d++) { dusk(g); g.flags.gangFightDay = -1; expect(GG.fightAt(g)).toBeNull(); }
     // nới quan hệ xuống mức xấu ⇒ có ngày bị úp sọt
     let seen = false;
-    for (let d = 0; d < 400 && !seen; d++) { g.flags.gangFightDay = -1; g.flags.rel_cho = -40; if (GG.fightAt(g)) seen = true; }
+    for (let d = 0; d < 400 && !seen; d++) { dusk(g); g.flags.gangFightDay = -1; g.flags.rel_cho = -40; if (GG.fightAt(g)) seen = true; }
     expect(seen).toBe(true);
   });
 });
