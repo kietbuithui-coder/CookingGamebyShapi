@@ -270,8 +270,11 @@ describe('menu ẩn — mục đi nhanh khớp dữ liệu thật (lượt 67)',
       'v_rap', 'v_dua', 'v_net', 'v_cafe', 'v_wholesale', 'v_kiosk', 'v_bank', 'v_pawn', 'v_hot_toc',
       'v_thoi_trang', 'v_tro', 'v_hotel', 'v_motel', 'v_hospital', 'v_police', 'v_scrap2', 'v_mart', 'v_eatery',
       'v_pharmacy', 'bell_canho']) expect(anchors, 'thiếu mục tới ' + a).toContain(a);
-    // Không mục nào trùng neo (bấm hai chỗ ra cùng một người là dấu hiệu copy-paste).
-    expect(new Set(anchors).size).toBe(anchors.length);
+    // Không mục ĐI NHANH nào trùng neo (bấm hai chỗ ra cùng một người là dấu hiệu copy-paste). Mục “Vừa
+    // thay đổi” thì được phép đứng cùng neo: Lượt 83 đưa người chơi tới đúng tiệm Đồ Nghề để thử đèn, tới
+    // đúng đồn công an để xem hồ sơ — cùng chỗ với mục đi nhanh là chuyện đương nhiên.
+    const tpAnchors = items().filter((i) => i.anchor && i.id.startsWith('tp_')).map((i) => i.anchor!);
+    expect(new Set(tpAnchors).size).toBe(tpAnchors.length);
   });
 
   /**

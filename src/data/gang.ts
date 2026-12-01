@@ -506,6 +506,36 @@ export const FIGHTS: FightKind[] = [
  * chúng kéo tới đông hơn, và đó là ván đánh chứ không phải một hộp thoại “mất máu, hết chuyện” như trước.
  * Đây là câu trả lời cho chỗ hụt đã ghi trong `TODO.md`: “băng đối thủ trả đũa khi đứng lại nhiều lần”.
  */
+/**
+ * LƯỢT 83 — LUẬT CỦA CẢNH ĐÁNH NHAU, để lời mời trong hộp thoại nói ĐÚNG thứ sẽ xảy ra.
+ *
+ * Trước đây hộp thoại ghi “cơ hội thắng 25 %” (lấy từ `fightChance`, một con số ước lượng) trong khi cảnh
+ * 3D chạy theo luật riêng: đấm trúng 78 %, mỗi đứa 60 máu, mỗi lượt ăn một đòn. Hai bên không liên quan gì
+ * tới nhau nên con số trên màn hình chỉ là đoán mò. Nay cảnh và hộp thoại dùng CHUNG bảng số dưới đây.
+ */
+export const FIGHT_RULES = {
+  /** Máu mỗi đứa đối thủ. */
+  foeHp: 60,
+  /** Tỉ lệ đấm trúng của người chơi. */
+  hitChance: 0.78,
+  /** Sát thương mỗi cú đấm trúng. */
+  punch: 26,
+  /** Có theo băng thì tay đấm chắc hơn chừng này. */
+  gangBonus: 6,
+  /** Đỡ đòn: chỉ ăn 45 % đòn của lượt đó. */
+  guardMul: 0.45,
+  /** Đấm hụt thì vẫn ăn 60 % đòn (đang lỡ đà). */
+  missMul: 0.6,
+};
+/** Sát thương một cú đấm của người chơi (theo băng thì nặng hơn). */
+export const punchDmg = (inGang: boolean) => FIGHT_RULES.punch + (inGang ? FIGHT_RULES.gangBonus : 0);
+/** Máu tổng của cả nhóm đối thủ. */
+export const foeTotalHp = (k: FightKind) => FIGHT_RULES.foeHp * k.foes;
+/** Tiền nhặt được khi thắng — hộp thoại và lúc trả thưởng dùng chung một công thức. */
+export const fightSpoils = (k: FightKind) => 40000 + k.foes * 35000;
+/** Số cú đấm ước tính để hạ hết (dùng cho lời mời trong hộp thoại). */
+export const punchesNeeded = (k: FightKind, inGang: boolean) => Math.ceil(foeTotalHp(k) / (punchDmg(inGang) * FIGHT_RULES.hitChance));
+
 export const FIGHT_ESCALATE: FightKind = {
   id: 'tra_dua', name: 'Băng đối thủ kéo tới trả đũa',
   // Câu chữ phải khớp `foes: 3` — cảnh 3D dựng đúng ba đứa; viết “bốn đứa” là hứa hão (tự bắt lúc soi ảnh probe).

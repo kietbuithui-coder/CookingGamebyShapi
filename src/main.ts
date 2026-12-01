@@ -47,7 +47,13 @@ async function boot() {
   let renderer: THREE.WebGLRenderer;
   // antialias (MSAA) tốn 20–40 % GPU trên điện thoại mà gần như không thấy trên màn hình mật độ cao → luôn tắt ở đó.
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', stencil: false }); }
-  catch { ui.loading('Thiết bị hoặc trình duyệt này không hỗ trợ WebGL nên không chạy được game 3D.'); return; }
+  catch {
+    // LƯỢT 82: báo thẳng bằng màn hình lỗi (không phải “tải chậm”) — máy này thiếu WebGL thì có tải lại cũng vậy.
+    const msg = 'Thiết bị hoặc trình duyệt này không hỗ trợ WebGL nên không chạy được game 3D. Bật “Tăng tốc phần cứng” trong Cài đặt trình duyệt rồi mở lại.';
+    ui.loading(msg);
+    (window as any).__boot?.fail?.(msg);
+    return;
+  }
   ctx.renderer = renderer; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = QUALITY[ctx.set.quality].shadow > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = (ctx.scene = new THREE.Scene()), camera = (ctx.camera = new THREE.PerspectiveCamera(68, 1, 0.08, 260));
   await fontsReady(); await new Promise((r) => setTimeout(r, 30));

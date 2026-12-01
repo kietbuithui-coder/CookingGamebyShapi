@@ -2116,3 +2116,162 @@ sẵn, gọi một khách, rồi gọi `serve()` **ba lần liền**:
 
 **Test:** `tests/motdon81.test.ts` 6 bài (canDeliver, dấu `done` đặt trước `settleSale`, `serve` chặn,
 bảng hành động thôi mời “Giao …”). `tsc` sạch · `npm test` **930/930 (79 tệp)**.
+
+## Sửa lần 16 (Lượt 82) — “kh load đc” sau mỗi lần đẩy bản mới
+
+Người chơi báo hai lần: mở link thì trắng trang / kẹt ở “Đang dựng thành phố…”, lần sau thì *“à th đc r”*.
+
+**Vì sao:** `docs/index.html` trỏ vào tệp JS có hàm băm trong tên, mà `build:pages` chạy `--emptyOutDir` nên
+mỗi lần đẩy bản mới là **xoá tệp JS cũ**. GitHub Pages lại để `index.html` sống trong đệm tới ~10 phút, nên
+máy người chơi (nhất là máy vừa mở hôm trước) tải trang CŨ → trỏ vào tệp đã bị xoá → 404 → trắng trang
+cho tới khi họ nhớ mở `?reset`.
+
+**Đã sửa (hai lớp):**
+1. **Bộ tự chữa** trong `index.html`: lỗi tải tệp hoặc quá 15 giây thì gọi `autoHeal()` — xoá bộ nhớ đệm +
+   gỡ service worker cũ rồi mở lại **một lần** với `?v=<thời điểm>` (né cả đệm HTML). Dấu `boot-heal` nằm
+   trong `sessionStorage` nên không lặp vô tận; vào được game thì dấu được xoá để lần cập nhật sau còn
+   tự chữa được. `__boot.fail` nay đặt `done = true` + `clearTimeout` để đồng hồ 15 giây không cướp lời báo.
+2. **Giữ tệp cũ**: `vite.config.ts` đặt `emptyOutDir: false`, thêm `tools/prune-docs.mjs` (giữ 3 bản JS/CSS
+   gần nhất) chạy ngay sau `vite build` trong `build:pages` ⇒ trang cũ trong đệm vẫn tìm thấy tệp của nó.
+
+Thêm: máy không có WebGL nay báo thẳng “không hỗ trợ WebGL, bật tăng tốc phần cứng” thay vì để đồng hồ
+15 giây tự chữa vô ích.
+
+**Đo thật** bằng Chromium trên một bản `docs/` cố tình xoá mất tệp JS (`tools/probe/steps/selfheal82.mjs`,
+phục vụ ở cổng 4199):
+- lần 1: tệp 404 → trang **tự** chuyển sang `?v=1796089023224`, dấu `boot-heal = '1'`, KHÔNG hiện bảng lỗi;
+- lần 2: vẫn 404 → hiện bảng “Không tải được tệp game…” với hai nút Thử lại / Sửa lỗi tải (không lặp nữa).
+- đường bình thường (`steps/boot82.mjs`): menu lên, dấu `boot-heal` = `null`, bảng lỗi ẩn.
+
+**Test:** `tests/tailai82.test.ts` 6 bài · `tsc` sạch · `npm test` **936/936 (80 tệp)**.
+
+## Sửa lần 17 (Lượt 83) — đèn sạc, công an “bắt quài”, ván đánh nhau
+
+Người chơi dặn trong một lượt: *“sửa lỗi mua đèn cho quán nha chưa sáng”*, *“tinh chỉnh event đánh nhau chuẩn
+1 tí và hợp lí hơn”*, và gửi ảnh chụp tin nhắn: *“T đánh có 1 lần vào bữa sáng ngày 103 … mà công an cứ mỗi
+sáng t thức dậy … lại bắt t quài”*. Kèm dặn: **nhớ cập nhật PLAN + mục “vừa thay đổi” trong menu ẩn**.
+
+### ① Đèn sạc mua rồi mà quầy vẫn tối
+
+`props.lanternModel` chỉ dựng một mẩu hình gỗ nhỏ, **không có nguồn sáng nào** — `has(g,'den')` chỉ được dùng
+để tính lượng khách ban đêm (`arrivalRate`) chứ không hề chiếu sáng gì. Mua đèn 80.000₫ xong nhìn quầy vẫn
+tối om.
+
+Đã làm (`game/stall.ts`): thêm `lamps` + `lamp(x,y,z)` dựng **một `PointLight` vàng ấm** (0xffcf8a, xa 7,5 m)
+kèm **quầng sáng** nhỏ ngay trên bóng đèn; mỗi chỗ có `lanternModel` (gánh, xe đẩy, sạp, quán nhỏ, quán có
+chỗ ngồi, nhà hàng) đều gọi thêm `this.lamp(...)`. `lampTick()` chạy mỗi khung hình: ban đêm + quầy mở ⇒
+3.4, quầy đóng ⇒ 1.5, ban ngày ⇒ 0; `clearLamps()` dọn sạch khi dựng lại quầy.
+
+**Đo thật** (`tools/probe/steps/sua83.mjs`): ban ngày `intensity = 0`; 21 giờ `intensity = 3.4`, quầng sáng
+bật; ảnh A/B `sua83-den-dem.png` vs `sua83-khong-den.png` (ẩn giao diện, cùng một chỗ đứng) — có đèn thì mặt
+quầy, nồi niêu và sân trước quầy ấm hẳn, không đèn thì lạnh/tối.
+
+### ② Ván đánh nhau: số liệu nói một đằng, cảnh chạy một nẻo
+
+Hộp thoại ghi *“cơ hội thắng 25 %”* (lấy từ `fightChance`, chỉ là ước lượng), còn cảnh 3D chạy theo luật
+riêng: đấm trúng 78 %, mỗi đứa 60 máu, mỗi lượt ăn một đòn. Hai con số chẳng liên quan gì nhau. Thêm nữa,
+đứa cuối cùng vẫn đánh nặng y như lúc còn đủ ba đứa.
+
+Đã làm:
+- `data/gang.ts`: **`FIGHT_RULES`** (máu mỗi đứa 60, trúng 78 %, đấm 26 (+6 khi có băng), đỡ còn 45 %, hụt
+  thì ăn 60 %) + `punchDmg()`, `foeTotalHp()`, `punchesNeeded()`, `fightSpoils()` — **một nguồn số duy nhất**.
+- `game/anim.ts`: cảnh đánh đọc đúng bảng đó; **đòn của đối thủ nhẹ dần theo số đứa còn đứng**
+  (`crowd = 0.55 + 0.45 × alive/foes`).
+- `game/acts.ts`: hộp thoại bỏ con số đoán mò, ghi thật: *“3 × 60 máu · cần ~9 phát (trúng 78 %) · mỗi lượt
+  ăn 1 đòn 5 máu, đỡ còn 45 % · Thắng: +145 nghìn, +10 uy tín băng · Thua: −26 máu”*. `resolveFight` dùng
+  chung `fightSpoils` nên tiền hứa = tiền trả.
+
+**Đo thật** (probe): 3 đứa còn đứng ⇒ mỗi lượt mất **5 máu** (đúng câu hộp thoại); hạ còn 1 đứa ⇒ **3,5 máu**.
+
+### ③ Công an “bắt quài” mỗi sáng
+
+Ba lỗi chồng lên nhau:
+1. `police.cool` chỉ được gọi trong `acts.update` theo **thời gian thực**; `rules.advance()` (ngủ, đi làm, ngồi
+   tù) **không hề làm nguôi** mức bị để ý ⇒ sáng nào ngủ dậy hồ sơ vẫn y nguyên, mà `policeCool` tính theo
+   phút tuyệt đối nên vừa thức là đủ điều kiện bị gọi.
+2. `payFine` chỉ trừ 45 điểm: đang bị để ý 90–100 thì nộp xong còn 45–55 ⇒ **vẫn đủ ngưỡng** (45) ⇒ 60 phút
+   sau chú lại gọi.
+3. `letGo` trừ 15 ⇒ từ 60 xuống **đúng 45**, cũng vẫn đủ ngưỡng ⇒ 45 phút sau lại bị gọi.
+
+Đã sửa: `rules.advance()` gọi `coolHeat(g, dm)` (và bỏ chỗ nguôi theo thời gian thực trong `acts.update` để
+không nguôi hai lần); `payFine`/`letGo` dùng chung `clearRecord()` — kéo hồ sơ xuống **dưới ngưỡng** (chừa 10
+điểm). Đã nộp phạt / đã được bỏ qua thì thôi.
+
+**Đo thật**: probe — 100 điểm, ngủ 8 tiếng ⇒ **0**; 60 điểm, thêm 2 tiếng ⇒ **30**. Bài kiểm thử đơn vị canh
+thêm: nộp phạt từ 100 ⇒ dưới 45 và không bị gọi lại; đánh **một** ván rồi ngủ ba đêm ⇒ hồ sơ sạch.
+
+### Menu ẩn
+
+Nhóm “Vừa thay đổi” tự dựng từ `CHANGELOG[0]`. Đã thêm bản **Lượt 83** vào `src/data/changelog.ts` (bỏ bản
+Lượt 73 cũ cho danh sách còn 8) và ba mục mới trong `latestSteps()`:
+① tới tiệm Đồ Nghề thử đèn, ② tới đồn công an xem mức bị để ý, ③ **gọi ngay một ván đánh** để đọc lời mời mới.
+Probe `steps/menu83.mjs`: mở menu ẩn thấy đúng ba mục, bấm mục ③ mở ra hộp thoại ván “bị úp sọt”.
+
+**Test:** `tests/sua83.test.ts` 12 bài · `tests/police.test.ts` thêm 3 bài · `tests/changelog.test.ts` tra
+theo số bản thay vì theo vị trí · `tests/devpoints.test.ts` cho mục “vừa thay đổi” đứng cùng neo với mục đi
+nhanh · `tsc` sạch · `npm test` **950/950 (81 tệp)**.
+
+---
+
+## Sửa lần 18 (Lượt 83, phần 2) — ván đánh đúng giờ, công an ập vào giữa ván
+
+Người chơi gửi ảnh chat lần nữa: *“Z á mà công an ở đâu cứ mỗi sáng t thức dậy t ch đánh lộn nx mà lại bắt t
+quài”*. Lượt 83 phần 1 mới sửa **hậu quả** (hồ sơ nguôi, nộp phạt là xong). Gốc rễ vẫn còn: **ván đánh mở mỗi
+sáng ngay khi vừa ngủ dậy**, và **công an không hề can thiệp lúc hai bên đang đánh nhau**.
+
+### ① “Sáng nào thức dậy cũng bị rủ đánh nhau”
+
+Chỗ hỏi ván (`acts.update`) chạy **4 giây một lần** và mỗi lần bốc 10–30 %. Nhân lên một buổi là hàng chục
+lượt bốc ⇒ ngày nào cũng có ván; và vì lượt bốc đầu tiên rơi đúng lúc người chơi mở mắt (6 giờ sáng) nên
+cảm giác là “vừa thức dậy đã bị chặn đường”. `fightAt()` lại **không xét giờ** và **không biết vừa ngủ dậy**.
+
+Đã sửa — ba điều kiện phải cùng đúng:
+- **`fightHourOk`**: chỉ từ **16 giờ tới nửa đêm** (ẩu đả ngoài đường là chuyện buổi tối).
+- **`fightAwakeOk`**: phải tỉnh ngủ **90 phút** (`flags.wokeAt` do `acts.wake()`, `checkFaint()`, phòng hồi sức
+  ghi lại).
+- **Thưa**: hai ván ngẫu nhiên cách nhau **2 ngày** (`FIGHT_GAP_DAYS`); ván trả đũa chỉ cần **8 tiếng**
+  (`REVENGE_GAP_MIN`) vì đó là hậu quả mình vừa gây ra.
+- **Tỉ lệ tính theo giờ**: `fightAt(g, dm)` đổi tỉ lệ mỗi giờ (14 %/giờ úp sọt, 10 % người nhà, 5 % đòi nợ,
+  5 % phá quán) thành tỉ lệ cho `dm` phút — hỏi mỗi 4 giây hay mỗi phút đều ra **cùng một tần suất thật**.
+  `acts` truyền `gap = 4 × MIN_PER_SEC` (≈ 3 phút game).
+
+**Đo thật** (probe `steps/sua83b.mjs`, gọi đúng vòng kiểm tra của `acts` 400 lượt mỗi tình huống):
+6 giờ 10 vừa ngủ dậy ⇒ **0** ván · 9 giờ sáng ⇒ **0** · 19 giờ nhưng mới tỉnh 20 phút ⇒ **0** · 19 giờ tỉnh
+cả ngày ⇒ **1–2** ván. Bài `tests/sua83b.test.ts` canh thêm: hỏi 60 phút/lần ra nhiều hơn hỏi 3 phút/lần
+(cùng số lượt), hôm qua đánh thì hôm nay im, đủ 2 ngày mới mở lại.
+
+### ② Công an phải can thiệp GIỮA ván, và xử cả hai bên
+
+Trước đây công an chỉ phản ứng với **hồ sơ** (mức bị để ý) — đứng nhìn hai bên đánh nhau rồi hôm sau đi bắt
+riêng người chơi. Nay:
+- `policeBreakChance(g, k)` = `0,05 + wanted/260 + (foes−1)×0,05 + (đêm ? 0,08 : 0)`, chặn **0,05…0,5**.
+  `startFightScene` hỏi **trước khi** cảnh bắt đầu (`policeBreak`).
+- Cảnh 3D (`anim.startFight(..., copsComing)`) hẹn **8–14 giây**: tới giờ thì `fightBrokeUp()` — còi hụ, một
+  chú áo xanh **đi tới thật** (`npcs.sendPolice()`), chữ “CÔNG AN!” nổi lên, cảnh dừng và trả `broke = true`.
+- `resolveFight(..., broke = true)` → `breakUpFight()`: **không ai thắng**, tiền rơi bị **tịch thu**, người chơi
+  bị phạt tại chỗ **25.000₫ + 500₫/điểm bị để ý**, máu mất **nửa** đòn nặng nhất (công an can kịp), mức bị để
+  ý **hạ 25**, và vết trả đũa vơi một (bên kia cũng bị giữ).
+
+**Đo thật** (probe): ván 3 đứa, wanted 40, 21 giờ ⇒ còi hụ sau ~9 giây; tiền **300.000 → 256.000** (phạt
+44.000), mức bị để ý **40 → 13**, `led.fees` +44.000, màn hình hiện *“Công an ập vào giữa lúc đánh — còi hụ,
+hai chú xông vào tách cả hai bên…”*. Ảnh: `out/sua83b-dang-danh.png`, `out/sua83b-cong-an-ap-vao.png`.
+
+### Nhật ký + menu ẩn
+
+`changelog.ts` bản **Lượt 83** thêm 4 mục (đúng giờ, thưa, công an ập vào, hồ sơ nguôi sau khi bị xử) và đổi
+dòng `tag`. `latestSteps()` thêm mục **④ Công an ập vào GIỮA ván đánh** (`startFightScene(FIGHTS[0], true)`,
+tham số thứ hai chỉ dùng cho menu ẩn/probe để thử được cảnh còi hụ mà không phải chờ may rủi).
+
+**Test:** `tests/sua83b.test.ts` 14 bài · `tests/danhnhau73.test.ts` + `tests/tradua74.test.ts` đặt giờ về 19
+giờ (`dusk`) cho các vòng bốc · `tsc` sạch · `npm test` **963/963 (82 tệp)**.
+
+### ④ (thêm) Tự chữa lỗi tải chỉ đụng đồ của game này
+
+Trình soát mã trên PR góp ý (P2): GitHub Pages phục vụ **cả tài khoản trên cùng một tên miền**
+(`kietbuithui-coder.github.io`), nên `hardReset()` xoá sạch Cache Storage + gỡ mọi service worker của tên
+miền là đạp vào bộ nhớ offline của dự án khác. Nay:
+- `index.html`: `hardReset(full)` — mặc định chỉ xoá bộ đệm `ganhhang-*` và service worker nằm **dưới thư
+  mục của game**; nút “Sửa lỗi tải” (người chơi chủ động) và `?reset` truyền `full = true` mới dọn sạch.
+- `public/sw.js`: lúc `activate` chỉ xoá bộ đệm có tiền tố `ganhhang`.
+- Probe `steps/selfheal82.mjs` (bản docs cố tình trỏ vào tệp JS không tồn tại): vẫn tự chữa đúng — địa chỉ
+  thành `?v=1796118835565`, dấu `boot-heal = 1`, lần hai mới hiện màn hình “Không tải được tệp game…”.

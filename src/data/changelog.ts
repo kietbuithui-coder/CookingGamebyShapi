@@ -14,6 +14,22 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 83',
+    tag: 'Đèn sạc treo ở quầy giờ sáng thật; công an thôi “bắt quài” mỗi sáng và ập vào đúng lúc đang đánh; ván đánh nhau chỉ mở buổi tối, nói đúng số liệu thay vì con số phần trăm đoán mò',
+    items: [
+      'ĐÈN SẠC TREO Ở QUẦY GIỜ SÁNG THẬT: mua Đèn sạc ở tiệm Đồ Nghề xong thì sau 18 giờ quầy có một vùng sáng ấm — mặt quầy, nồi niêu và khoảng sân trước quầy đều được rọi, ai đi ngang cũng thấy. Quầy đóng thì đèn mờ đi, ban ngày thì tắt hẳn cho đỡ tốn pin. Trước đây chỉ có mẩu hình cái đèn, không phát sáng gì nên mua xong vẫn tối om.',
+      'HẾT CẢNH CÔNG AN “BẮT QUÀI” MỖI SÁNG: mức bị để ý giờ nguôi theo MỌI kiểu trôi thời gian — ngủ một giấc 8 tiếng, đi làm cả buổi, ngồi tù — chứ không chỉ nguôi lúc đang chơi. Đánh nhau một lần rồi thôi thì vài hôm là sạch hồ sơ, sáng nào thức dậy cũng không còn chú công an đứng chờ sẵn.',
+      'NỘP PHẠT LÀ XONG CHUYỆN: nộp phạt hay cãi được thì hồ sơ xuống hẳn dưới mức bị gọi, không còn cảnh vừa nộp xong 60 phút sau đã bị gọi lại (trước đây đang bị để ý 90–100 thì nộp xong vẫn còn 45–55, tức là vẫn đủ ngưỡng).',
+      'VÁN ĐÁNH NHAU NÓI ĐÚNG CHUYỆN SẼ XẢY RA: bỏ con số “cơ hội thắng 25 %” đoán mò. Hộp thoại giờ ghi thẳng: mấy đứa, mỗi đứa bao nhiêu máu, cần khoảng mấy phát, mỗi lượt ăn bao nhiêu máu (đỡ đòn còn 45 %), thắng được bao nhiêu tiền và bao nhiêu uy tín băng — tất cả đọc từ cùng một bảng số với cảnh đánh.',
+      'Hạ bớt người thì đòn nhẹ đi: ba đứa vây thì mỗi lượt ăn đủ một đòn, còn một đứa thì chỉ còn khoảng 70 % — trước đây đứa cuối cùng vẫn đánh mạnh y như lúc còn đủ ba.',
+      'KHÔNG CÒN “SÁNG NÀO THỨC DẬY CŨNG BỊ RỦ ĐÁNH NHAU”: ván đánh chỉ mở từ 16 giờ tới khuya (ẩu đả ngoài đường là chuyện buổi tối), và phải tỉnh ngủ ít nhất 90 phút — mở mắt ra là không ai chặn đường đòi đánh. Trước đây chỗ hỏi ván chạy 4 giây một lần và mỗi lần bốc 10–30 %, nhân lên là ngày nào cũng có ván, thường rơi đúng lúc vừa thức giấc.',
+      'Ván đánh cũng thưa ra: hai ván ngẫu nhiên phải cách nhau ít nhất 2 ngày (băng đối thủ trả đũa thì 8 tiếng, vì đó là hậu quả mình vừa gây ra), và tỉ lệ tính theo GIỜ trong game chứ không theo số lần hỏi — chơi nhanh hay chậm đều gặp cùng một tần suất.',
+      'CÔNG AN ẬP VÀO GIỮA VÁN, XỬ CẢ HAI BÊN: đánh nhau giữa đường thì còi hụ nổi lên ngay trong lúc đang đánh (một chú áo xanh đi tới thật), cảnh dừng lại và KHÔNG ai thắng — tiền rơi bị tịch thu, bạn bị phạt tại chỗ 25.000₫ + 500₫ mỗi điểm bị để ý, mấy đứa kia cũng bị giữ lại. Càng bị để ý, càng đông người, càng về khuya thì càng dễ bị ập (5 % → 50 %).',
+      'Được xử tại chỗ thì hồ sơ cũng nguôi: mức bị để ý hạ 25 điểm sau vụ công an can thiệp — bị bắt đúng lúc đánh nhau, không phải bị bắt oan lúc đang ngủ.',
+      'Menu ẩn có mục mới: thử cây đèn ban đêm, xem mức bị để ý đang bao nhiêu, và gọi ngay một ván đánh để thử ba nút ĐẤM / ĐỠ / LÙI.',
+    ],
+  },
+  {
     v: 'Lượt 80',
     tag: 'Chạy đỡ mất sức hơn 20% và CLB bida có ván bida thật: bàn 8 feet, sáu lỗ, ngắm hướng rồi giữ nút lấy lực',
     items: [
@@ -27,6 +43,7 @@ export const CHANGELOG: LogEntry[] = [
       'Mã lưu giờ NGẮN: mã chỉ gửi phần KHÁC mặc định (bảng 61 công thức, sổ sách… trùng mặc định thì không gửi) và làm tròn số lẻ — ván mới tinh còn ~60 ký tự, ván giữa game cỡ 600 thay vì gần 2.000 như trước. Mã đời đầu vẫn nạp được.',
       'MÃ LƯU CHUYỂN MÁY: Cài đặt → “Xuất / nhập mã lưu” tạo một chuỗi chữ (ví dụ GHDP1z.H4sIAAA…a1b2c3d4) để chép sang máy khác — bấm “Sao chép mã”, gửi sang máy kia, dán vào ô rồi “Nạp mã” là chơi tiếp đúng chỗ cũ. Mã tự nén (~5 KB JSON còn vài trăm ký tự), có 8 ký tự kiểm tra nên chép thiếu một chữ là báo ngay chứ không nạp bản hỏng.',
       'Lưu game giờ NHÌN THẤY: mỗi lần lưu có chữ “Đã lưu” nháy lên, màn hình chính ghi “Chơi tiếp — Ngày N, mấy giờ”, Cài đặt có mục “Bản lưu trên máy này” in mốc lưu + nút Lưu ngay, và Ctrl/⌘+S để lưu tức thì. Trình duyệt chặn lưu (chế độ ẩn danh) thì game nói thẳng chứ không im lặng.',
+      'HẾT CẢNH “VÀO LINK MÀ KHÔNG TẢI ĐƯỢC” SAU MỖI LẦN CẬP NHẬT: máy còn giữ trang cũ trong bộ nhớ đệm thì giờ game TỰ xoá đệm và mở lại một lần (không lặp vô tận) — chỉ khi vẫn hỏng mới hiện bảng báo lỗi. Bản web cũng giữ lại vài tệp của bản trước, để lúc đang cập nhật dở thì trang trong đệm vẫn mở được thay vì trắng trang.',
       'HẾT CẢNH MỘT KHÁCH TRẢ TIỀN NHIỀU ĐƠN: trước đây giao món xong thì đơn của khách chỉ được xoá lúc khách quay lưng đi (1,5 giây sau), thành ra bấm liền mấy cái vào cùng một khách là mỗi cú bấm lại tính tiền, lại cộng uy tín, lại trừ hàng trong quầy — một khách “mua” ba đơn. Nay đơn đóng dấu đã giao ngay khi bưng ra: bấm thêm thì không tính gì nữa, lời mời “Giao …” cũng biến mất. Nhân viên phục vụ cũng đi chung chốt này nên không bán trùng.',
       'Soát lần cuối trên trình duyệt thật: mở bảng nào thì hàng nút nổi góc phải tự cất đi, không còn đè lên đầu bảng che mất nút ✕ đóng bảng; còn chưa lưu lần nào thì Cài đặt nói rõ “bấm Lưu ngay hoặc chờ vài giây” thay vì câu dễ tưởng game không lưu được.',
       'Menu ẩn dễ mở lại: bấm 8 lần vào CẢ vùng tiêu đề “Cài đặt” (bấm trúng bánh răng cũng tính, trước đây chỉ tính mấy chữ), có tiếng “tách” và báo còn mấy lần bấm; bấm nhanh trên điện thoại không còn bị chạm-đúp-phóng-to nuốt mất cú bấm.',
@@ -107,19 +124,6 @@ export const CHANGELOG: LogEntry[] = [
       'App Sổ băng trên điện thoại thêm ba dòng: đang dắt mấy đàn em, bên kia đang chờ trả đũa mấy lần, và đã đe doạ người ta bao nhiêu lần.',
       'Thắng ván trả đũa thì uy tín ngoài phố bị trừ theo đúng chuyện đang xảy ra: bị chặn ở địa bàn lạ (trừ 2) khác với đánh người nhà kẻ mình từng đe doạ (trừ 4); riêng đuổi băng tới phá quán thì dân đứng về phía mình, không trừ.',
       'Menu ẩn có hai mục mới: dắt thẳng 3 đàn em ở chợ (bật sẵn góc nhìn thứ ba để thấy), và dựng sẵn vết trả đũa rồi mở ván.',
-    ],
-  },
-  {
-    v: 'Lượt 73',
-    tag: 'Đe doạ người lạ (bậc 4 trở lên) đổi tiền lấy mức bị để ý và nguy cơ bị báo công an; sự kiện đánh nhau có cảnh 3D đấm–đỡ–ngã; ba dáng người mới; giao diện gọn kiểu Android với thanh trên cùng và ngăn kéo ☰',
-    items: [
-      'Bậc 4 trở lên mới có quyền dọa người. Chặn một người giữa đường rồi chọn ba mức: “xin để yên chỗ bán” (30–70 nghìn, nhẹ nhất), “lấy đồ quý” (55–95 nghìn kèm một món đồ quý bán được ở tiệm cầm đồ), “siết nợ người quen” (120–260 nghìn, chỉ đại ca bậc 6 mới dám). Bấm nút ĐE DOẠ trong ngăn kéo ☰, hoặc phím T trên máy tính.',
-      'Mỗi lần đe là một vết: mức bị để ý tăng 8–22 điểm, uy tín ngoài phố tụt 3–12, và người trong xóm nghe chuyện nên khách bớt ghé quán. Đe từ ba lần trở lên là có người nhà kéo tới hỏi chuyện.',
-      'Bị báo công an là mất thật: người bị đe chạy thẳng ra đồn, phạt tính theo mức bị để ý (đắt hơn án hàng cấm, vì đây là đe doạ người chứ không phải hàng hoá) cộng 6–12 giờ tạm giữ. Đe càng nhiều thì càng dễ bị báo — lần đầu 12 %, tới lần thứ mười là gần 40 %.',
-      'Bốn kiểu ẩu đả có cảnh 3D thật: bị úp sọt ở địa bàn băng đối thủ, giang hồ tới đòi nợ (có nợ quá hạn là có người gõ cửa), người nhà của người từng bị mình đe doạ, và băng khác tới phá quán đang bán tốt mà mình không có băng đỡ lưng. Mỗi ngày tối đa một ván, chỉ mở khi đang rảnh tay.',
-      'Trong cảnh đánh nhau: hai tới ba đứa xông vào, mỗi đứa là một người dựng bằng hình 3D chứ không phải khối hộp. Ba nút ĐẤM / ĐỠ ĐÒN / LÙI RA — đấm trúng thì đứa đó loạng choạng rồi gục, đỡ thì chỉ mất nửa máu, lùi thì hồi nhẹ máu nhưng chúng dồn nhanh hơn. Hạ hết thì thắng; máu về 0 thì thua.',
-      'Ba lựa chọn trước khi đánh, không có cửa miễn phí: đánh tới (thắng được 40–145 nghìn và uy tín trong băng, thua mất 20–26 máu và 6 uy tín phố), bỏ chạy (giữ máu nhưng băng coi là nhát, −8 uy tín), hoặc dàn xếp bằng tiền (150–300 nghìn, không mất máu mà băng cho là hèn).',
-      'Ba dáng người mới cho cảnh đánh nhau: ĐỠ ĐÒN (co hai tay che mặt, hơi cúi), TRÚNG ĐÒN (bật ngửa, tay vung, chân loạng choạng) và ĐE DOẠ (chồm tới, một tay chỉ thẳng mặt). Người đấm cũng chồm người tới theo cú đấm chứ không đứng im như tượng.',
     ],
   },
 ];

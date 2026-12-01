@@ -537,8 +537,35 @@ export const fightChance = (g: Game, k: FightKind): number => {
 /** Có nợ quá hạn thật (không tính sổ nợ của quán) — dùng cho ván “giang hồ tới đòi nợ”. */
 export const hasLateDebt = (g: Game): boolean => g.debts.some((d) => d.lender !== 'tab' && g.day > d.due);
 
+// LƯỢT 83 (phần 2) — SỬA LỖI “SÁNG NÀO THỨC DẬY CŨNG BỊ RỦ ĐÁNH NHAU”.
+//
+// Bản lượt 73 hỏi `fightAt()` **4 giây một lần** (≈ 3 phút trong game) và mỗi lần bốc 10–30 %. Nhân lên thì
+// một buổi tối là hàng chục lượt bốc ⇒ ngày nào cũng có ván, và vì lần bốc đầu tiên rơi đúng lúc người chơi
+// vừa mở mắt (6 giờ sáng) nên cảm giác là “vừa thức dậy đã bị rủ”. Ba thứ nay phải cùng đúng:
+//   1. **đúng giờ**: chuyện ẩu đả ngoài đường chỉ xảy ra từ 16 giờ tới nửa đêm;
+//   2. **tỉnh người**: phải thức dậy ít nhất 90 phút rồi (không mở ván ngay sau giấc ngủ);
+//   3. **thưa**: hai ván ngẫu nhiên cách nhau ít nhất 2 ngày, và tỉ lệ tính theo **giờ trong game** chứ không
+//      theo số lần hỏi (hỏi dày hay thưa đều ra cùng một tỉ lệ).
+export const FIGHT_FROM_MIN = 16 * 60;   // 16:00
+export const FIGHT_TO_MIN = 24 * 60;     // hết ngày
+/** Thức dậy chưa đủ chừng này phút thì chưa có chuyện gì xảy ra. */
+export const FIGHT_AFTER_WAKE = 90;
+/** Hai ván ngẫu nhiên cách nhau ít nhất 2 ngày (ván trả đũa chỉ cần 8 tiếng). */
+export const FIGHT_GAP_DAYS = 2;
+export const REVENGE_GAP_MIN = 8 * 60;
+
+/** Đang trong khung giờ ẩu đả chưa. */
+export const fightHourOk = (g: Game): boolean => g.min >= FIGHT_FROM_MIN && g.min < FIGHT_TO_MIN;
+/** Đã tỉnh ngủ đủ lâu chưa (`flags.wokeAt` do `acts.wake()` đặt). */
+export const fightAwakeOk = (g: Game): boolean => {
+  const woke = g.flags.wokeAt;
+  return woke === undefined || Math.abs(g.day * 1440 + g.min - woke) >= FIGHT_AFTER_WAKE;
+};
+/** Đổi tỉ lệ “mỗi giờ” thành tỉ lệ cho một lần hỏi dài `dm` phút trong game. */
+const perMin = (perHour: number, dm: number) => 1 - Math.pow(1 - perHour, Math.max(0, dm) / 60);
+
 /**
- * Có nên mở ván đánh nhau không — mỗi ngày tối đa một ván.
+ * Có nên mở ván đánh nhau không — mỗi ngày tối đa một ván, thưa và đúng giờ.
  *
  * Bốn kiểu, bốn điều kiện khác nhau (không kiểu nào là “đánh nhau vô cớ”):
  * - `up_sot`: đã trong băng từ bậc 3, quan hệ với băng đối thủ ≤ −20 (đi vào địa bàn bên kia là bị úp sọt);
@@ -546,26 +573,31 @@ export const hasLateDebt = (g: Game): boolean => g.debts.some((d) => d.lender !=
  * - `doi_no`: có nợ quá hạn, bất kể có theo băng hay không (giang hồ đòi nợ là chuyện của chủ nợ);
  * - `bao_ke`: quán đang bán tốt mà chưa theo băng nào (không có băng đỡ lưng thì ai cũng muốn ăn phần).
  *
- * Cơ hội mở mỗi lần gọi rất thấp (8–12 %) và `acts` chỉ hỏi 4 giây một lần, nên một ngày chơi bình thường
- * gần như không gặp; gặp hay không là do tình trạng thật của ván, không phải tung xúc xắc cho vui.
+ * `dm` = số phút trong game đã trôi kể từ lần hỏi trước (mặc định 3). Tỉ lệ tính theo giờ (14 %/giờ cho
+ * vụ úp sọt, 10 % người nhà, 5 % đòi nợ, 5 % phá quán), nhờ vậy hỏi mỗi 4 giây hay mỗi phút đều ra cùng
+ * một tần suất thật.
  */
-export function fightAt(g: Game): FightKind | null {
-  if ((g.flags.gangFightDay ?? -99) === g.day) return null;
+export function fightAt(g: Game, dm = 3): FightKind | null {
+  const last = g.flags.gangFightDay ?? -99;
+  // Còn trong thời gian “nguội” thì thôi, không bốc gì cả.
+  if (last >= 0 && g.day - last < FIGHT_GAP_DAYS) return null;
+  if (!fightHourOk(g) || !fightAwakeOk(g)) return null;
   // Trả đũa của băng đối thủ (lượt 74): ba lần đứng lại thì họ kéo tới. Ưu tiên trước mọi kiểu khác vì đây là
   // hậu quả trực tiếp của việc mình vừa làm, không phải chuyện ngẫu nhiên ngoài đường.
-  const revenge = repaidAt(g);
+  const revenge = repaidAt(g, dm);
   if (revenge) return revenge;
+  const p = (perHour: number) => rnd.chance(perMin(perHour, dm));
   // Bị úp sọt: đang ở địa bàn đối thủ, quan hệ đã xấu hẳn, bậc 3 trở lên.
-  if (g.gang && rankOf(g).tier >= 3 && rivalRel(g) <= -20 && g.flags.sweepNow !== 1 && rnd.chance(0.3)) return FIGHTS[0];
+  if (g.gang && rankOf(g).tier >= 3 && rivalRel(g) <= -20 && g.flags.sweepNow !== 1 && p(0.14)) return FIGHTS[0];
   // Người nhà tới hỏi chuyện: đã đe doạ từ 3 lần trở lên.
-  if (g.gang && threatsOf(g) >= 3 && rnd.chance(0.22)) return FIGHTS[2];
+  if (g.gang && threatsOf(g) >= 3 && p(0.1)) return FIGHTS[2];
   // Giang hồ tới đòi nợ: có nợ quá hạn (không tính sổ ghi nợ của quán).
-  if (hasLateDebt(g) && rnd.chance(0.12)) return FIGHTS[1];
+  if (hasLateDebt(g) && p(0.05)) return FIGHTS[1];
   // Băng khác tới phá quán: đang bán tốt, có quầy đặt ở chỗ bán, và KHÔNG thuộc băng nào (không có ai đỡ lưng).
-  if (!g.gang && g.stall.where === 'placed' && (g.led.sold >= 8 || g.tot.served >= 20) && rnd.chance(0.1)) return FIGHTS[3];
+  if (!g.gang && g.stall.where === 'placed' && (g.led.sold >= 8 || g.tot.served >= 20) && p(0.05)) return FIGHTS[3];
   return null;
 }
-export const markFight = (g: Game) => { g.flags.gangFightDay = g.day; };
+export const markFight = (g: Game) => { g.flags.gangFightDay = g.day; g.flags.fightLastMin = g.day * 1440 + g.min; };
 
 /**
  * BĂNG ĐỐI THỦ TRẢ ĐŨA (lượt 74).
@@ -574,25 +606,69 @@ export const markFight = (g: Game) => { g.flags.gangFightDay = g.day; };
  * địa bàn của chính mình. Mỗi lần trả đũa **xoá một vết** (`flags.retaliate`), nên nếu đánh nhau xong thì
  * chuyện lắng xuống; trốn (bỏ chạy / dàn xếp) thì lần sau vẫn còn đó. Không mở khi đang bị công an sờ.
  */
-export function repaidAt(g: Game): FightKind | null {
+export function repaidAt(g: Game, dm = 3): FightKind | null {
   if (!g.gang) return null;
   if ((g.flags.gangFightDay ?? -99) === g.day) return null;
   if ((g.flags.retaliate ?? 0) <= 0) return null;
   if (g.wanted >= 60 || g.jailUntil > 0) return null;
-  if (!rnd.chance(0.5)) return null;
+  // Lượt 83: trả đũa cũng phải đúng giờ và không ập vào ngay lúc vừa tỉnh dậy; hai lần liền nhau cách nhau
+  // ít nhất 8 tiếng trong game (bên kia cũng phải đi gọi người).
+  if (!fightHourOk(g) || !fightAwakeOk(g)) return null;
+  const lastMin = g.flags.fightLastMin;
+  if (lastMin !== undefined && g.day * 1440 + g.min - lastMin < REVENGE_GAP_MIN) return null;
+  if (!rnd.chance(perMin(0.5, dm))) return null;
   return G.FIGHT_ESCALATE;
 }
 /** Băng đối thủ có đang chờ trả đũa không (câu thoại + app Sổ băng). */
 export const revengePending = (g: Game): number => g.flags.retaliate ?? 0;
 
+/**
+ * Công an ập vào giữa ván: KHÔNG ai thắng. Cả hai bên bị giữ lại phạt tại chỗ rồi mới cho về, tiền rơi trên
+ * đường bị tịch thu. Người chơi mất `breakFine` (không quá số tiền đang có), máu mất một nửa đòn nặng nhất
+ * (công an can đúng lúc nên không bị đánh tới gục), và hồ sơ được xử lý nên bớt bị để ý.
+ */
+function breakUpFight(g: Game, k: FightKind): { hp: number; rep: number; respect: number; cash: number; heat: number; mood: number; police: number; line: string } {
+  const fine = Math.min(g.cash, breakFine(g));
+  g.cash -= fine; g.led.fees += fine;
+  const hp = Math.max(1, Math.round(k.hit * 0.5));
+  g.st.health = clamp(g.st.health - hp, 1, R.STAT_MAX);
+  g.st.mood = clamp(g.st.mood - 3, 0, R.STAT_MAX);
+  // Cả hai bên cùng bị xử: vụ này coi như đã đóng sổ, bên kia cũng không còn “đợi trả đũa” vụ này nữa.
+  if ((g.flags.retaliate ?? 0) > 0) g.flags.retaliate = (g.flags.retaliate ?? 0) - 1;
+  const before = g.wanted;
+  g.wanted = clamp(g.wanted - 25, 0, 100);
+  return { hp: -hp, rep: 0, respect: 0, cash: -fine, heat: -Math.round(before - g.wanted), mood: -3, police: fine,
+    line: `Công an ập vào giữa lúc đánh — còi hụ, hai chú xông vào tách cả hai bên. ${k.foes} đứa bị giữ lại, bạn cũng bị lôi về phạt tại chỗ ${Math.round(fine / 1000)} nghìn; tiền rơi trên đường bị tịch thu. Cả hai bên cùng bị xử nên mức bị để ý hạ còn ${Math.round(g.wanted)}.` };
+}
+
+// ── CÔNG AN ẬP VÀO GIỮA VÁN (lượt 83, phần 2) ────────────────────────────────────────────────
+// Người chơi chỉ ra đúng chỗ vô lý của bản cũ: “công an ở đâu mà cứ mỗi sáng t thức dậy t ch đánh lộn nx
+// mà lại bắt t quài”. Ẩu đả giữa đường là chỗ công an phải có mặt — và khi có mặt thì **xử cả hai bên**,
+// chứ không phải đứng im nhìn rồi hôm sau đi bắt riêng người chơi.
+/** Tiền phạt tại chỗ khi công an ập vào: 25.000 + 500 mỗi điểm bị để ý (làm tròn nghìn). */
+export const breakFine = (g: Game): number => Math.round((25000 + g.wanted * 500) / 1000) * 1000;
+/**
+ * Tỉ lệ công an ập vào giữa ván: càng bị để ý, càng đông người, càng về khuya thì càng dễ.
+ * 0,05 (yên ắng, ban chiều, một đứa) … 0,50 (đang bị để mắt gắt, ba đứa, đêm).
+ */
+export const policeBreakChance = (g: Game, k: FightKind): number => {
+  const night = g.min >= 19 * 60 || g.min < 5 * 60;
+  return clamp(0.05 + g.wanted / 260 + (k.foes - 1) * 0.05 + (night ? 0.08 : 0), 0, 0.5);
+};
+/** Hỏi một lần: ván này công an có ập vào không (cảnh 3D hỏi trước khi bắt đầu, để còi hụ nổi giữa ván). */
+export const policeBreak = (g: Game, k: FightKind): boolean => rnd.chance(policeBreakChance(g, k));
+
 /** Kết quả một ván đánh. `win` do cảnh 3D quyết định (người chơi đấm trúng nhiều hơn). */
-export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_xep', win = false): { hp: number; rep: number; respect: number; cash: number; heat: number; mood: number; line: string } {
+export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_xep', win = false, broke = false): { hp: number; rep: number; respect: number; cash: number; heat: number; mood: number; police: number; line: string } {
   markFight(g);
+  // Công an ập vào giữa ván: cả hai bên bị lôi về phạt tại chỗ. Không ai thắng, tiền rơi bị tịch thu, người
+  // chơi mất một khoản phạt — nhưng hồ sơ cũng được xử lý luôn nên mức bị để ý hạ xuống.
+  if (broke) return breakUpFight(g, k);
   if (how === 'chay') {
     addRespect(g, -8);
     g.st.mood = clamp(g.st.mood - 4, 0, R.STAT_MAX);
     g.wanted = clamp(g.wanted + 4, 0, 100);
-    return { hp: -3, rep: 0, respect: -8, cash: 0, heat: 4, mood: -4,
+    return { hp: -3, rep: 0, respect: -8, cash: 0, heat: 4, mood: -4, police: 0,
       line: 'Bỏ chạy. Không mất máu, nhưng cả xóm thấy, và băng mình coi là nhát — trừ 8 uy tín.' };
   }
   if (how === 'dan_xep') {
@@ -600,11 +676,11 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
     if (paid > 0) { g.cash -= paid; g.led.other += paid; }
     addRespect(g, -4);
     g.wanted = clamp(g.wanted + 2, 0, 100);
-    return { hp: 0, rep: 0, respect: -4, cash: -paid, heat: 2, mood: -2,
+    return { hp: 0, rep: 0, respect: -4, cash: -paid, heat: 2, mood: -2, police: 0,
       line: `Dàn xếp: đưa ${Math.round(paid / 1000)} nghìn, họ bỏ đi. Không mất máu — mà băng mình nghe chuyện thì cho là hèn.` };
   }
   if (win) {
-    const spoils = 40000 + k.foes * 35000;
+    const spoils = G.fightSpoils(k);
     R.earn(g, spoils, 'side');
     g.wanted = clamp(g.wanted + 9, 0, 100);
     g.rep = clamp(g.rep - k.repWin, 0, 100);
@@ -612,7 +688,7 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
     addRespect(g, k.respectWin);
     g.st.mood = clamp(g.st.mood + 3, 0, R.STAT_MAX);
     if (k.id === 'tra_dua') g.flags.retaliate = Math.max(0, (g.flags.retaliate ?? 0) - 1);
-    return { hp: -k.hit, rep: -k.repWin, respect: k.respectWin, cash: spoils, heat: 9, mood: 3,
+    return { hp: -k.hit, rep: -k.repWin, respect: k.respectWin, cash: spoils, heat: 9, mood: 3, police: 0,
       line: `Thắng. ${k.foes} đứa bỏ chạy, để lại ${Math.round(spoils / 1000)} nghìn trong túi rơi. Công an sẽ hỏi thăm.` };
   }
   const lost = k.loseHp;
@@ -622,7 +698,7 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
   addRespect(g, -2);
   // Thua thì bên kia chưa hả — vết trả đũa còn nguyên, lần sau họ lại tới.
   g.st.mood = clamp(g.st.mood - 6, 0, R.STAT_MAX);
-  return { hp: -lost, rep: -6, respect: -2, cash: 0, heat: 14, mood: -6,
+  return { hp: -lost, rep: -6, respect: -2, cash: 0, heat: 14, mood: -6, police: 0,
     line: `Bị đánh gục. Máu −${lost}, uy tín phố −6 — may mà người đi đường can.` };
 }
 

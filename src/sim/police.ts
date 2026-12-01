@@ -32,18 +32,29 @@ export function fine(g: Game): number {
   const times = g.flags.jail ?? 0;
   return round1k(60000 + g.wanted * 900 + times * 40000);
 }
-/** Nộp phạt: trừ tiền, hết bị để ý, nghỉ một lúc mới bị gọi lại. false nếu không đủ tiền. */
+/**
+ * LƯỢT 83: nộp phạt hay cãi được thì hồ sơ phải xuống DƯỚI ngưỡng bị gọi.
+ *
+ * Trước đây nộp phạt chỉ trừ 45 điểm: ai đang bị để ý 90–100 thì nộp xong vẫn còn 45–55, tức là **vẫn
+ * đủ ngưỡng**, và đúng 60 phút sau chú công an lại gọi — người chơi gọi đó là “bắt quài”. Cãi được thì
+ * trừ 15 nên từ 60 xuống đúng 45, cũng vẫn đủ ngưỡng. Nay cả hai đường đều kéo hồ sơ xuống dưới ngưỡng
+ * (chừa 10 điểm) — đã nộp phạt / đã được bỏ qua thì thôi, không quay lại đòi nữa.
+ */
+const clearRecord = (g: Game, drop: number) => {
+  g.wanted = clamp(Math.min(g.wanted - drop, WANTED_ALERT - 10), 0, 100);
+};
+/** Nộp phạt: trừ tiền, sạch hồ sơ, nghỉ một lúc mới có thể bị để ý lại. false nếu không đủ tiền. */
 export function payFine(g: Game): boolean {
   const f = fine(g);
   if (g.cash < f) return false;
   g.cash -= f; g.led.other += f;
-  g.wanted = clamp(g.wanted - HEAT_FINE, 0, 100);
+  clearRecord(g, HEAT_FINE);
   g.flags.policeCool = absMin(g) + 60;
   return true;
 }
 /** Cãi được thì chỉ bị nhắc, không bị giữ. */
 export function letGo(g: Game) {
-  g.wanted = clamp(g.wanted - 15, 0, 100);
+  clearRecord(g, 15);
   g.flags.policeCool = absMin(g) + 45;
 }
 

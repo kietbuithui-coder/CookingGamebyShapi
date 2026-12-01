@@ -11,7 +11,7 @@ import { EVENTS, EVENT_LIST, EventDef, WEATHER, WeatherDef, WeatherId, floodZone
 import { EXPR } from '../data/expr';
 import { District, DISTRICT, SPOTS, districtAt, spotById } from '../world/layout';
 import { PLACE_HOURS } from '../data/hours';
-import { contrabandSweep } from './police';
+import { contrabandSweep, cool as coolHeat } from './police';
 import { fearMul as gangFearMul, gangRentExtra, dailyGangHeat, troubleToday, gangName as GANG_NAME } from './gang';
 import { Game, Stack, Helper, Booking, Branch, Ready, Errand, STAT_MAX, absMin, addStack, countOf, hourOf, newLedger, purge, spoil, takeFrom, weightOf, junkWeight, emptyStall, Debt, coldWeightOf, ICE_MELT_MUL } from './state';
 import * as PH from './phone';
@@ -2018,6 +2018,10 @@ export function advance(g: Game, dm: number, act: Activity, R: RNG = rnd) {
   if (dm <= 0) return;
   const h0 = Math.floor(absMin(g) / 60);
   g.min += dm;
+  // LƯỢT 83: cứ thời gian trôi là mức bị để ý nguôi — trước đây chỉ nguôi trong lúc CHƠI (tick thời gian
+  // thực), nên ngủ một giấc 8 tiếng hay đi làm cả buổi thì “hồ sơ” vẫn y nguyên. Người chơi than: đánh
+  // nhau một lần từ ngày 103 mà sáng nào thức dậy công an cũng gọi.
+  coolHeat(g, dm);
   PH.tick(g, dm);
   tickStats(g, dm, act);
   branchTick(g, dm, R);
