@@ -709,7 +709,9 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
  */
 export function jobSkillBonus(pay: number, good: number, total: number): { bonus: number; respect: number; heat: number } {
   const r = total > 0 ? Math.max(0, Math.min(1, good / total)) : 0;
-  const bonus = Math.round((pay * 0.25 * r) / 1000) * 1000;
+  // Lượt 84: 25 % → 20 %. Cộng với tiền công đã hạ, một ca khéo tay vẫn thưởng thêm rõ rệt mà không còn
+  // cảnh “làm khéo một chút là bằng nửa ngày lương thiện”.
+  const bonus = Math.round((pay * 0.2 * r) / 1000) * 1000;
   const respect = good >= total * 0.75 ? 4 : 0;
   const heat = r < 0.4 ? 6 : 0;
   return { bonus, respect, heat };
