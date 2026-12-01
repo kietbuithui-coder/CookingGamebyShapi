@@ -20,7 +20,7 @@
   <!-- Kiểu dáng của màn hình chờ / màn hình báo lỗi phải nằm ngay trong trang: nếu tệp CSS của game không tải được
        thì vẫn phải đọc được chữ. Đây là lưới an toàn cho lỗi "mở lên chỉ thấy màn hình đen". -->
   <style>html,body{color:#fff7e4;background:#1b1512;height:100%;margin:0;font-family:"Baloo 2",system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;overflow:hidden}#bootload{text-align:center;z-index:60;background:#1b1512;place-items:center;padding:24px;font-size:16px;line-height:1.5;display:grid;position:fixed;top:0;bottom:0;left:0;right:0}#bootload small{opacity:.7;margin-top:.35em;font-size:.82em;display:block}#booterr{z-index:70;background:#120d0af0;place-items:center;padding:20px;display:grid;position:fixed;top:0;bottom:0;left:0;right:0}#booterr[hidden]{display:none}#booterr .box{color:#2a1c12;text-align:center;background:#fff7e4;border:3px solid #2a1c12;border-radius:14px;max-width:30em;padding:16px 18px;box-shadow:0 6px #00000059}#booterr b{font-size:1.15em}#booterr p{margin:.5em 0 1em;font-size:.95em;line-height:1.45}#booterr button{font:inherit;cursor:pointer;color:#2a1c12;background:#ffd24d;border:2px solid #2a1c12;border-bottom-width:4px;border-radius:10px;margin:0 .25em;padding:.5em 1.1em;font-weight:700}#booterr button.plain{background:#fff7e4}#booterr .hint{opacity:.75;margin-top:.8em;font-size:.8em}</style>
-  <script type="module" crossorigin src="./assets/index-CI-7v4dg.js"></script>
+  <script type="module" crossorigin src="./assets/index-oALaSTBW.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CkCZ5ye4.css">
 </head>
 <body>
@@ -58,13 +58,29 @@
           }).then(go).catch(go);
         } catch (e) { go(); }
       }
+      // LƯỢT 82: TỰ CHỮA. Sau mỗi lần mình đẩy bản mới, máy người chơi có thể còn giữ index.html CŨ trong
+      // đệm (GitHub Pages để HTML sống 10 phút) trỏ vào tệp JS vừa đổi tên ⇒ trắng trang. Trước đây người
+      // chơi phải tự bấm “Sửa lỗi tải”; nay gặp lỗi tải là game tự xoá đệm + mở lại MỘT lần (nhớ trong
+      // sessionStorage để không lặp vô tận), chỉ khi lần đó vẫn hỏng mới hiện màn hình báo lỗi.
+      function autoHeal() {
+        try {
+          if (sessionStorage.getItem('boot-heal')) return false;
+          sessionStorage.setItem('boot-heal', '1');
+        } catch (e) { return false; }
+        hardReset();
+        return true;
+      }
       window.__boot = {
         // Game đã dựng xong ít nhất cái khung → ẩn chữ chờ tĩnh (lớp chờ của game sẽ thay thế).
         stage: function () { done = true; clearTimeout(timer); var l = $('bootload'); if (l) l.style.display = 'none'; },
         // Menu đã lên hình → mọi thứ ổn, không bao giờ báo lỗi nữa.
-        ok: function () { window.__boot.stage(); var e = $('booterr'); if (e) e.hidden = true; },
+        ok: function () {
+          window.__boot.stage(); var e = $('booterr'); if (e) e.hidden = true;
+          try { sessionStorage.removeItem('boot-heal'); } catch (err) { /* trình duyệt chặn */ }
+        },
         fail: function (msg) {
           if (window.__gameReady) return;
+          done = true; clearTimeout(timer);
           var e = $('booterr'); if (!e) return;
           var m = $('bootmsg'); if (m && msg) m.textContent = msg;
           e.hidden = false; var l = $('bootload'); if (l) l.style.display = 'none';
@@ -75,11 +91,15 @@
       // Tệp game tải hỏng/chặn (404, mất mạng giữa chừng): <script> phát sự kiện error.
       window.addEventListener('error', function (ev) {
         var t = ev.target;
-        if (t && t.tagName === 'SCRIPT' && !done) window.__boot.fail('Không tải được tệp game. Kiểm tra mạng rồi bấm “Thử lại”, hoặc bấm “Sửa lỗi tải”.');
+        if (!t || t.tagName !== 'SCRIPT' || done) return;
+        if (autoHeal()) return;   // lần đầu: tự xoá đệm rồi mở lại
+        window.__boot.fail('Không tải được tệp game. Kiểm tra mạng rồi bấm “Thử lại”, hoặc bấm “Sửa lỗi tải”.');
       }, true);
       // Quá 15 giây vẫn chưa có khung hình: gần như chắc chắn tệp game không về được.
       timer = setTimeout(function () {
-        if (!done) window.__boot.fail('Tải quá 15 giây mà game chưa lên. Bấm “Thử lại”; nếu vẫn vậy thì bấm “Sửa lỗi tải”.');
+        if (done) return;
+        if (autoHeal()) return;
+        window.__boot.fail('Tải quá 15 giây mà game chưa lên. Bấm “Thử lại”; nếu vẫn vậy thì bấm “Sửa lỗi tải”.');
       }, 15000);
       // Mở bằng ?reset → chủ động xoá bản cũ (dùng khi được dặn "mở kèm ?reset").
       if (/[?&]reset\b/.test(location.search)) hardReset();

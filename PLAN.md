@@ -2116,3 +2116,31 @@ sẵn, gọi một khách, rồi gọi `serve()` **ba lần liền**:
 
 **Test:** `tests/motdon81.test.ts` 6 bài (canDeliver, dấu `done` đặt trước `settleSale`, `serve` chặn,
 bảng hành động thôi mời “Giao …”). `tsc` sạch · `npm test` **930/930 (79 tệp)**.
+
+## Sửa lần 16 (Lượt 82) — “kh load đc” sau mỗi lần đẩy bản mới
+
+Người chơi báo hai lần: mở link thì trắng trang / kẹt ở “Đang dựng thành phố…”, lần sau thì *“à th đc r”*.
+
+**Vì sao:** `docs/index.html` trỏ vào tệp JS có hàm băm trong tên, mà `build:pages` chạy `--emptyOutDir` nên
+mỗi lần đẩy bản mới là **xoá tệp JS cũ**. GitHub Pages lại để `index.html` sống trong đệm tới ~10 phút, nên
+máy người chơi (nhất là máy vừa mở hôm trước) tải trang CŨ → trỏ vào tệp đã bị xoá → 404 → trắng trang
+cho tới khi họ nhớ mở `?reset`.
+
+**Đã sửa (hai lớp):**
+1. **Bộ tự chữa** trong `index.html`: lỗi tải tệp hoặc quá 15 giây thì gọi `autoHeal()` — xoá bộ nhớ đệm +
+   gỡ service worker cũ rồi mở lại **một lần** với `?v=<thời điểm>` (né cả đệm HTML). Dấu `boot-heal` nằm
+   trong `sessionStorage` nên không lặp vô tận; vào được game thì dấu được xoá để lần cập nhật sau còn
+   tự chữa được. `__boot.fail` nay đặt `done = true` + `clearTimeout` để đồng hồ 15 giây không cướp lời báo.
+2. **Giữ tệp cũ**: `vite.config.ts` đặt `emptyOutDir: false`, thêm `tools/prune-docs.mjs` (giữ 3 bản JS/CSS
+   gần nhất) chạy ngay sau `vite build` trong `build:pages` ⇒ trang cũ trong đệm vẫn tìm thấy tệp của nó.
+
+Thêm: máy không có WebGL nay báo thẳng “không hỗ trợ WebGL, bật tăng tốc phần cứng” thay vì để đồng hồ
+15 giây tự chữa vô ích.
+
+**Đo thật** bằng Chromium trên một bản `docs/` cố tình xoá mất tệp JS (`tools/probe/steps/selfheal82.mjs`,
+phục vụ ở cổng 4199):
+- lần 1: tệp 404 → trang **tự** chuyển sang `?v=1796089023224`, dấu `boot-heal = '1'`, KHÔNG hiện bảng lỗi;
+- lần 2: vẫn 404 → hiện bảng “Không tải được tệp game…” với hai nút Thử lại / Sửa lỗi tải (không lặp nữa).
+- đường bình thường (`steps/boot82.mjs`): menu lên, dấu `boot-heal` = `null`, bảng lỗi ẩn.
+
+**Test:** `tests/tailai82.test.ts` 6 bài · `tsc` sạch · `npm test` **936/936 (80 tệp)**.

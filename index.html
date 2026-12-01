@@ -73,13 +73,29 @@
           }).then(go).catch(go);
         } catch (e) { go(); }
       }
+      // LƯỢT 82: TỰ CHỮA. Sau mỗi lần mình đẩy bản mới, máy người chơi có thể còn giữ index.html CŨ trong
+      // đệm (GitHub Pages để HTML sống 10 phút) trỏ vào tệp JS vừa đổi tên ⇒ trắng trang. Trước đây người
+      // chơi phải tự bấm “Sửa lỗi tải”; nay gặp lỗi tải là game tự xoá đệm + mở lại MỘT lần (nhớ trong
+      // sessionStorage để không lặp vô tận), chỉ khi lần đó vẫn hỏng mới hiện màn hình báo lỗi.
+      function autoHeal() {
+        try {
+          if (sessionStorage.getItem('boot-heal')) return false;
+          sessionStorage.setItem('boot-heal', '1');
+        } catch (e) { return false; }
+        hardReset();
+        return true;
+      }
       window.__boot = {
         // Game đã dựng xong ít nhất cái khung → ẩn chữ chờ tĩnh (lớp chờ của game sẽ thay thế).
         stage: function () { done = true; clearTimeout(timer); var l = $('bootload'); if (l) l.style.display = 'none'; },
         // Menu đã lên hình → mọi thứ ổn, không bao giờ báo lỗi nữa.
-        ok: function () { window.__boot.stage(); var e = $('booterr'); if (e) e.hidden = true; },
+        ok: function () {
+          window.__boot.stage(); var e = $('booterr'); if (e) e.hidden = true;
+          try { sessionStorage.removeItem('boot-heal'); } catch (err) { /* trình duyệt chặn */ }
+        },
         fail: function (msg) {
           if (window.__gameReady) return;
+          done = true; clearTimeout(timer);
           var e = $('booterr'); if (!e) return;
           var m = $('bootmsg'); if (m && msg) m.textContent = msg;
           e.hidden = false; var l = $('bootload'); if (l) l.style.display = 'none';
@@ -90,11 +106,15 @@
       // Tệp game tải hỏng/chặn (404, mất mạng giữa chừng): <script> phát sự kiện error.
       window.addEventListener('error', function (ev) {
         var t = ev.target;
-        if (t && t.tagName === 'SCRIPT' && !done) window.__boot.fail('Không tải được tệp game. Kiểm tra mạng rồi bấm “Thử lại”, hoặc bấm “Sửa lỗi tải”.');
+        if (!t || t.tagName !== 'SCRIPT' || done) return;
+        if (autoHeal()) return;   // lần đầu: tự xoá đệm rồi mở lại
+        window.__boot.fail('Không tải được tệp game. Kiểm tra mạng rồi bấm “Thử lại”, hoặc bấm “Sửa lỗi tải”.');
       }, true);
       // Quá 15 giây vẫn chưa có khung hình: gần như chắc chắn tệp game không về được.
       timer = setTimeout(function () {
-        if (!done) window.__boot.fail('Tải quá 15 giây mà game chưa lên. Bấm “Thử lại”; nếu vẫn vậy thì bấm “Sửa lỗi tải”.');
+        if (done) return;
+        if (autoHeal()) return;
+        window.__boot.fail('Tải quá 15 giây mà game chưa lên. Bấm “Thử lại”; nếu vẫn vậy thì bấm “Sửa lỗi tải”.');
       }, 15000);
       // Mở bằng ?reset → chủ động xoá bản cũ (dùng khi được dặn "mở kèm ?reset").
       if (/[?&]reset\b/.test(location.search)) hardReset();
