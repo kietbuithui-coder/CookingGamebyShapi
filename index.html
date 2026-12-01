@@ -60,16 +60,25 @@
       var t0 = Date.now(), done = false, timer = 0;
       var $ = function (id) { return document.getElementById(id); };
       // Xoá bộ nhớ đệm + service worker cũ rồi mở lại trang với địa chỉ mới (không dùng lại bản lưu cũ).
-      function hardReset() {
+      // LƯỢT 83 (sửa theo góp ý của trình soát mã): tự chữa chỉ được đụng vào ĐỒ CỦA GAME NÀY.
+      // GitHub Pages phục vụ cả tài khoản trên CÙNG một tên miền (kietbuithui-coder.github.io), nên xoá
+      // sạch Cache Storage / gỡ mọi service worker của tên miền là đạp vào bộ nhớ offline của các dự án
+      // khác. Giờ mặc định chỉ xoá bộ đệm `ganhhang-*` và service worker nằm DƯỚI thư mục của game;
+      // còn nút “Sửa lỗi tải” (người chơi bấm) và `?reset` vẫn được phép dọn sạch cả tên miền.
+      function hardReset(full) {
         var go = function () { location.replace(location.pathname + '?v=' + Date.now()); };
         try {
           if (!window.caches || !navigator.serviceWorker) return go();
+          var dir = location.pathname.replace(/[^/]*$/, '');
+          var mine = function (k) { return dir.indexOf(k) === 0 || k.indexOf('ganhhang') === 0; };
           caches.keys().then(function (ks) {
-            return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+            return Promise.all(ks.filter(function (k) { return full || mine(k); })
+              .map(function (k) { return caches.delete(k); }));
           }).then(function () {
             return navigator.serviceWorker.getRegistrations ? navigator.serviceWorker.getRegistrations() : [];
           }).then(function (rs) {
-            return Promise.all(rs.map(function (r) { return r.unregister(); }));
+            var own = rs.filter(function (r) { return full || (r.scope || '').indexOf(location.origin + dir) === 0; });
+            return Promise.all(own.map(function (r) { return r.unregister(); }));
           }).then(go).catch(go);
         } catch (e) { go(); }
       }
@@ -102,7 +111,7 @@
         },
       };
       $('bootreload').onclick = function () { location.reload(); };
-      $('bootfix').onclick = hardReset;
+      $('bootfix').onclick = function () { hardReset(true); };
       // Tệp game tải hỏng/chặn (404, mất mạng giữa chừng): <script> phát sự kiện error.
       window.addEventListener('error', function (ev) {
         var t = ev.target;
@@ -117,7 +126,7 @@
         window.__boot.fail('Tải quá 15 giây mà game chưa lên. Bấm “Thử lại”; nếu vẫn vậy thì bấm “Sửa lỗi tải”.');
       }, 15000);
       // Mở bằng ?reset → chủ động xoá bản cũ (dùng khi được dặn "mở kèm ?reset").
-      if (/[?&]reset\b/.test(location.search)) hardReset();
+      if (/[?&]reset\b/.test(location.search)) hardReset(true);
     })();
   </script>
   <script type="module" src="/src/main.ts"></script>

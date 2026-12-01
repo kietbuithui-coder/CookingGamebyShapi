@@ -182,6 +182,19 @@ describe('nối dây vào lớp game — còi hụ phải nổi GIỮA ván', ()
     expect(acts).toContain('GANGSIM.fightAt(g, gap)');
   });
 
+  it('tự chữa lỗi tải chỉ đụng bộ đệm của game này, không xoá của dự án khác cùng tên miền', () => {
+    // Góp ý của trình soát mã trên PR: GitHub Pages dùng chung tên miền cho cả tài khoản, xoá sạch
+    // Cache Storage là đạp vào bộ nhớ offline của các dự án khác.
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toContain('function hardReset(full)');
+    expect(html).toContain("k.indexOf('ganhhang') === 0");
+    // Nút “Sửa lỗi tải” và `?reset` (người chơi chủ động) thì vẫn dọn sạch.
+    expect(html).toContain('hardReset(true)');
+    const sw = readFileSync('public/sw.js', 'utf8');
+    expect(sw).toContain("n.indexOf('ganhhang') === 0");
+    expect(sw).not.toContain('names.filter((n) => n !== VERSION).map');
+  });
+
   it('giờ trong game vẫn là thứ quyết định: 19 giờ thì trong cửa sổ, 7 giờ thì ngoài', () => {
     const g = dusk(withGang());
     expect(hourOf(g)).toBe(19);

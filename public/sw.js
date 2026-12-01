@@ -25,8 +25,11 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
+    // Chỉ dọn bộ đệm CỦA GAME NÀY: cùng tên miền có thể có dự án khác (GitHub Pages dùng chung tên miền
+    // cho cả tài khoản), xoá hết là xoá luôn bộ nhớ offline của họ.
     const names = await caches.keys();
-    await Promise.all(names.filter((n) => n !== VERSION).map((n) => caches.delete(n)));
+    await Promise.all(names.filter((n) => n !== VERSION && n.indexOf('ganhhang') === 0)
+      .map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });

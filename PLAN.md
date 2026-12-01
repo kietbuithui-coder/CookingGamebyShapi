@@ -2262,5 +2262,16 @@ hai chú xông vào tách cả hai bên…”*. Ảnh: `out/sua83b-dang-danh.png
 dòng `tag`. `latestSteps()` thêm mục **④ Công an ập vào GIỮA ván đánh** (`startFightScene(FIGHTS[0], true)`,
 tham số thứ hai chỉ dùng cho menu ẩn/probe để thử được cảnh còi hụ mà không phải chờ may rủi).
 
-**Test:** `tests/sua83b.test.ts` 13 bài · `tests/danhnhau73.test.ts` + `tests/tradua74.test.ts` đặt giờ về 19
+**Test:** `tests/sua83b.test.ts` 14 bài · `tests/danhnhau73.test.ts` + `tests/tradua74.test.ts` đặt giờ về 19
 giờ (`dusk`) cho các vòng bốc · `tsc` sạch · `npm test` **963/963 (82 tệp)**.
+
+### ④ (thêm) Tự chữa lỗi tải chỉ đụng đồ của game này
+
+Trình soát mã trên PR góp ý (P2): GitHub Pages phục vụ **cả tài khoản trên cùng một tên miền**
+(`kietbuithui-coder.github.io`), nên `hardReset()` xoá sạch Cache Storage + gỡ mọi service worker của tên
+miền là đạp vào bộ nhớ offline của dự án khác. Nay:
+- `index.html`: `hardReset(full)` — mặc định chỉ xoá bộ đệm `ganhhang-*` và service worker nằm **dưới thư
+  mục của game**; nút “Sửa lỗi tải” (người chơi chủ động) và `?reset` truyền `full = true` mới dọn sạch.
+- `public/sw.js`: lúc `activate` chỉ xoá bộ đệm có tiền tố `ganhhang`.
+- Probe `steps/selfheal82.mjs` (bản docs cố tình trỏ vào tệp JS không tồn tại): vẫn tự chữa đúng — địa chỉ
+  thành `?v=1796118835565`, dấu `boot-heal = 1`, lần hai mới hiện màn hình “Không tải được tệp game…”.
