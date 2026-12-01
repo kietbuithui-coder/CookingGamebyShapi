@@ -12,8 +12,10 @@ export default [
       for (const k of '777123') { document.querySelector(`#modal [data-pin="${k}"]`)?.click(); await sleep(60); }
       await sleep(400);
       const items = [...document.querySelectorAll('#modal .item')].map((e) => e.textContent.replace(/\s+/g, ' ').trim());
-      const moi = items.filter((t) => /Đèn sạc|bắt quài|ván đánh/i.test(t));
-      return { tiêuĐề: document.querySelector('#modal h4')?.textContent ?? '', sốMục: items.length, mụcMới: moi.map((t) => t.slice(0, 90)) };
+      const moi = items.filter((t) => /Đèn sạc|bắt quài|ván đánh|công an ập/i.test(t));
+      // Lượt 83 (phần 2) có thêm mục ④ “Công an ập vào GIỮA ván đánh” ⇒ nhóm “Vừa thay đổi” đúng BỐN mục.
+      return { tiêuĐề: document.querySelector('#modal h4')?.textContent ?? '', sốMục: items.length,
+        sốMụcMới: moi.length, mụcMới: moi.map((t) => t.slice(0, 90)) };
     } },
   { shot: 'menu83.png' },
   { eval: async () => {
