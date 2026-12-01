@@ -14,6 +14,18 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 83',
+    tag: 'Đèn sạc treo ở quầy giờ sáng thật; công an thôi “bắt quài” mỗi sáng; ván đánh nhau nói đúng số liệu thay vì con số phần trăm đoán mò',
+    items: [
+      'ĐÈN SẠC TREO Ở QUẦY GIỜ SÁNG THẬT: mua Đèn sạc ở tiệm Đồ Nghề xong thì sau 18 giờ quầy có một vùng sáng ấm — mặt quầy, nồi niêu và khoảng sân trước quầy đều được rọi, ai đi ngang cũng thấy. Quầy đóng thì đèn mờ đi, ban ngày thì tắt hẳn cho đỡ tốn pin. Trước đây chỉ có mẩu hình cái đèn, không phát sáng gì nên mua xong vẫn tối om.',
+      'HẾT CẢNH CÔNG AN “BẮT QUÀI” MỖI SÁNG: mức bị để ý giờ nguôi theo MỌI kiểu trôi thời gian — ngủ một giấc 8 tiếng, đi làm cả buổi, ngồi tù — chứ không chỉ nguôi lúc đang chơi. Đánh nhau một lần rồi thôi thì vài hôm là sạch hồ sơ, sáng nào thức dậy cũng không còn chú công an đứng chờ sẵn.',
+      'NỘP PHẠT LÀ XONG CHUYỆN: nộp phạt hay cãi được thì hồ sơ xuống hẳn dưới mức bị gọi, không còn cảnh vừa nộp xong 60 phút sau đã bị gọi lại (trước đây đang bị để ý 90–100 thì nộp xong vẫn còn 45–55, tức là vẫn đủ ngưỡng).',
+      'VÁN ĐÁNH NHAU NÓI ĐÚNG CHUYỆN SẼ XẢY RA: bỏ con số “cơ hội thắng 25 %” đoán mò. Hộp thoại giờ ghi thẳng: mấy đứa, mỗi đứa bao nhiêu máu, cần khoảng mấy phát, mỗi lượt ăn bao nhiêu máu (đỡ đòn còn 45 %), thắng được bao nhiêu tiền và bao nhiêu uy tín băng — tất cả đọc từ cùng một bảng số với cảnh đánh.',
+      'Hạ bớt người thì đòn nhẹ đi: ba đứa vây thì mỗi lượt ăn đủ một đòn, còn một đứa thì chỉ còn khoảng 70 % — trước đây đứa cuối cùng vẫn đánh mạnh y như lúc còn đủ ba.',
+      'Menu ẩn có mục mới: thử cây đèn ban đêm, xem mức bị để ý đang bao nhiêu, và gọi ngay một ván đánh để thử ba nút ĐẤM / ĐỠ / LÙI.',
+    ],
+  },
+  {
     v: 'Lượt 80',
     tag: 'Chạy đỡ mất sức hơn 20% và CLB bida có ván bida thật: bàn 8 feet, sáu lỗ, ngắm hướng rồi giữ nút lấy lực',
     items: [
@@ -108,19 +120,6 @@ export const CHANGELOG: LogEntry[] = [
       'App Sổ băng trên điện thoại thêm ba dòng: đang dắt mấy đàn em, bên kia đang chờ trả đũa mấy lần, và đã đe doạ người ta bao nhiêu lần.',
       'Thắng ván trả đũa thì uy tín ngoài phố bị trừ theo đúng chuyện đang xảy ra: bị chặn ở địa bàn lạ (trừ 2) khác với đánh người nhà kẻ mình từng đe doạ (trừ 4); riêng đuổi băng tới phá quán thì dân đứng về phía mình, không trừ.',
       'Menu ẩn có hai mục mới: dắt thẳng 3 đàn em ở chợ (bật sẵn góc nhìn thứ ba để thấy), và dựng sẵn vết trả đũa rồi mở ván.',
-    ],
-  },
-  {
-    v: 'Lượt 73',
-    tag: 'Đe doạ người lạ (bậc 4 trở lên) đổi tiền lấy mức bị để ý và nguy cơ bị báo công an; sự kiện đánh nhau có cảnh 3D đấm–đỡ–ngã; ba dáng người mới; giao diện gọn kiểu Android với thanh trên cùng và ngăn kéo ☰',
-    items: [
-      'Bậc 4 trở lên mới có quyền dọa người. Chặn một người giữa đường rồi chọn ba mức: “xin để yên chỗ bán” (30–70 nghìn, nhẹ nhất), “lấy đồ quý” (55–95 nghìn kèm một món đồ quý bán được ở tiệm cầm đồ), “siết nợ người quen” (120–260 nghìn, chỉ đại ca bậc 6 mới dám). Bấm nút ĐE DOẠ trong ngăn kéo ☰, hoặc phím T trên máy tính.',
-      'Mỗi lần đe là một vết: mức bị để ý tăng 8–22 điểm, uy tín ngoài phố tụt 3–12, và người trong xóm nghe chuyện nên khách bớt ghé quán. Đe từ ba lần trở lên là có người nhà kéo tới hỏi chuyện.',
-      'Bị báo công an là mất thật: người bị đe chạy thẳng ra đồn, phạt tính theo mức bị để ý (đắt hơn án hàng cấm, vì đây là đe doạ người chứ không phải hàng hoá) cộng 6–12 giờ tạm giữ. Đe càng nhiều thì càng dễ bị báo — lần đầu 12 %, tới lần thứ mười là gần 40 %.',
-      'Bốn kiểu ẩu đả có cảnh 3D thật: bị úp sọt ở địa bàn băng đối thủ, giang hồ tới đòi nợ (có nợ quá hạn là có người gõ cửa), người nhà của người từng bị mình đe doạ, và băng khác tới phá quán đang bán tốt mà mình không có băng đỡ lưng. Mỗi ngày tối đa một ván, chỉ mở khi đang rảnh tay.',
-      'Trong cảnh đánh nhau: hai tới ba đứa xông vào, mỗi đứa là một người dựng bằng hình 3D chứ không phải khối hộp. Ba nút ĐẤM / ĐỠ ĐÒN / LÙI RA — đấm trúng thì đứa đó loạng choạng rồi gục, đỡ thì chỉ mất nửa máu, lùi thì hồi nhẹ máu nhưng chúng dồn nhanh hơn. Hạ hết thì thắng; máu về 0 thì thua.',
-      'Ba lựa chọn trước khi đánh, không có cửa miễn phí: đánh tới (thắng được 40–145 nghìn và uy tín trong băng, thua mất 20–26 máu và 6 uy tín phố), bỏ chạy (giữ máu nhưng băng coi là nhát, −8 uy tín), hoặc dàn xếp bằng tiền (150–300 nghìn, không mất máu mà băng cho là hèn).',
-      'Ba dáng người mới cho cảnh đánh nhau: ĐỠ ĐÒN (co hai tay che mặt, hơi cúi), TRÚNG ĐÒN (bật ngửa, tay vung, chân loạng choạng) và ĐE DOẠ (chồm tới, một tay chỉ thẳng mặt). Người đấm cũng chồm người tới theo cú đấm chứ không đứng im như tượng.',
     ],
   },
 ];

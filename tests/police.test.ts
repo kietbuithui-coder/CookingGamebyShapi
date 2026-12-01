@@ -66,10 +66,30 @@ describe('công an phường', () => {
     expect(poor.cash).toBe(100);
   });
 
-  it('cãi được thì chỉ bị nhắc', () => {
+  it('cãi được thì chỉ bị nhắc — và hồ sơ xuống dưới ngưỡng, không bị gọi lại', () => {
     const g = fresh(); addHeat(g, 60);
     letGo(g);
-    expect(g.wanted).toBe(45);
+    // LƯỢT 83: trước đây 60 − 15 = đúng 45 = vẫn đủ ngưỡng ⇒ 45 phút sau chú lại gọi.
+    expect(g.wanted).toBe(WANTED_ALERT - 10);
+    expect(shouldStop(g)).toBe(false);
+    at(g, 46);
+    expect(shouldStop(g)).toBe(false);
+  });
+
+  it('nộp phạt khi đang bị để ý nặng thì cũng sạch hồ sơ (không còn “bắt quài”)', () => {
+    const g = fresh(); g.cash = 1000000;
+    addHeat(g, 100);
+    expect(payFine(g)).toBe(true);
+    expect(g.wanted).toBeLessThan(WANTED_ALERT);
+    at(g, 61);                       // qua thời gian “chú tha cho” mà vẫn không bị gọi lại
+    expect(shouldStop(g)).toBe(false);
+  });
+
+  it('thời gian trôi là hồ sơ nguôi — kể cả lúc ngủ một giấc', () => {
+    const g = fresh(); addHeat(g, 100);
+    at(g, 480);                      // ngủ 8 tiếng
+    expect(g.wanted).toBe(0);
+    expect(shouldStop(g)).toBe(false);
   });
 
   it('án tạm giữ theo mức bị để ý, tái phạm thì lâu hơn', () => {

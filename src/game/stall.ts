@@ -27,6 +27,10 @@ export class StallSys {
   group = new THREE.Group(); body: THREE.Mesh | null = null; stock: THREE.Mesh | null = null; tools = new THREE.Group(); sign: THREE.Mesh | null = null;
   /** Quầy chi nhánh (bậc 7) dựng ở chỗ bán thứ hai — chỉ để nhìn thấy và chạm vào mở sổ. */
   branchGroup = new THREE.Group(); private branchBody: THREE.Mesh | null = null; private branchSign: THREE.Mesh | null = null; private branchKey = '';
+  /** LƯỢT 83: đèn sạc là ĐÈN THẬT — mỗi cái đèn dựng ra kèm một nguồn sáng ấm + quầng sáng nhỏ,
+   *  ban đêm bật, ban ngày tắt. Trước đây chỉ có mẩu hình đèn bằng gỗ, không phát sáng gì cả nên người
+   *  chơi mua đèn xong vẫn thấy quầy tối om (“mua đèn cho quán mà chưa sáng”). */
+  private lamps: { light: THREE.PointLight; glow: THREE.Mesh }[] = [];
   customers: Npc[] = []; private acc = 0; private builtKey = ''; private stockKey = ''; private stockT = 0; private cols: (Box2 | Circ)[] = [];
   private actorT = 0; private actorId = ''; private actorTries = 0; busy: Npc | null = null; rowdy = 0; private signAtlas = new SignAtlas(512); private signMat: THREE.Material;
   private marks: THREE.Mesh[] = []; private regT = 30;
@@ -409,6 +413,30 @@ export class StallSys {
     return this.localPos(lx, lz);
   }
 
+  // ───────── đèn sạc (LƯỢT 83) ─────────
+  /** Một cái đèn sạc: nguồn sáng vàng ấm + quầng sáng nhỏ ngay trên bóng đèn. */
+  private lamp(x: number, y: number, z: number) {
+    const light = new THREE.PointLight(0xffcf8a, 0, 7.5, 1.35);
+    light.position.set(x, y + 0.14, z);
+    light.castShadow = false;
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe9b5 }));
+    glow.position.set(x, y + 0.12, z);
+    glow.visible = false;
+    this.group.add(light); this.group.add(glow);
+    this.lamps.push({ light, glow });
+  }
+  private clearLamps() {
+    for (const l of this.lamps) { this.group.remove(l.light); this.group.remove(l.glow); l.glow.geometry.dispose(); (l.glow.material as THREE.Material).dispose(); }
+    this.lamps.length = 0;
+  }
+  /** Đèn chỉ sáng khi trời tối; quầy đóng thì để mức thấp cho khỏi sáng trưng cả hẻm. */
+  private lampTick() {
+    if (!this.lamps.length) return;
+    const g = ctx.g;
+    const level = isNight(g) ? (g.stall.open ? 3.4 : 1.5) : 0;
+    for (const l of this.lamps) { l.light.intensity = level; l.glow.visible = level > 0; }
+  }
+
   // ───────── mô hình ─────────
   rebuild() {
     const g = ctx.g, s = g.stall, UP = ['daothot', 'vi', 'chao', 'noi', 'thungda', 'odu', 'bien', 'den', 'ghe', 'loa', 'hopmangve', 'mayep', 'binh_tra', 'tu_kinh', 'may_quat', 'wifi_nhac', 'may_tinh_tien', 'tu_dong', 'bep_cn', 'wc_lavabo', 'hut_mui', 'dieu_hoa'];
@@ -418,6 +446,7 @@ export class StallSys {
     if (this.sign) { this.group.remove(this.sign); this.sign.geometry.dispose(); this.sign = null; }
     if (this.toolMesh) { this.group.remove(this.toolMesh); this.toolMesh.geometry.dispose(); this.toolMesh = null; }
     for (const c of this.cols) c.on = false;
+    this.clearLamps();
     const show = s.tier > 0 && (s.where === 'placed' || s.where === 'home');
     this.group.visible = show;
     const carryId = s.tier >= 3 ? '' : s.tier === 1 ? 'ganh' : 'xeday'; // sạp cố định không vác lên vai
@@ -438,7 +467,7 @@ export class StallSys {
         if (has(g, 'chao')) panModel(tm, 0.0, 0.03, -0.98, 0.72);
         if (has(g, 'vi')) grateModel(tm, 0.42, st ? 0.22 : 0.04, -0.86, 0.36, 0.26);
         if (has(g, 'thungda')) iceBox(m, -1.25, 0, -0.5, 0.9);
-        if (has(g, 'den')) lanternModel(m, 0.62, 0.255, 0.12);
+        if (has(g, 'den')) { lanternModel(m, 0.62, 0.255, 0.12); this.lamp(0.62, 0.255, 0.12); }
         if (has(g, 'loa')) speakerModel(m, -0.62, 0.255, -0.2);
         if (has(g, 'hopmangve')) takeawayRackModel(m, 0.4, 0.026, -0.5);
       }
@@ -447,7 +476,7 @@ export class StallSys {
       if (st === 'bepthan') charcoalStove(tm, 0.55, 0.91, -0.05, 0.8); else if (st === 'bepgas') gasStove(tm, 0.55, 0.91, -0.05, 0.8);
       if (has(g, 'daothot')) { boardModel(tm, -0.5, 0.91, -0.1, 0.34, 0.24); knifeModel(tm, -0.42, 0.937, -0.08); }
       if (has(g, 'noi')) potModel(tm, -0.62, 0.91, 0.22, 0.6); if (has(g, 'chao')) panModel(tm, 0.1, 0.915, 0.25, 0.6); if (has(g, 'vi')) grateModel(tm, 0.55, st ? 1.08 : 0.93, -0.05, 0.34, 0.24);
-      if (has(g, 'thungda')) iceBox(m, -1.3, 0, -0.4, 0.95); if (has(g, 'den')) lanternModel(m, 0.78, 0.91, 0.3);
+      if (has(g, 'thungda')) iceBox(m, -1.3, 0, -0.4, 0.95); if (has(g, 'den')) { lanternModel(m, 0.78, 0.91, 0.3); this.lamp(0.78, 0.91, 0.3); }
       if (has(g, 'loa')) speakerModel(m, -0.82, 0.91, 0.34);
       if (has(g, 'hopmangve')) takeawayRackModel(m, -0.2, 0.91, 0.34);
       if (has(g, 'mayep')) juicerModel(m, 0.35, 0.91, 0.34);
@@ -458,7 +487,7 @@ export class StallSys {
       if (st === 'bepthan') charcoalStove(tm, 0.9, 0.935, 0, 0.9); else if (st === 'bepgas') gasStove(tm, 0.9, 0.935, 0, 0.9);
       if (has(g, 'daothot')) { boardModel(tm, -0.8, 0.935, -0.05, 0.36, 0.24); knifeModel(tm, -0.7, 0.962, -0.03); }
       if (has(g, 'noi')) potModel(tm, -1.0, 0.935, 0.3, 0.7); if (has(g, 'chao')) panModel(tm, 0.3, 0.94, 0.3, 0.7); if (has(g, 'vi')) grateModel(tm, 0.9, st ? 1.12 : 0.95, 0, 0.36, 0.26);
-      if (has(g, 'thungda')) iceBox(m, -1.75, 0, -0.3, 1); if (has(g, 'den')) lanternModel(m, 1.2, 0.935, 0.4);
+      if (has(g, 'thungda')) iceBox(m, -1.75, 0, -0.3, 1); if (has(g, 'den')) { lanternModel(m, 1.2, 0.935, 0.4); this.lamp(1.2, 0.935, 0.4); }
       if (has(g, 'loa')) speakerModel(m, -1.16, 0.935, 0.42);
       if (has(g, 'hopmangve')) takeawayRackModel(m, -0.45, 0.935, 0.42);
       if (has(g, 'mayep')) juicerModel(m, 0.55, 0.935, 0.4);
@@ -473,7 +502,7 @@ export class StallSys {
       if (st === 'bepthan') charcoalStove(tm, 1.5, 0.955, 0, 0.9); else if (st === 'bepgas') gasStove(tm, 1.5, 0.955, 0, 0.9);
       if (has(g, 'daothot')) { boardModel(tm, -1.2, 0.955, -0.05, 0.36, 0.24); knifeModel(tm, -1.1, 0.982, -0.03); }
       if (has(g, 'noi')) potModel(tm, -1.6, 0.955, 0.3, 0.7); if (has(g, 'chao')) panModel(tm, 0.5, 0.96, 0.3, 0.7); if (has(g, 'vi')) grateModel(tm, 1.5, st ? 1.14 : 0.97, 0, 0.36, 0.26);
-      if (has(g, 'thungda')) iceBox(m, -2.6, 0, -0.3, 1); if (has(g, 'den')) lanternModel(m, 1.9, 0.955, 0.42);
+      if (has(g, 'thungda')) iceBox(m, -2.6, 0, -0.3, 1); if (has(g, 'den')) { lanternModel(m, 1.9, 0.955, 0.42); this.lamp(1.9, 0.955, 0.42); }
       if (has(g, 'loa')) speakerModel(m, -2.0, 0.955, 0.42);
       if (has(g, 'hopmangve')) takeawayRackModel(m, -0.85, 0.955, 0.42);
       if (has(g, 'mayep')) juicerModel(m, 0.95, 0.955, 0.42);
@@ -518,7 +547,7 @@ export class StallSys {
       if (has(g, 'noi')) potModel(tm, -1.95, 0.955, 0.3, 0.7); if (has(g, 'chao')) panModel(tm, 0.8, 0.96, 0.3, 0.7); if (has(g, 'vi')) grateModel(tm, 1.9, st ? 1.14 : 0.97, 0, 0.36, 0.26);
       if (has(g, 'tu_dong')) commercialFridgeModel(m, -3.2, 0, -0.5);
       else if (has(g, 'thungda')) iceBox(m, -3.2, 0, -0.3, 1);
-      if (has(g, 'den')) lanternModel(m, 2.4, 0.955, 0.42);
+      if (has(g, 'den')) { lanternModel(m, 2.4, 0.955, 0.42); this.lamp(2.4, 0.955, 0.42); }
       if (has(g, 'loa')) speakerModel(m, -2.55, 0.955, 0.42);
       if (has(g, 'hopmangve')) takeawayRackModel(m, -1.0, 0.955, 0.42);
       if (has(g, 'mayep')) juicerModel(m, 1.25, 0.955, 0.42);
@@ -603,7 +632,7 @@ export class StallSys {
       if (has(g, 'vi')) grateModel(tm, 1.35, st ? 1.15 : 0.98, 0, 0.38, 0.26);
       if (has(g, 'tu_dong')) commercialFridgeModel(m, -2.9, 0, -1.85);
       else if (has(g, 'thungda')) iceBox(m, -2.85, 0, -1.75, 1.05);
-      if (has(g, 'den')) lanternModel(m, 1.85, 2.38, 3.92);
+      if (has(g, 'den')) { lanternModel(m, 1.85, 2.38, 3.92); this.lamp(1.85, 2.38, 3.92); }
       // Tiện nghi & thiết bị nhà hàng (Bậc 6)
       if (has(g, 'loa')) speakerModel(m, 2.0, 0.965, 0.22);
       if (has(g, 'hopmangve')) takeawayRackModel(m, -1.7, 0.965, 0.22);
@@ -1472,7 +1501,7 @@ export class StallSys {
 
   update(dt: number) {
     const g = ctx.g, s = g.stall, N = ctx.npcs;
-    this.rebuild(); this.rebuildBranch(); this.stockT -= dt; if (this.stockT <= 0) { this.stockT = 0.5; this.rebuildStock(); }
+    this.rebuild(); this.lampTick(); this.rebuildBranch(); this.stockT -= dt; if (this.stockT <= 0) { this.stockT = 0.5; this.rebuildStock(); }
     // vòng đánh dấu chỗ bán khi đang mang quầy
     const carrying = s.where === 'carried'; this.marks.forEach((m, i) => { m.visible = carrying && dist2(SPOTS[i].x, SPOTS[i].z, ctx.player.x, ctx.player.z) < 60 * 60; if (m.visible) m.scale.setScalar(1 + Math.sin(ctx.time * 3) * 0.05); });
     if (s.where !== 'placed') { if (this.customers.length) for (const n of this.customers.slice()) this.dismiss(n, false); return; }

@@ -35,7 +35,7 @@ import { LANDMARK_LIST } from '../data/landmarks';
 import { advice, pickAdvice, rememberAdvice } from '../sim/advice';
 import * as GANGTALK from './gangTalk';
 import * as GANGSIM from '../sim/gang';
-import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS, CONTRABAND as GANGDATA } from '../data/gang';
+import { GANG_TROUBLE as GANGS2, THREAT_KINDS, FIGHTS, CONTRABAND as GANGDATA, FIGHT_RULES, fightSpoils, punchesNeeded } from '../data/gang';
 import { MB, MAT } from '../gfx/mb';
 import { ingModel } from '../gfx/props';
 
@@ -86,7 +86,7 @@ export class Acts {
   /** Hồi chiêu của đấm và nhảy (giây) + cờ chống ngất liên tục. */
   punchCd = 0; jumpCd = 0; private fainting = false;
   /** Nhịp kiểm tra công an + thời gian game đã trôi để nguôi mức bị để ý. */
-  private copT = 2; private coolT = 0;
+  private copT = 2;
   constructor() {
     this.beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 30, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd24d, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     this.beacon.visible = false; ctx.scene.add(this.beacon);
@@ -1471,9 +1471,13 @@ export class Acts {
   // ───────────────────────── Đánh nhau (lượt 73) ─────────────────────────
   /** Mở một ván đánh nhau có cảnh 3D. Bao gồm ba lựa chọn: đánh, chạy, dàn xếp. */
   openFight(k: import('../data/gang').FightKind) {
-    const g = this.g, chance = GANGSIM.fightChance(g, k);
+    const g = this.g;
+    // LƯỢT 83: hộp thoại đọc CHUNG bảng luật với cảnh đánh (`data/gang.ts` › `FIGHT_RULES`) nên nói đúng
+    // chuyện sẽ xảy ra: mấy đứa, mỗi đứa bao nhiêu máu, mỗi lượt ăn bao nhiêu đòn, thắng được bao nhiêu tiền.
+    // Trước đây chỗ này chỉ ghi một con số phần trăm ước lượng, chẳng liên quan gì tới cảnh 3D bên dưới.
+    const FT = FIGHT_RULES, swings = punchesNeeded(k, !!g.gang), spoils = fightSpoils(k);
     const opts: Opt[] = [
-      { t: `Đánh tới — cơ hội thắng ${Math.round(chance * 100)}%`, sub: `Thắng: +${Math.round((40000 + k.foes * 35000) / 1000)} nghìn, +${k.respectWin} uy tín băng · Thua: −${k.loseHp} máu, −6 uy tín phố`, hot: true, fn: () => this.startFightScene(k) } as Opt,
+      { t: `Đánh tới — ${k.foes} đứa`, sub: `${k.foes} × ${FT.foeHp} máu · cần ~${swings} phát (trúng ${Math.round(FT.hitChance * 100)}%) · mỗi lượt ăn 1 đòn ${k.hit} máu, đỡ còn ${Math.round(FT.guardMul * 100)}% · Thắng: +${Math.round(spoils / 1000)} nghìn, +${k.respectWin} uy tín băng · Thua: −${k.loseHp} máu`, hot: true, fn: () => this.startFightScene(k) } as Opt,
       { t: 'Bỏ chạy', sub: 'Không mất máu, nhưng −8 uy tín trong băng và cả xóm thấy', fn: () => this.fightResult(k, 'chay') },
     ];
     if (k.settle > 0) opts.push({ t: `Dàn xếp — ${money(k.settle)}`, sub: g.cash >= k.settle ? 'Mất tiền, giữ được người; băng coi là hèn (−4 uy tín)' : `Còn thiếu ${money(k.settle - g.cash)}`, off: g.cash < k.settle, fn: () => this.fightResult(k, 'dan_xep') });
@@ -2113,8 +2117,8 @@ export class Acts {
     if (this.punchCd > 0) this.punchCd -= dt;
     if (this.jumpCd > 0) this.jumpCd -= dt;
     this.checkFaint();
-    // mức bị để ý nguôi dần theo giờ trong game
-    this.coolT += dt * MIN_PER_SEC; P.cool(g, this.coolT); this.coolT = 0;
+    // Mức bị để ý nguôi theo giờ trong game — nay nằm trong `rules.advance` (mọi kiểu trôi thời gian đều
+    // đi qua đó: chơi bình thường, ngủ, đi làm, ngồi tù), nên ở đây không nguôi nữa kẻo nguôi hai lần.
     this.copT -= dt;
     // Đụng độ băng đối thủ (lượt 72): bước vào địa bàn bên kia thì bị chặn. Chỉ hỏi mỗi 2,5 giây một lần và
     // chỉ khi đang rảnh, để không chen ngang lúc người chơi đang nấu hay đang nói chuyện.

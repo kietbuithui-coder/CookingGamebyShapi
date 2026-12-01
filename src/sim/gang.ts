@@ -604,7 +604,7 @@ export function resolveFight(g: Game, k: FightKind, how: 'danh' | 'chay' | 'dan_
       line: `Dàn xếp: đưa ${Math.round(paid / 1000)} nghìn, họ bỏ đi. Không mất máu — mà băng mình nghe chuyện thì cho là hèn.` };
   }
   if (win) {
-    const spoils = 40000 + k.foes * 35000;
+    const spoils = G.fightSpoils(k);
     R.earn(g, spoils, 'side');
     g.wanted = clamp(g.wanted + 9, 0, 100);
     g.rep = clamp(g.rep - k.repWin, 0, 100);

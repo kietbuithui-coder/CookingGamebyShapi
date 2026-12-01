@@ -245,33 +245,31 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 80', id: 'mx_chay_bo_suc', anchor: 'v_mia_xe', tone: 'green',
-      label: '① Chạy thử: thanh năng lượng tụt chậm hơn 20%',
-      sub: 'Đứng ở chợ rồi giữ SHIFT (hoặc bật nút CHẠY trên điện thoại) mà chạy: thanh đầy chạy liền được 12,5 giây thay vì 10 giây — xem dòng chữ dưới thanh thể lực',
+      since: 'Lượt 83', id: 'mx_den_sang', anchor: 'v_equip', tone: 'green',
+      label: '① Đèn sạc treo ở quầy giờ sáng thật',
+      sub: 'Tiệm Đồ Nghề Ba Tài — mua “Đèn sạc” 80.000₫ rồi bán sau 18 giờ: mặt quầy, nồi niêu và sân trước quầy có một vùng sáng ấm; quầy đóng thì đèn mờ đi, ban ngày tắt hẳn',
       run: () => {
-        if (!standAt('v_mia_xe', 2.0, 'Chợ Xóm Chiều — chạy thử thanh năng lượng.')) return toast('Không thấy chợ.', 'warn');
-        toast('Giữ SHIFT để chạy: 0,08/giây (trước 0,1) ⇒ chạy liền 12,5 giây.', 'info', 'bolt', true);
+        if (!standAt('v_equip', 1.9, 'Tiệm Đồ Nghề Ba Tài — mua Đèn sạc rồi bán buổi tối để thấy đèn sáng.')) return toast('Không thấy tiệm Đồ Nghề.', 'warn');
+        toast(g().gear.den ? 'Bạn đã có Đèn sạc: cứ bán sau 18 giờ là quầy sáng đèn.' : 'Đèn sạc 80.000₫ nằm trong mục đồ tiện nghi của tiệm.', 'info', 'bolt', true);
       },
     },
     {
-      since: 'Lượt 80', id: 'mx_bida_ban_that', anchor: 'bida_ban', tone: 'yellow',
-      label: '② Ván bida THẬT: bàn 8 feet, sáu lỗ, ngắm hướng và canh lực',
-      sub: 'Đứng cạnh bàn đầu tiên trong CLB: bàn hiện trên khung 2D giữa màn hình — ◀ ▶ xoay hướng, GIỮ nút ĐÁNH cho lực dâng rồi NHẢ, xoay được trọn vòng, sáu lượt, vào cả 3 bi mới ăn cược (2 bi hoà)',
+      since: 'Lượt 83', id: 'mx_cong_an_ho_so', anchor: 'v_police', tone: 'yellow',
+      label: '② Công an thôi “bắt quài”: hồ sơ nguôi theo thời gian',
+      sub: 'Đứng trước Công an khu vực rồi xem mức bị để ý: ngủ một giấc 8 tiếng là nguôi hẳn, nộp phạt hay cãi được thì hồ sơ xuống dưới ngưỡng bị gọi nên sáng hôm sau không còn chú nào đứng chờ',
       run: () => {
-        if (!standAt('bida_ban', 2.4, 'CLB bida Hạng Nhất — bàn số 1.')) return toast('Không thấy bàn bida.', 'warn');
-        const n = ctx.npcs.fixed.get('bida');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
-        toast('Vô “Chơi một ván”: xoay hướng bằng ◀ ▶, giữ ĐÁNH cho lực dâng rồi buông.', 'info', 'skull', true);
+        if (!standAt('v_police', 1.9, 'Công an khu vực — xem mức bị để ý.')) return toast('Không thấy đồn công an.', 'warn');
+        const w = Math.round(g().wanted);
+        toast(`Mức bị để ý: ${w}% (ngưỡng bị gọi 45%). Ngủ 8 tiếng nguôi 120 điểm, nộp phạt xong là sạch hồ sơ.`, 'info', 'badge', true);
       },
     },
     {
-      since: 'Lượt 80', id: 'mx_bida_hoc_co', anchor: 'bida_quay', tone: 'green',
-      label: '③ Học cầm cơ với chú Chín trước khi xuống tiền',
-      sub: 'Đứng trước quầy tính giờ: chọn “Hỏi chú Chín cách cầm cơ” (miễn phí) hoặc “Ngồi uống nước coi người ta chơi” để xem một ván coi tự động',
+      since: 'Lượt 83', id: 'mx_van_danh_moi', anchor: 'v_police', tone: 'red',
+      label: '③ Gọi ngay một ván đánh để đọc lời mời mới',
+      sub: 'Mở hộp thoại ván “bị úp sọt”: lời mời giờ ghi đúng số đứa × máu, cần khoảng mấy phát, mỗi lượt ăn bao nhiêu máu (đỡ còn 45 %), thắng bao nhiêu — rồi thử ba nút ĐẤM / ĐỠ ĐÒN / LÙI RA',
       run: () => {
-        if (!standAt('bida_quay', 1.9, 'Quầy tính giờ của CLB bida.')) return toast('Không thấy quầy bida.', 'warn');
-        const n = ctx.npcs.fixed.get('bida');
-        if (n) setTimeout(() => ctx.acts.talk(n), 140);
+        ctx.ui.closePanel(); ctx.mode = 'play';
+        setTimeout(() => ctx.acts.openFight(FIGHTS[0]), 80);
       },
     },
   ];

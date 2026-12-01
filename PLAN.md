@@ -2144,3 +2144,69 @@ phục vụ ở cổng 4199):
 - đường bình thường (`steps/boot82.mjs`): menu lên, dấu `boot-heal` = `null`, bảng lỗi ẩn.
 
 **Test:** `tests/tailai82.test.ts` 6 bài · `tsc` sạch · `npm test` **936/936 (80 tệp)**.
+
+## Sửa lần 17 (Lượt 83) — đèn sạc, công an “bắt quài”, ván đánh nhau
+
+Người chơi dặn trong một lượt: *“sửa lỗi mua đèn cho quán nha chưa sáng”*, *“tinh chỉnh event đánh nhau chuẩn
+1 tí và hợp lí hơn”*, và gửi ảnh chụp tin nhắn: *“T đánh có 1 lần vào bữa sáng ngày 103 … mà công an cứ mỗi
+sáng t thức dậy … lại bắt t quài”*. Kèm dặn: **nhớ cập nhật PLAN + mục “vừa thay đổi” trong menu ẩn**.
+
+### ① Đèn sạc mua rồi mà quầy vẫn tối
+
+`props.lanternModel` chỉ dựng một mẩu hình gỗ nhỏ, **không có nguồn sáng nào** — `has(g,'den')` chỉ được dùng
+để tính lượng khách ban đêm (`arrivalRate`) chứ không hề chiếu sáng gì. Mua đèn 80.000₫ xong nhìn quầy vẫn
+tối om.
+
+Đã làm (`game/stall.ts`): thêm `lamps` + `lamp(x,y,z)` dựng **một `PointLight` vàng ấm** (0xffcf8a, xa 7,5 m)
+kèm **quầng sáng** nhỏ ngay trên bóng đèn; mỗi chỗ có `lanternModel` (gánh, xe đẩy, sạp, quán nhỏ, quán có
+chỗ ngồi, nhà hàng) đều gọi thêm `this.lamp(...)`. `lampTick()` chạy mỗi khung hình: ban đêm + quầy mở ⇒
+3.4, quầy đóng ⇒ 1.5, ban ngày ⇒ 0; `clearLamps()` dọn sạch khi dựng lại quầy.
+
+**Đo thật** (`tools/probe/steps/sua83.mjs`): ban ngày `intensity = 0`; 21 giờ `intensity = 3.4`, quầng sáng
+bật; ảnh A/B `sua83-den-dem.png` vs `sua83-khong-den.png` (ẩn giao diện, cùng một chỗ đứng) — có đèn thì mặt
+quầy, nồi niêu và sân trước quầy ấm hẳn, không đèn thì lạnh/tối.
+
+### ② Ván đánh nhau: số liệu nói một đằng, cảnh chạy một nẻo
+
+Hộp thoại ghi *“cơ hội thắng 25 %”* (lấy từ `fightChance`, chỉ là ước lượng), còn cảnh 3D chạy theo luật
+riêng: đấm trúng 78 %, mỗi đứa 60 máu, mỗi lượt ăn một đòn. Hai con số chẳng liên quan gì nhau. Thêm nữa,
+đứa cuối cùng vẫn đánh nặng y như lúc còn đủ ba đứa.
+
+Đã làm:
+- `data/gang.ts`: **`FIGHT_RULES`** (máu mỗi đứa 60, trúng 78 %, đấm 26 (+6 khi có băng), đỡ còn 45 %, hụt
+  thì ăn 60 %) + `punchDmg()`, `foeTotalHp()`, `punchesNeeded()`, `fightSpoils()` — **một nguồn số duy nhất**.
+- `game/anim.ts`: cảnh đánh đọc đúng bảng đó; **đòn của đối thủ nhẹ dần theo số đứa còn đứng**
+  (`crowd = 0.55 + 0.45 × alive/foes`).
+- `game/acts.ts`: hộp thoại bỏ con số đoán mò, ghi thật: *“3 × 60 máu · cần ~9 phát (trúng 78 %) · mỗi lượt
+  ăn 1 đòn 5 máu, đỡ còn 45 % · Thắng: +145 nghìn, +10 uy tín băng · Thua: −26 máu”*. `resolveFight` dùng
+  chung `fightSpoils` nên tiền hứa = tiền trả.
+
+**Đo thật** (probe): 3 đứa còn đứng ⇒ mỗi lượt mất **5 máu** (đúng câu hộp thoại); hạ còn 1 đứa ⇒ **3,5 máu**.
+
+### ③ Công an “bắt quài” mỗi sáng
+
+Ba lỗi chồng lên nhau:
+1. `police.cool` chỉ được gọi trong `acts.update` theo **thời gian thực**; `rules.advance()` (ngủ, đi làm, ngồi
+   tù) **không hề làm nguôi** mức bị để ý ⇒ sáng nào ngủ dậy hồ sơ vẫn y nguyên, mà `policeCool` tính theo
+   phút tuyệt đối nên vừa thức là đủ điều kiện bị gọi.
+2. `payFine` chỉ trừ 45 điểm: đang bị để ý 90–100 thì nộp xong còn 45–55 ⇒ **vẫn đủ ngưỡng** (45) ⇒ 60 phút
+   sau chú lại gọi.
+3. `letGo` trừ 15 ⇒ từ 60 xuống **đúng 45**, cũng vẫn đủ ngưỡng ⇒ 45 phút sau lại bị gọi.
+
+Đã sửa: `rules.advance()` gọi `coolHeat(g, dm)` (và bỏ chỗ nguôi theo thời gian thực trong `acts.update` để
+không nguôi hai lần); `payFine`/`letGo` dùng chung `clearRecord()` — kéo hồ sơ xuống **dưới ngưỡng** (chừa 10
+điểm). Đã nộp phạt / đã được bỏ qua thì thôi.
+
+**Đo thật**: probe — 100 điểm, ngủ 8 tiếng ⇒ **0**; 60 điểm, thêm 2 tiếng ⇒ **30**. Bài kiểm thử đơn vị canh
+thêm: nộp phạt từ 100 ⇒ dưới 45 và không bị gọi lại; đánh **một** ván rồi ngủ ba đêm ⇒ hồ sơ sạch.
+
+### Menu ẩn
+
+Nhóm “Vừa thay đổi” tự dựng từ `CHANGELOG[0]`. Đã thêm bản **Lượt 83** vào `src/data/changelog.ts` (bỏ bản
+Lượt 73 cũ cho danh sách còn 8) và ba mục mới trong `latestSteps()`:
+① tới tiệm Đồ Nghề thử đèn, ② tới đồn công an xem mức bị để ý, ③ **gọi ngay một ván đánh** để đọc lời mời mới.
+Probe `steps/menu83.mjs`: mở menu ẩn thấy đúng ba mục, bấm mục ③ mở ra hộp thoại ván “bị úp sọt”.
+
+**Test:** `tests/sua83.test.ts` 12 bài · `tests/police.test.ts` thêm 3 bài · `tests/changelog.test.ts` tra
+theo số bản thay vì theo vị trí · `tests/devpoints.test.ts` cho mục “vừa thay đổi” đứng cùng neo với mục đi
+nhanh · `tsc` sạch · `npm test` **950/950 (81 tệp)**.

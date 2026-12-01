@@ -8,7 +8,7 @@ import { Npc, cupProp } from './npc';
 import { ARCH } from '../data/people';
 import { lookFromArch, Rig } from '../gfx/people';
 import { RNG } from '../core/util';
-import { FIGHTS, FIGHT_ESCALATE } from '../data/gang';
+import { FIGHTS, FIGHT_ESCALATE, FIGHT_RULES, punchDmg } from '../data/gang';
 import { clamp } from '../core/util';
 import { toast } from '../core/bus';
 import { STAT_MAX } from '../sim/state';
@@ -2318,7 +2318,7 @@ export class AnimSystem {
       rig.pose = 'angry'; rig.root.position.set(px + Math.sin(ang) * rr, py, pz + Math.cos(ang) * rr);
       rig.root.rotation.y = ang + Math.PI;
       ctx.scene.add(rig.root);
-      this.fightRigs.push({ rig, x: rig.root.position.x, z: rig.root.position.z, hp: 60, down: false, t: 0, mesh: rig.root });
+      this.fightRigs.push({ rig, x: rig.root.position.x, z: rig.root.position.z, hp: FIGHT_RULES.foeHp, down: false, t: 0, mesh: rig.root });
     }
     // Thanh máu nhóm đối thủ tính theo TỔNG máu, chứ không theo số đứa còn đứng: ba đứa mỗi đứa 60 máu thì
     // phải đấm 6 phát mới hạ hết, và mỗi phát phải thấy thanh tụt — bản đầu tính theo đầu người nên đấm
@@ -2350,16 +2350,17 @@ export class AnimSystem {
     sfx('whoosh');
     const target = this.fightRigs.filter((f) => !f.down).sort((a, b) => b.hp - a.hp)[0];
     if (!target) return;
-    // Trúng 78% (bậc cao thì chắc tay hơn nhờ `fightChance` đã tính trong máu đối thủ — ở đây là cảm giác tay).
-    if (Math.random() < 0.78) {
-      const dmg = 26 + (ctx.g.gang ? 6 : 0);
+    // Trúng theo `FIGHT_RULES.hitChance` — cùng một bảng số với lời mời trong hộp thoại (LƯỢT 83), để câu
+    // “đấm trúng 78 %” trên màn hình là thật chứ không phải con số trang trí.
+    if (Math.random() < FIGHT_RULES.hitChance) {
+      const dmg = punchDmg(!!ctx.g.gang);
       target.hp -= dmg; target.rig.pose = 'stagger'; target.rig.setExpr(4, 0.6); target.rig.exprT = 0.6;
       ctx.sound.play('thud');
       this.flt(target.mesh.position.x, 1.6, target.mesh.position.z, 'BỐP!', 'good');
       if (target.hp <= 0) { target.down = true; target.rig.pose = 'lie'; this.flt(target.mesh.position.x, 1.2, target.mesh.position.z, 'GỤC!', 'good'); }
       this.foeHp = (this.fightRigs.reduce((a, f) => a + Math.max(0, f.hp), 0) / this.fightTotalHp) * 100;
     } else {
-      this.fightHp -= this.fightHitDmg * 0.6;
+      this.fightHp -= this.fightHitDmg * FIGHT_RULES.missMul;
       this.flt(p.x, 1.7, p.z, 'HỤT!', 'bad');
     }
     // Đối thủ còn đứng thì đánh trả ngay sau nhịp này.
@@ -2496,7 +2497,11 @@ export class AnimSystem {
         this.foeAtk -= dt;
         if (this.foeAtk <= 0) {
           const p2 = ctx.player, guarding = p2.actPose === 'block';
-          const dmg = this.fightHitDmg * (guarding ? 0.45 : 1);
+          // LƯỢT 83: ba đứa vây thì đòn nặng đúng như hộp thoại nói, nhưng hạ được hai đứa rồi thì đứa còn
+          // lại không thể đánh mạnh y như lúc còn đủ ba. Trước đây mức sát thương không đổi tới phát cuối.
+          const alive = Math.max(1, this.fightRigs.filter((f) => !f.down).length);
+          const crowd = 0.55 + 0.45 * (alive / Math.max(1, this.fightFoes));
+          const dmg = this.fightHitDmg * crowd * (guarding ? FIGHT_RULES.guardMul : 1);
           this.fightHp -= dmg;
           ctx.ui.hitFlash(guarding ? 0.2 : 0.45); ctx.sound.play('thud');
           this.flt(p2.actRigPos ? p2.actRigPos.x : p2.x, 1.7, p2.actRigPos ? p2.actRigPos.z : p2.z, `−${Math.round(dmg)} máu`, 'bad');
