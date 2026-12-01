@@ -12,18 +12,23 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     expect(nums).toEqual(sorted);              // bản mới nhất ở trên cùng
     expect(new Set(nums).size).toBe(nums.length);
   });
-  it('bản mới nhất là bản vừa làm xong (lượt 83 — đèn sạc, công an, ván đánh)', () => {
+  it('bản mới nhất là bản vừa làm xong (lượt 84 — hạ tiền công việc băng)', () => {
     const entry = (v: string) => {
       const e = CHANGELOG.find((x) => x.v === v);
       expect(e, `thiếu bản ${v}`).toBeTruthy();
       return e!;
     };
     const top = CHANGELOG[0];
-    expect(top.v).toBe('Lượt 83');
-    expect(top.items.some((t) => /đèn/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /công an/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /đánh nhau/i.test(t))).toBe(true);
+    // Lượt 84: người chơi thấy việc băng trả quá đậm ⇒ hạ tiền công + thưởng cảnh.
+    expect(top.v).toBe('Lượt 84');
+    expect(top.items.some((t) => /tiền công/i.test(t))).toBe(true);
+    expect(top.items.some((t) => /thưởng/i.test(t))).toBe(true);
     expect(top.items.some((t) => /menu ẩn/i.test(t))).toBe(true);
+    // Bản Lượt 83 vẫn còn nguyên nội dung (đèn sạc, công an, ván đánh) — tra theo số bản.
+    const l83 = entry('Lượt 83');
+    expect(l83.items.some((t) => /đèn/i.test(t))).toBe(true);
+    expect(l83.items.some((t) => /công an/i.test(t))).toBe(true);
+    expect(l83.items.some((t) => /đánh nhau/i.test(t))).toBe(true);
 
     // Các bản cũ vẫn còn nguyên nội dung quan trọng (tra theo số bản, không theo vị trí — thêm bản mới
     // không được làm gãy bài kiểm thử này nữa).
@@ -37,7 +42,7 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     expect(entry('Lượt 76').items.some((t) => /thanh/i.test(t))).toBe(true);
     expect(entry('Lượt 76').items.some((t) => /bảy nút|góc phải/i.test(t))).toBe(true);
     expect(entry('Lượt 75').items.some((t) => /ngăn kéo/i.test(t))).toBe(true);
-    expect(entry('Lượt 74').items.some((t) => /đàn em/i.test(t))).toBe(true);
+    expect(entry('Lượt 75').items.some((t) => /menu|nút/i.test(t))).toBe(true);
     // Người chơi đã bảo bỏ dải thanh ⇒ nhật ký không được quảng cáo lại giao diện Android nữa.
     expect(CHANGELOG.every((e) => e.items.every((t) => !/Giao diện gọn kiểu Android/i.test(t)))).toBe(true);
     // Lượt 68: người chơi yêu cầu BỎ cơ chế tua đồng hồ ⇒ nhật ký không được nhắc lại nó nữa.

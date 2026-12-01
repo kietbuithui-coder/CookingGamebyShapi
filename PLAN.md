@@ -2275,3 +2275,64 @@ miền là đạp vào bộ nhớ offline của dự án khác. Nay:
 - `public/sw.js`: lúc `activate` chỉ xoá bộ đệm có tiền tố `ganhhang`.
 - Probe `steps/selfheal82.mjs` (bản docs cố tình trỏ vào tệp JS không tồn tại): vẫn tự chữa đúng — địa chỉ
   thành `?v=1796118835565`, dấu `boot-heal = 1`, lần hai mới hiện màn hình “Không tải được tệp game…”.
+
+---
+
+## Sửa lần 19 (Lượt 84) — hạ tiền công việc băng
+
+Người chơi xem bảng thu nhập rồi nói: *“check xem các việc làm băng nhóm đang cho tổng bao nhiêu tiền (tôi nghĩ
+là quá nhiều)”*. Đo lại thì đúng.
+
+### Con số cũ (trước lượt 84)
+
+| Việc | Công | Phút | ₫/phút |
+|---|---|---|---|
+| Canh kho | 40.000 | 45 | 889 |
+| Bốc hàng | 70.000 | 60 | 1.167 |
+| Chở hàng (bậc 2+) | 120.000 | 75 | **1.600** |
+| Giữ hàng (bậc 3+) | 90.000 | 120 | 750 |
+| Thu nợ (bậc 4+) | 150.000 | 90 | **1.667** |
+
+Bộ đếm ca **dùng chung, trần 2 ca/ngày**, nên một ngày băng = 2 ca + thưởng cảnh “làm tới” + 25 % tay nghề:
+
+- bậc 1 (bốc hàng ×2): **295.000₫** / 105 phút
+- bậc 2–3 (chở hàng ×2): **465.000 / 455.000₫** / 150 phút
+- bậc 4 (chở hàng + thu nợ): **508.000₫** / 165 phút
+
+So với nghề lương thiện: chạy bàn 3 ca **132.000₫/180 phút** (733₫/phút), bốc cá 2 ca **120.000₫/220 phút**,
+phụ hồ 3 ca **135.000₫/270 phút**, nước mía 2 ca **32.000₫/90 phút**. Tức băng trả **1,6–2,3 lần mỗi phút** và
+**2,3–3,8 lần một ngày**, mà thưởng cảnh thì gần như cho không (bấm vài câu là +45.000…120.000₫, không tốn
+phút nào).
+
+### Đã sửa
+
+- `data/gang.ts` › `GANG_JOBS`: canh kho **25.000** (45p), bốc hàng **42.000** (60p), chở hàng **68.000**
+  (75p), giữ hàng **52.000** (120p, vẫn kèm 1 thuốc lá), thu nợ **84.000** (90p) — cắt 38–44 %.
+- `data/gang.ts` › `GANG_CUTS[*].bonus`: 45.000→**11.000**, 60.000→**18.000**, 90.000→**30.000**,
+  70.000→**22.000**, 120.000→**36.000** — cắt 55–76 %, và mỗi thưởng **luôn nhỏ hơn tiền công của chính ca
+  đó** (bài test canh).
+- `sim/gang.ts` › `jobSkillBonus`: 25 % → **20 %** tiền công.
+- Giữ nguyên: uy tín băng, heat mỗi ca, trần 2 ca/ngày, hàng cấm giữ hộ, phần băng ăn theo bậc.
+
+### Con số mới
+
+| Bậc | Một ngày (2 ca + cảnh + tay nghề) | Thời gian |
+|---|---|---|
+| 1 | **137.000₫** | 105 phút |
+| 2 | **216.000₫** | 150 phút |
+| 3 | **211.000₫** | 150 phút |
+| 4 | **227.000₫** | 165 phút |
+| 5 | **211.000₫** | 165 phút |
+| 6 | **194.000₫** | 165 phút |
+
+Vẫn hơn một ngày chạy bàn (132.000₫) nhờ băng trả cao hơn — nhưng chỉ còn **~1,7 lần**, và mỗi ca đẩy mức bị để
+ý +3…16 (bị bắt là phạt gấp ba chuyến, cộng giờ tù).
+
+**Test:** `tests/bang84.test.ts` 6 bài — mỗi ca ≤ 2 lần lương thiện/phút, một ngày ≤ 250.000₫ ở mọi bậc và
+vẫn > 132.000₫, thưởng cảnh < công ca đó và ≤ 45 %, tay nghề hoàn hảo = 20 %, khoá cứng 5 mức công mới ·
+`tests/changelog.test.ts` đổi sang bản Lượt 84 · `tsc` sạch · `npm test` **970/970 (83 tệp)**.
+
+**Menu ẩn:** nhóm “Vừa thay đổi — Lượt 84” có 3 mục: ① sổ việc giá mới (tới đại ca), ② bảng thưởng cảnh,
+③ so một ca băng với một ca chạy bàn. Probe `steps/bang84.mjs`: bấm ① ra *“Canh gác kho hàng: 25.000₫/45p ·
+Bốc hàng từ xe tải: 42.000₫/60p · Chở hàng đi giao: 68.000₫/75p · Giữ hàng qua đêm: 52.000₫/120p · Đi thu nợ
+thuê: 84.000₫/90p”*, không còn giá cũ nào.

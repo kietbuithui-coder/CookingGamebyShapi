@@ -14,7 +14,7 @@ import * as GANGSIM from '../sim/gang';
 import { advice, destOpen, nowText } from '../sim/advice';
 import { LANDMARK_BY_ID } from '../data/landmarks';
 import { CHANGELOG } from '../data/changelog';
-import { FIGHTS, FIGHT_ESCALATE } from '../data/gang';
+import { FIGHTS, FIGHT_ESCALATE, GANG_JOBS, GANG_JOB_LIST, GANG_CUTS } from '../data/gang';
 import { DAYS_PER_MONTH } from '../data/gear';
 import { RECIPES } from '../data/recipes';
 import { money } from '../core/util';
@@ -245,40 +245,31 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
-      since: 'Lượt 83', id: 'mx_den_sang', anchor: 'v_equip', tone: 'green',
-      label: '① Đèn sạc treo ở quầy giờ sáng thật',
-      sub: 'Tiệm Đồ Nghề Ba Tài — mua “Đèn sạc” 80.000₫ rồi bán sau 18 giờ: mặt quầy, nồi niêu và sân trước quầy có một vùng sáng ấm; quầy đóng thì đèn mờ đi, ban ngày tắt hẳn',
+      since: 'Lượt 84', id: 'mx_viec_bang_gia', anchor: 'v_shark', tone: 'yellow',
+      label: '① Sổ việc băng: giá công đã hạ',
+      sub: 'Tới đại ca xem lại sổ việc — canh kho 25.000₫/45 phút, bốc hàng 42.000₫/60 phút, chở hàng 68.000₫/75 phút, giữ hàng 52.000₫/2 tiếng, thu nợ 84.000₫/90 phút; một ngày hai ca cộng thưởng cảnh còn ~137–227 nghìn thay vì 295–508 nghìn',
       run: () => {
-        if (!standAt('v_equip', 1.9, 'Tiệm Đồ Nghề Ba Tài — mua Đèn sạc rồi bán buổi tối để thấy đèn sáng.')) return toast('Không thấy tiệm Đồ Nghề.', 'warn');
-        toast(g().gear.den ? 'Bạn đã có Đèn sạc: cứ bán sau 18 giờ là quầy sáng đèn.' : 'Đèn sạc 80.000₫ nằm trong mục đồ tiện nghi của tiệm.', 'info', 'bolt', true);
+        if (!standAt('v_shark', 1.9, 'Đại ca Hùng Sẹo — mở sổ việc để xem giá công mới.')) return toast('Không thấy đại ca băng Hẻm Công Nhân.', 'warn');
+        const rows = GANG_JOB_LIST.map((j) => `${j.name}: ${money(j.pay)}/${j.mins}p`).join(' · ');
+        toast(`Giá công mới — ${rows}. Một ngày tối đa 2 ca (bộ đếm dùng chung).`, 'info', 'cash', true);
       },
     },
     {
-      since: 'Lượt 83', id: 'mx_cong_an_ho_so', anchor: 'v_police', tone: 'yellow',
-      label: '② Công an thôi “bắt quài”: hồ sơ nguôi theo thời gian',
-      sub: 'Đứng trước Công an khu vực rồi xem mức bị để ý: ngủ một giấc 8 tiếng là nguôi hẳn, nộp phạt hay cãi được thì hồ sơ xuống dưới ngưỡng bị gọi nên sáng hôm sau không còn chú nào đứng chờ',
+      since: 'Lượt 84', id: 'mx_canh_lam_toi', anchor: 'v_shark', tone: 'red',
+      label: '② Cảnh “làm tới” thưởng ít lại, nhưng vẫn đáng liều',
+      sub: 'Thưởng khi làm tới cùng: canh kho 11.000₫ · bốc hàng 18.000₫ · chở hàng 30.000₫ · giữ hàng 22.000₫ · thu nợ 36.000₫ — luôn nhỏ hơn tiền công của chính ca đó, và vẫn kèm cái giá (tinh thần, sức khoẻ, bị để ý)',
       run: () => {
-        if (!standAt('v_police', 1.9, 'Công an khu vực — xem mức bị để ý.')) return toast('Không thấy đồn công an.', 'warn');
-        const w = Math.round(g().wanted);
-        toast(`Mức bị để ý: ${w}% (ngưỡng bị gọi 45%). Ngủ 8 tiếng nguôi 120 điểm, nộp phạt xong là sạch hồ sơ.`, 'info', 'badge', true);
+        const rows = GANG_JOB_LIST.map((j) => `${j.name}: +${money(GANG_CUTS[j.id]?.bonus ?? 0)}`).join(' · ');
+        toast(`Thưởng làm tới — ${rows}. Đổi lại: tinh thần/sức khoẻ tụt, bị để ý thêm.`, 'info', 'skull', true);
       },
     },
     {
-      since: 'Lượt 83', id: 'mx_van_danh_moi', anchor: 'v_police', tone: 'red',
-      label: '③ Gọi ngay một ván đánh để đọc lời mời mới',
-      sub: 'Mở hộp thoại ván “bị úp sọt”: lời mời giờ ghi đúng số đứa × máu, cần khoảng mấy phát, mỗi lượt ăn bao nhiêu máu (đỡ còn 45 %), thắng bao nhiêu — rồi thử ba nút ĐẤM / ĐỠ ĐÒN / LÙI RA',
+      since: 'Lượt 84', id: 'mx_so_sanh_luong', anchor: 'v_cafe', tone: 'green',
+      label: '③ So với nghề lương thiện: băng vẫn hơn, nhưng không còn gấp bốn',
+      sub: 'Chạy bàn 3 ca = 132.000₫/180 phút · bốc cá 2 ca = 120.000₫/220 phút · phụ hồ 3 ca = 135.000₫/270 phút — băng một ngày ~137–227 nghìn trong 105–165 phút, đổi lại heat +3…16 mỗi ca',
       run: () => {
-        ctx.ui.closePanel(); ctx.mode = 'play';
-        setTimeout(() => ctx.acts.openFight(FIGHTS[0]), 80);
-      },
-    },
-    {
-      since: 'Lượt 83', id: 'mx_cong_an_ap_vao', anchor: 'v_police', tone: 'red',
-      label: '④ Công an ập vào GIỮA ván đánh',
-      sub: 'Mở thẳng một ván có công an can thiệp: 8–14 giây sau còi hụ nổi lên, một chú áo xanh đi tới thật, cả hai bên bị giữ — tiền rơi bị tịch thu, bạn bị phạt tại chỗ 25.000₫ + 500₫ mỗi điểm bị để ý',
-      run: () => {
-        ctx.ui.closePanel(); ctx.mode = 'play';
-        setTimeout(() => ctx.acts.startFightScene(FIGHTS[0], true), 80);
+        const giao = GANG_JOBS.giao;
+        toast(`Băng: ${money(giao.pay)}/${giao.mins} phút · lương thiện: 44.000₫/60 phút (chạy bàn). Băng vẫn hơn ~1,7 lần, mà bị bắt là phạt gấp ba chuyến.`, 'info', 'cash', true);
       },
     },
   ];

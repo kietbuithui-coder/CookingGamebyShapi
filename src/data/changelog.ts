@@ -14,6 +14,18 @@ export interface LogEntry {
 /** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 84',
+    tag: 'Việc băng trả ít lại: một ngày hai ca còn khoảng 137–227 nghìn thay vì 295–508 nghìn, thưởng cảnh “làm tới” cũng hạ — băng vẫn hơn lương thiện, nhưng không còn gấp bốn',
+    items: [
+      'TIỀN CÔNG VIỆC BĂNG HẠ XUỐNG: canh kho 40.000 → 25.000₫ (45 phút), bốc hàng 70.000 → 42.000₫ (60 phút), chở hàng 120.000 → 68.000₫ (75 phút), giữ hàng qua đêm 90.000 → 52.000₫ (2 tiếng), thu nợ 150.000 → 84.000₫ (90 phút). Trước đây hai ca một ngày cộng thưởng ra 295.000–508.000₫, gấp ba bốn lần đi làm thuê.',
+      'THƯỞNG CẢNH “LÀM TỚI” CŨNG HẠ: canh kho 45.000 → 11.000₫, bốc hàng 60.000 → 18.000₫, chở hàng 90.000 → 30.000₫, giữ hàng 70.000 → 22.000₫, thu nợ 120.000 → 36.000₫. Phần thưởng này luôn NHỎ HƠN tiền công của chính ca đó, nên cảnh chỉ là “làm thêm”, không phải máy in tiền.',
+      'Thưởng tay nghề (mini-game GIỮ/NHẢ khéo) từ 25 % xuống 20 % tiền công — khéo tay vẫn đáng, mà một ca khéo không còn bằng nửa ngày lương thiện.',
+      'Để so: chạy bàn 3 ca = 132.000₫/180 phút, bốc cá 2 ca = 120.000₫/220 phút, phụ hồ 3 ca = 135.000₫/270 phút. Băng một ngày giờ ~137.000₫ (bậc 1) tới ~227.000₫ (bậc 4) trong 105–165 phút — vẫn hơn, nhưng chỉ còn khoảng 1,7 lần, và mỗi ca đẩy mức bị để ý +3…16 (bị bắt là phạt gấp ba chuyến).',
+      'Uy tín băng, mức bị để ý, số ca mỗi ngày và hàng cấm giữ hộ giữ nguyên — chỉ tiền công và thưởng cảnh đổi.',
+      'Menu ẩn có mục mới: xem lại sổ việc với giá mới, xem bảng thưởng cảnh, và so thẳng một ca băng với một ca chạy bàn.',
+    ],
+  },
+  {
     v: 'Lượt 83',
     tag: 'Đèn sạc treo ở quầy giờ sáng thật; công an thôi “bắt quài” mỗi sáng và ập vào đúng lúc đang đánh; ván đánh nhau chỉ mở buổi tối, nói đúng số liệu thay vì con số phần trăm đoán mò',
     items: [
@@ -111,19 +123,6 @@ export const CHANGELOG: LogEntry[] = [
       'Ngăn kéo còn kiểm lại tình trạng ván trước khi mở bảng: nếu có hộp thoại khác vừa chen ngang thì thôi, và bấm đúng bảng đang mở thì đóng lại — không mở chồng hai lần.',
       'Thanh menu cũ (bảy nút góc phải) trên màn dọc: trước đây hàng nút nằm trong cùng khối với tiền và sáu thanh chỉ số, nên ở màn 390 px nó đè lên chính các thanh đói / khát / sức bền. Nay hàng nút đứng riêng, nằm dưới khối chỉ số và trên ô mục tiêu, vẫn một hàng ngang bảy nút.',
       'Nút trong ngăn kéo cao tối thiểu 44 px (đúng chuẩn chạm ngón tay) và tấm nền phía sau mờ nhẹ để thấy rõ chữ trên nền phố.',
-    ],
-  },
-  {
-    v: 'Lượt 74',
-    tag: 'Đàn em đi theo thật trên phố (bậc 5–6) và băng đối thủ kéo tới trả đũa sau ba lần mình đứng lại không nhường',
-    items: [
-      'Đàn em giờ ĐI THEO THẬT: dắt 1–3 đứa thì thấy họ đi hai bên sườn, đứng chờ khi mình dừng, chạy theo khi mình chạy. Bật góc nhìn thứ ba (phím V) là thấy cả nhóm. Bậc 5 dắt được 2, bậc 6 dắt được 3 — dưới bậc 5 thì chưa có ai để dắt.',
-      'Menu đại ca giờ cho chọn từng mức: cho về hết, dắt 1, 2 hay 3 đứa, kèm bảng “được gì / mất gì” ngay trên nút — dắt càng đông thì bị để ý càng nhiều (+25 % mỗi đứa), chia tiền công càng nhiều (12 % mỗi đứa), nhưng bị công an bắt thì đàn em gánh 35 % tiền phạt mỗi đứa.',
-      'Băng đối thủ trả đũa: “đứng lại, không nhường” ở địa bàn bên kia ba lần thì họ thôi chặn lẻ tẻ — họ ghi tên mình vào sổ rồi kéo tới ba đứa, hai đứa cầm gậy. Đây là ván đánh có cảnh 3D chứ không phải một hộp thoại trừ máu.',
-      'Trả đũa có cách dứt: đánh thắng một ván thì vết vơi đi một; bỏ chạy hay dàn xếp bằng tiền thì vết còn nguyên, lần sau họ lại tới. Đang bị công an để mắt gắt hoặc đang ở tù thì họ chờ, không đánh lén.',
-      'App Sổ băng trên điện thoại thêm ba dòng: đang dắt mấy đàn em, bên kia đang chờ trả đũa mấy lần, và đã đe doạ người ta bao nhiêu lần.',
-      'Thắng ván trả đũa thì uy tín ngoài phố bị trừ theo đúng chuyện đang xảy ra: bị chặn ở địa bàn lạ (trừ 2) khác với đánh người nhà kẻ mình từng đe doạ (trừ 4); riêng đuổi băng tới phá quán thì dân đứng về phía mình, không trừ.',
-      'Menu ẩn có hai mục mới: dắt thẳng 3 đàn em ở chợ (bật sẵn góc nhìn thứ ba để thấy), và dựng sẵn vết trả đũa rồi mở ván.',
     ],
   },
 ];

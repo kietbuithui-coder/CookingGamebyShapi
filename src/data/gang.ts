@@ -130,12 +130,26 @@ export interface GangJob {
   desc: string;
 }
 
+/**
+ * LƯỢT 84 — HẠ TIỀN CÔNG VIỆC BĂNG.
+ *
+ * Người chơi xem bảng thu nhập rồi nói thẳng: *“các việc làm băng nhóm đang cho tổng bao nhiêu tiền (tôi nghĩ
+ * là quá nhiều)”*. Đo lại thì đúng: một ngày hai việc băng (bộ đếm ca dùng chung, trần 2 ca) cộng thưởng cảnh
+ * “làm tới” và 25 % tay nghề ra **295.000₫ (bậc 1) … 508.000₫ (bậc 4)** trong 2,5–3 tiếng, trong khi nghề
+ * lương thiện tốt nhất (chạy bàn 3 ca) chỉ **132.000₫/ngày (180 phút)** và bốc cá **120.000₫ (220 phút)** —
+ * tức băng trả **1,6–2,3 lần mỗi phút**, mà tiền thưởng cảnh thì gần như cho không.
+ *
+ * Nay cắt **tiền công 38–44 %**, cắt **thưởng cảnh 55–60 %**, và thưởng tay nghề 25 % → 20 % (`jobSkillBonus`
+ * trong `sim/gang.ts`). Một ngày hai việc bậc 4 còn khoảng **226.000₫** (≈ 1,7 lần/ngày lương thiện, đổi lại
+ * heat +12…16, bị bắt là phạt gấp ba chuyến). Bậc 1 còn khoảng **150.000₫** — vẫn hơn đi làm thuê, đúng chất
+ * “băng trả cao hơn nhưng có giá của nó”.
+ */
 export const GANG_JOBS: Record<string, GangJob> = {
-  gac: { id: 'gac', name: 'Canh gác kho hàng', mins: 45, pay: 40000, heat: 3, respect: 8, minTier: 1, perDay: 2, desc: 'Ngồi trước cửa kho, thấy lạ thì huýt sáo. Việc nhẹ nhất, tiền ít nhất.' },
-  boc: { id: 'boc', name: 'Bốc hàng từ xe tải', mins: 60, pay: 70000, heat: 6, respect: 14, minTier: 1, perDay: 2, desc: 'Hàng không khai báo, bốc lúc trời còn tối. Nặng, mà nhanh có tiền.' },
-  giao: { id: 'giao', name: 'Chở hàng đi giao', mins: 75, pay: 120000, heat: 12, respect: 24, minTier: 2, perDay: 2, desc: 'Chở thùng hàng tới mối ở phố khác. Đi đường lớn là dễ bị hỏi thăm nhất.' },
-  giu: { id: 'giu', name: 'Giữ hàng qua đêm', mins: 120, pay: 90000, heat: 4, respect: 18, minTier: 3, perDay: 1, reward: { id: 'thuocla', n: 1 }, desc: 'Để hàng trong nhà mình một đêm. Không mất sức, mà bị khám nhà là dính.' },
-  thu: { id: 'thu', name: 'Đi thu nợ thuê', mins: 90, pay: 150000, heat: 16, respect: 40, minTier: 4, perDay: 1, desc: 'Cầm sổ đi đòi người ta. Đòi được thì ăn phần trăm, không thì bị chửi.' },
+  gac: { id: 'gac', name: 'Canh gác kho hàng', mins: 45, pay: 25000, heat: 3, respect: 8, minTier: 1, perDay: 2, desc: 'Ngồi trước cửa kho, thấy lạ thì huýt sáo. Việc nhẹ nhất, tiền ít nhất.' },
+  boc: { id: 'boc', name: 'Bốc hàng từ xe tải', mins: 60, pay: 42000, heat: 6, respect: 14, minTier: 1, perDay: 2, desc: 'Hàng không khai báo, bốc lúc trời còn tối. Nặng, mà nhanh có tiền.' },
+  giao: { id: 'giao', name: 'Chở hàng đi giao', mins: 75, pay: 68000, heat: 12, respect: 24, minTier: 2, perDay: 2, desc: 'Chở thùng hàng tới mối ở phố khác. Đi đường lớn là dễ bị hỏi thăm nhất.' },
+  giu: { id: 'giu', name: 'Giữ hàng qua đêm', mins: 120, pay: 52000, heat: 4, respect: 18, minTier: 3, perDay: 1, reward: { id: 'thuocla', n: 1 }, desc: 'Để hàng trong nhà mình một đêm. Không mất sức, mà bị khám nhà là dính.' },
+  thu: { id: 'thu', name: 'Đi thu nợ thuê', mins: 90, pay: 84000, heat: 16, respect: 40, minTier: 4, perDay: 1, desc: 'Cầm sổ đi đòi người ta. Đòi được thì ăn phần trăm, không thì bị chửi.' },
 };
 
 export const GANG_JOB_LIST: GangJob[] = Object.values(GANG_JOBS);
@@ -262,7 +276,7 @@ export const GANG_CUTS: Record<string, GangCut> = {
     ],
     stop: 'Ngồi im, coi như không thấy. Xong ca.',
     go: 'Đứng dậy, cầm cây gậy sắt bước ra hỏi nó muốn gì.',
-    bonus: 45000, cost: { mood: -7, health: -4, heat: 6, rep: 0 },
+    bonus: 11000, cost: { mood: -7, health: -4, heat: 6, rep: 0 },
   },
   boc: {
     id: 'boc', job: 'boc', title: 'Bốc hàng lúc trời còn tối',
@@ -273,7 +287,7 @@ export const GANG_CUTS: Record<string, GangCut> = {
     ],
     stop: 'Cầm tiền công, về. Đủ rồi.',
     go: 'Bốc thêm hai chuyến. Trời sáng là công an đi tuần.',
-    bonus: 60000, cost: { mood: -6, health: -12, heat: 10, rep: 0 },
+    bonus: 18000, cost: { mood: -6, health: -12, heat: 10, rep: 0 },
   },
   giao: {
     id: 'giao', job: 'giao', title: 'Chở hàng qua phố khác',
@@ -284,7 +298,7 @@ export const GANG_CUTS: Record<string, GangCut> = {
     ],
     stop: 'Xin lỗi, nhận tiền công rồi đi.',
     go: 'Cãi: “Tao giao đủ, mày tự lấy bớt.”',
-    bonus: 90000, cost: { mood: -10, health: -3, heat: 14, rep: -2 },
+    bonus: 30000, cost: { mood: -10, health: -3, heat: 14, rep: -2 },
   },
   giu: {
     id: 'giu', job: 'giu', title: 'Giữ hàng trong nhà một đêm',
@@ -295,7 +309,7 @@ export const GANG_CUTS: Record<string, GangCut> = {
     ],
     stop: 'Nằm im, thở khẽ, chờ tiếng bước chân đi xa.',
     go: 'Mở cửa, ra xem ai.',
-    bonus: 70000, cost: { mood: -12, health: -6, heat: 8, rep: 0 },
+    bonus: 22000, cost: { mood: -12, health: -6, heat: 8, rep: 0 },
   },
   thu: {
     id: 'thu', job: 'thu', title: 'Cầm sổ đi thu nợ',
@@ -306,7 +320,7 @@ export const GANG_CUTS: Record<string, GangCut> = {
     ],
     stop: 'Ghi sổ: khất tới cuối tháng. Về chịu phạt với băng.',
     go: 'Nói: “Băng không nghe khất. Bà lấy đồ ra đây.”',
-    bonus: 120000, cost: { mood: -18, health: -2, heat: 8, rep: -8 },
+    bonus: 36000, cost: { mood: -18, health: -2, heat: 8, rep: -8 },
   },
 };
 
