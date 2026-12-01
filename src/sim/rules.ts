@@ -340,6 +340,16 @@ export const readyCount = (g: Game, rid: string) => g.stall.ready.filter((x) => 
 export const missingTools = (g: Game, r: RecipeDef) => toolsFor(r).filter((t) => !hasTool(g, t));
 export const canSell = (g: Game, r: RecipeDef) => g.rec[r.id].known && missingTools(g, r).length === 0;
 /** Có thể phục vụ món này ngay bây giờ không (có sẵn hoặc làm được)? */
+/**
+ * LƯỢT 81 — đơn này còn giao được không?
+ *
+ * Lỗi người chơi báo: *“1 khách có thể ấn nhiều lần để bán nhiều đơn”*. Đơn của khách chỉ được xoá khi
+ * khách quay lưng đi (1,5 giây sau khi giao), nên trong 1,5 giây đó bấm liền mấy cái là mỗi cú bấm lại
+ * tính tiền, lại cộng uy tín, lại cộng doanh số — một khách trả tiền cho ba đơn.
+ * Nay đơn được đóng dấu `done` ngay khi giao; `canDeliver` là chốt duy nhất cho cả bấm tay lẫn nhân viên.
+ */
+export const canDeliver = <T extends Order>(o?: T | null | undefined): o is T => !!o && !o.done;
+
 export const available = (g: Game, r: RecipeDef) => readyCount(g, r.id) + finishPossible(g, r) > 0;
 export const missingFor = (g: Game, r: RecipeDef, phase: 'prep' | 'fin', portions = 1): string[] =>
   (phase === 'prep' ? prepIngs(r) : finIngs(r)).filter(([id, q]) => countOf(stores(g), id) < q * portions - 1e-6).map(([id]) => INGS[id].name);
@@ -447,7 +457,7 @@ export function arrivalRate(g: Game): number {
   return rate;
 }
 export interface Persona { arch: ArchDef; budget: number; noise: number; regular?: string; likes?: string[]; }
-export interface Order { rid: string; n: number; price: number; ratio: number; line: string; mood: 'ok' | 'pricey' | 'cheap'; /** món gọi thêm sau khi ăn xong (quán có chỗ ngồi) */ more?: boolean; /** số khách trong đoàn nếu là khách đoàn (bậc 6) */ group?: number; /** id bàn đặt trước nếu là khách đặt bàn */ bookingId?: number; }
+export interface Order { rid: string; n: number; price: number; ratio: number; line: string; mood: 'ok' | 'pricey' | 'cheap'; /** món gọi thêm sau khi ăn xong (quán có chỗ ngồi) */ more?: boolean; /** số khách trong đoàn nếu là khách đoàn (bậc 6) */ group?: number; /** id bàn đặt trước nếu là khách đặt bàn */ bookingId?: number; /** LƯỢT 81: đã giao xong đơn này rồi — chặn bấm một khách nhiều lần để bán nhiều đơn. */ done?: boolean; }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function say(tpl: string, a: ArchDef, fem: boolean, g: Game, extra: Record<string, string | number> = {}): string {
   const self = a.self[fem ? 1 : 0], you = a.you.replace('{ac}', g.ac);

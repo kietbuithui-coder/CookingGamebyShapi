@@ -42,7 +42,7 @@ export class Interact {
     const C = this.cands, p = ctx.player, W = ctx.world, g = ctx.g, A = W.anchors, px = p.x, pz = p.z; C.length = 0;
     const near = (x: number, z: number, r: number) => dist2(x, z, px, pz) < r * r;
     for (const s of W.slots) if (near(s.x, s.z, 2.6)) this.add('slot', s, s.x, s.y, s.z, s.shop === 'equip' ? 2.6 : 2.3);
-    for (const n of ctx.npcs.list) { if (n.hidden || n.kind === 'kid' || !near(n.x, n.z, n.state === 'fixed' ? 3.6 : 3)) continue; this.add('npc', n, n.x, n.y + n.rig.headY - 0.35, n.z, n.state === 'fixed' ? 3.6 : n.state === 'queue' ? 3.4 : 2.6, n.state === 'queue' && n.order ? 0.25 : n.state === 'fixed' ? 0.1 : 0); }
+    for (const n of ctx.npcs.list) { if (n.hidden || n.kind === 'kid' || !near(n.x, n.z, n.state === 'fixed' ? 3.6 : 3)) continue; this.add('npc', n, n.x, n.y + n.rig.headY - 0.35, n.z, n.state === 'fixed' ? 3.6 : n.state === 'queue' ? 3.4 : 2.6, n.state === 'queue' && n.order && !n.order.done ? 0.25 : n.state === 'fixed' ? 0.1 : 0); }
     const s = g.stall;
     if ((s.where === 'placed' || s.where === 'home') && near(s.x, s.z, 3.2)) this.add(s.where === 'home' ? 'homeStall' : 'stall', null, s.x, groundY(s.x, s.z) + (s.tier <= 1 ? 0.35 : 0.95), s.z, 3, 0.05);
     if (s.where === 'placed' && R.isRestaurant(g) && R.has(g, 'wc_lavabo')) {
@@ -94,7 +94,8 @@ export class Interact {
         if (n.actor === 'helper' || n.actor === 'helper2') return mk(`Nói chuyện với ${n.name} — phục vụ`, () => { ctx.player.face(n.x, n.z); ctx.stall.talkHelper(n.actor === 'helper2' ? 2 : 1); }, 'Hỏi chuyện bán buôn · dặn dò · cho nghỉ việc');
         if (n.actor === 'sous' || n.actor === 'sous2') return mk(`Nói chuyện với ${n.name} — phụ bếp`, () => { ctx.player.face(n.x, n.z); ctx.stall.talkSous(n.actor === 'sous2' ? 2 : 1); }, 'Kiểm tra bếp · thúc nấu thêm món · cho nghỉ việc');
         if (n.state === 'fixed') { const cart = A.cart && A.cart.shop === n.fixedId; return mk(cart ? `Tính tiền — ${money(A.cartTotal())}` : `Nói chuyện với ${whoIn(n)}`, () => { ctx.player.face(n.x, n.z); A.talk(n); }); }
-        const ordNpc: Npc | undefined = n.state === 'queue' && n.order ? n : (n.state === 'queue' && n.data?.leader?.order ? n.data.leader : undefined);
+        // LƯỢT 81: đơn đã giao (order.done) thì không mời "Giao …" nữa, kẻo bấm lại tưởng còn đơn.
+        const ordNpc: Npc | undefined = n.state === 'queue' && n.order && !n.order.done ? n : (n.state === 'queue' && n.data?.leader?.order && !n.data.leader.order.done ? n.data.leader : undefined);
         if (ordNpc && ordNpc.order) { const r = RECIPES[ordNpc.order.rid], have = R.readyCount(g, r.id) >= ordNpc.order.n; return mk(have ? `Giao ${ordNpc.order.n} ${r.short}` : `Làm ${r.short} cho ${ordNpc.order.group ? `đoàn ${ordNpc.order.group} người` : 'khách'}`, () => ctx.stall.serve(ordNpc), who(ordNpc) + (ordNpc.regular && known(ordNpc) ? ' · khách quen' : '')); }
         // Khách đang lựa hàng trong tiệm nhỏ: vẫn bấm nói chuyện được (họ nhờ lấy giùm món trên kệ cao).
         if (n.actor === 'browse') return mk(`Nói chuyện với ${n.name}`, () => { ctx.player.face(n.x, n.z); A.talk(n); }, 'Đang lựa hàng trong tiệm');

@@ -2088,3 +2088,31 @@ Hai lỗi nhỏ phát hiện khi soát và đã sửa:
 
 **Đo lại:** `tsc` sạch · `npm test` **924/924 (78 tệp)**, chạy 3 lần đều xanh · `npm run build:pages` + `docs/`
 dựng lại. Không tự gộp PR — chờ người chơi bảo.
+
+## Sửa lần 15 (Lượt 81) — một khách bán được nhiều đơn
+
+Người chơi báo: *“sủa lỗi 1 khách có thể ấn nhiều lần đẻ bán nhieèuđơn”*.
+
+**Vì sao:** `stall.handOver()` tính tiền, cộng uy tín, cộng doanh số, trừ hàng sẵn — nhưng đơn của khách
+(`n.order`) chỉ bị xoá lúc khách quay lưng đi, tức `dismiss()` chạy sau **1,5 giây** (quán có chỗ ngồi:
+3,2 giây chờ gọi thêm). Trong khoảng đó ai bấm liền mấy cái vào khách thì mỗi cú bấm lại vào
+`serve()` → `handOver()` thêm lần nữa, miễn trong quầy còn đủ phần ăn. Không có chốt nào chặn.
+
+**Đã sửa:**
+- `sim/rules.ts`: `Order` thêm `done?: boolean`; thêm `canDeliver(o)` (type guard) = “có đơn và chưa giao”.
+- `game/stall.ts`: `handOver()` mở đầu bằng `if (!canDeliver(o0)) return;` rồi **đóng dấu `o0.done = true`
+  trước khi tính tiền** ⇒ cú bấm thứ hai (và cả nhân viên phục vụ, vì cũng đi qua `handOver`) không làm gì.
+  `serve()` cũng chặn bằng `canDeliver` để không bắt đầu nấu lại cho đơn đã giao.
+- `game/interact.ts`: chạm vào khách mà đơn đã giao thì không hiện lời mời “Giao …” nữa (cả khách đoàn,
+  đơn của trưởng đoàn).
+
+**Đo thật** — kịch bản mới `tools/probe/steps/ban81.mjs` (Chromium không giao diện): bày quầy, có hàng
+sẵn, gọi một khách, rồi gọi `serve()` **ba lần liền**:
+
+| | tiền nhận | hàng bị trừ | dấu `done` |
+|---|---|---|---|
+| Bản cũ (gỡ bản sửa ra thử lại) | **+16.000₫** (≈3 đơn) | 3 phần | không có |
+| Bản sửa | **+6.000₫** (đúng 1 đơn) | 1 phần | có |
+
+**Test:** `tests/motdon81.test.ts` 6 bài (canDeliver, dấu `done` đặt trước `settleSale`, `serve` chặn,
+bảng hành động thôi mời “Giao …”). `tsc` sạch · `npm test` **930/930 (79 tệp)**.

@@ -7,7 +7,7 @@ import { takeawayBag, servingTray, Look } from '../gfx/people';
 import { SPOTS, Spot, spotById, groundY, NAV_BLOCK, CORNER, edgeKey } from '../world/layout';
 import { setRoadblock } from './roads';
 import { Game, Helper, Booking, STAT_MAX, absMin, hourOf, addStack } from '../sim/state';
-import { branchTick, errandWho, arrivalRate, has, tier, menuOf, available, decide, decideGroup, review, settleSale, lostCustomer, readyCount, finishPossible, spend, earn, stove, changeRel, meet, wx, eventOn, Persona, addXp, canSell, missingFor, hasPrep, stallRoom, stallQueueCap, isNight, level, stallRent, payStallRent, helperGate, hireHelper, fireHelper, helperCandidate, helperPatience, sousCandidate, sousWork, createBooking, dueBooking, reservedSeats, expireBookings, staffReports, lowStockCount, autoBookOn, seatCount, dineIn, isRestaurant, secondOrder, periodName, PATIENCE_RANGE, onShift } from '../sim/rules';
+import { canDeliver, branchTick, errandWho, arrivalRate, has, tier, menuOf, available, decide, decideGroup, review, settleSale, lostCustomer, readyCount, finishPossible, spend, earn, stove, changeRel, meet, wx, eventOn, Persona, addXp, canSell, missingFor, hasPrep, stallRoom, stallQueueCap, isNight, level, stallRent, payStallRent, helperGate, hireHelper, fireHelper, helperCandidate, helperPatience, sousCandidate, sousWork, createBooking, dueBooking, reservedSeats, expireBookings, staffReports, lowStockCount, autoBookOn, seatCount, dineIn, isRestaurant, secondOrder, periodName, PATIENCE_RANGE, onShift } from '../sim/rules';
 import { RECIPES, RecipeDef } from '../data/recipes';
 import { INGS } from '../data/ingredients';
 import { ARCH, HelperDef, LINES, REGULARS, RegularDef } from '../data/people';
@@ -878,7 +878,10 @@ export class StallSys {
   }
   /** Người chơi chạm vào khách: giao món nếu có sẵn, không thì bắt tay vào làm. */
   serve(n: Npc) {
-    const g = ctx.g, o = n.order; if (!o) return;
+    // LƯỢT 81: đơn đã giao rồi thì thôi — trước đây bấm liền mấy cái vào cùng một khách là bán được
+    // mấy đơn liền (mỗi cú bấm lại tính tiền, lại cộng uy tín, lại tính doanh số) vì đơn của khách chỉ
+    // được xoá sau khi khách đi (1,5 giây sau), mà trong 1,5 giây đó ai bấm nhanh là ăn gian được.
+    const g = ctx.g, o = n.order; if (!canDeliver(o)) return;
     const r = RECIPES[o.rid];
     if (readyCount(g, o.rid) >= o.n) { this.handOver(n); return; }
     if (ctx.cook.active) return;
@@ -889,8 +892,11 @@ export class StallSys {
     this.busy = n; ctx.cook.finish(r, () => { if (this.customers.includes(n) && readyCount(g, o.rid) >= 1) { o.n = Math.min(o.n, readyCount(g, o.rid)); this.handOver(n); } this.busy = null; });
   }
   private handOver(n: Npc, byHelper = false) {
+    const o0 = n.order;
+    if (!canDeliver(o0)) return;   // LƯỢT 81: mỗi đơn chỉ giao được MỘT lần (chặn cả bấm tay lẫn nhân viên)
+    o0.done = true;
     if (!byHelper) ctx.player.gesture('work', 0.45);
-    const g = ctx.g, o = n.order!, s = g.stall; let q = 0, cost = 0, left = o.n;
+    const g = ctx.g, o = o0, s = g.stall; let q = 0, cost = 0, left = o.n;
     for (const rd of s.ready.filter((x) => x.rid === o.rid).sort((a, b) => a.at - b.at)) { const k = Math.min(left, rd.n); q += k * rd.q; cost += k * rd.cost; rd.n -= k; left -= k; if (left <= 0) break; }
     s.ready = s.ready.filter((x) => x.n > 0); q /= o.n;
     const rv = review(g, n.persona!, n.fem, o, q, n.waited / n.patience);
