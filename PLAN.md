@@ -2448,3 +2448,30 @@ Cờ chống lặp cũ chỉ là một ô `sessionStorage` (“đã thử tự c
 | Hỏng tạm thời (chặn lần đầu) | **2 lượt tải**, `__gameReady: true` — tự chữa xong vào được game |
 
 Thêm 5 test canh `index.html` (`tests/boot47.test.ts`: mốc thời gian, `HEAL_GAP = 60000`, `window.name`, lời báo “Đang mở lại game…”, xoá mốc khi lên hình).
+
+## Lượt 88 — một tệp “đường dẫn” cho người/agent mới vào (`AGENTS.md`) + rà lại `TODO.md`
+
+Người chơi dặn: *“check todo list và chuẩn bị làm, bám sát quy tắc và làm 1 tệp đường dẫn để các agent khác hoặc bạn truy cập cho nhanh, đỡ mò”*.
+
+### Đã làm
+
+1. **`AGENTS.md`** (mới, ở gốc repo) — một trang duy nhất:
+   - §1 ba lệnh là làm được (dev / build + preview / test + typecheck + build / build:pages / probe);
+   - §2 bảng **“muốn sửa cái này → mở tệp này”** (≈35 dòng phủ `main.ts`, `sim/*`, `game/*`, `ui/*`, `data/*`, `world/*`, `gfx/*`, `cook/*`, `audio/*`, `changelog.ts`, `devPoints.ts`, `index.html`, `docs/`);
+   - §3 **11 luật không được phá** (chép từ `PLAYBOOK.md` §1 + chỉ đạo riêng của người chơi: nhật ký + menu ẩn + PLAN mỗi lượt, PR trên nhánh, tiếng Việt);
+   - §4 quy trình một lượt + danh sách tình huống biên bắt buộc;
+   - §5 **bẫy đã sập rồi** (`ref % 1000`, `hopmangve`, `hot` âm, bảng mở ⇒ game dừng, `vite preview` phục vụ `dist`, Vite đá trang khi `dist/`,`docs/` đổi, `pkill` làm bash trả mã lỗi, `MAXOUT`…);
+   - §6 ba thứ không đo được ở môi trường này; §7 nơi tra số liệu đã đo.
+2. **`tests/agents.test.ts`** (6 bài) canh bản đồ không mục: mọi đường dẫn trong `AGENTS.md` phải **có thật**, PIN/`DEV_TAPS` phải khớp `devPoints.ts`, `SUA_NHANH.md` cũng phải khớp PIN (đúng chỗ từng ghi sai), các lệnh khuyên chạy phải có trong `package.json`, trần nhật ký 8 bản, và `PLAYBOOK.md` phải trỏ về `AGENTS.md`.
+3. **Sửa tài liệu lệch**: `SUA_NHANH.md` §6 ghi PIN `438291` trong khi mã là `777123`; luật “nhóm đầu ≥ 3 mục” đã đổi thành ≥ 1 từ lượt 87; thêm dòng về nhóm `dx_*`.
+4. **`TODO.md`**: thêm **§0b — rà lại 2026-12-02** (`main` = `be00176`, 988 bài / 84 tệp): bảng “vừa xong” của lượt 84–87 kèm test canh, và danh sách 6 việc nên làm tiếp theo thứ tự (bậc 7 nhiều chi nhánh → nhắc nợ qua điện thoại → lưu đám mây → tách gói JS → chơi thử dài → việc nhỏ). §0–§9 cũ giữ làm lịch sử.
+5. `PLAYBOOK.md` §0 thêm một dòng trỏ người mới về `AGENTS.md` (một chỗ vào duy nhất).
+
+### Không làm trong lượt này
+
+- **Không thêm bản mới vào nhật ký trong game**: lượt này không đổi gì người chơi thấy được (chỉ tài liệu + test canh), thêm một mục “bản đồ dự án” vào nhật ký người chơi đọc sẽ làm loãng. Bản mới nhất vẫn là **Lượt 87**, menu ẩn vẫn đúng nhóm “Vừa thay đổi — Lượt 87”.
+- Không đụng `docs/`: không có thay đổi giao diện nên không cần `build:pages`.
+
+### Kiểm chứng
+
+`npm test` **994/994 (85 tệp)** · `npm run typecheck` sạch · `npm run build` sạch.
