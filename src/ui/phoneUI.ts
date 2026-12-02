@@ -118,6 +118,8 @@ function rowsOf(g: Game, m: PhoneDef, app: PhoneApp): { b: string; s: string; ac
     const list = PH.contacts(g);
     return list.map((c: Contact) => {
       if (c.hot === 'wx') return { b: c.name, s: c.where, act: 'hotwx', k: 'wx', off: !on || g.cash < PH.WX_FEE };
+      // Lượt 88 — gọi chủ nợ: nghe số nợ + ngày hạn, xin khất ngay trên máy (không phải chạy tới gặp mặt).
+      if (c.hot === 'lender' && c.lender) return { b: c.name, s: c.where, act: 'hotlender', k: c.lender, off: !on || g.cash < PH.CALL_FEE };
       if (c.hot === 'scam') return { b: c.name, s: c.where, act: 'hotscam', k: 'scam', off: !on || g.cash < 5000 };
       if (c.hot === 'xeom') {
         const left = XE.callsLeft(g), wait = XE.waitingLeft(g);
@@ -158,8 +160,10 @@ export function runRow(app: PhoneApp, row: { act?: string; k?: string }) {
   if (row.act === 'hotwx') { ctx.acts.phoneWeather(); return true; }
   if (row.act === 'hotscam') { ctx.acts.phoneScam(); return true; }
   if (row.act === 'hoteom') { ctx.acts.phoneXeom(); return true; }
+  if (row.act === 'hotlender' && row.k) { ctx.acts.phoneLender(row.k); return true; }
   if (row.act === 'fun' && row.k) { ctx.acts.phoneFun(row.k as 'radio' | 'music' | 'wap'); return true; }
-  if (row.act === 'shopopen' && row.k) { return R.setShopOpen(g, row.k as 'main' | 'branch', !(row.k === 'main' ? g.stall.open : !!g.branch?.open)) === 'ok'; }
+  // Lượt 88: id dòng có thể là 'branch2'/'branch3' khi đã mở nhiều chi nhánh ⇒ dò đúng chi nhánh theo id.
+  if (row.act === 'shopopen' && row.k) { const id = row.k as R.ShopRowId; const b = R.branchOfRow(g, id); return R.setShopOpen(g, id, !(id === 'main' ? g.stall.open : !!b?.open)) === 'ok'; }
   if (row.act === 'charge') { ctx.ui.closePanel(); ctx.ui.panel('map'); return true; }
   void g;
   return false;
@@ -213,7 +217,7 @@ export function appScreen(g: Game, m: PhoneDef, app: PhoneApp): string {
         <button class="btn small${r.open ? '' : ' green'}" data-a="phshop" data-i="0" data-k="${r.id}"${r.canToggle ? '' : ' disabled'}>${r.open ? 'Đóng' : 'Mở'}</button></div>`).join('')}</div>
       ${R.shopStaffWarn(g) ? `<p class="muted warnline">⚠ ${R.shopStaffWarn(g)}</p>` : ''}
       ${R.lossDishes(g).length ? `<h4>Bán lỗ so với giá vốn</h4><div class="plist">${R.lossDishes(g).map((l) => `<div class="row"><span class="g"><b>${RECIPES[l.rid].name}</b><s>đang bán ${money(l.price)} · vốn ${money(l.cost)} — lỗ ${money(l.cost - l.price)}/phần</s></span></div>`).join('')}</div>` : ''}
-      ${g.branch ? '' : '<p class="muted">Chưa có chi nhánh nào. Lên Chuỗi cửa hàng (bậc 7) rồi thuê mặt bằng thứ hai.</p>'}`;
+      ${g.branches.length ? '' : '<p class="muted">Chưa có chi nhánh nào. Lên Chuỗi cửa hàng (bậc 7) rồi thuê mặt bằng thứ hai.</p>'}`;
   }
   if (app === 'battery') {
     const pin = Math.round(PH.battery(g));
@@ -450,8 +454,8 @@ export function phoneKey(k: 'up' | 'down' | 'ok' | 'home' | 'pick' | 'open', arg
   return false;
 }
 /** Bấm nút Mở/Đóng của một điểm bán trong app Quản lý cửa hàng. */
-export function phoneToggleShop(id: 'main' | 'branch'): boolean {
-  const g = ctx.g, on = id === 'main' ? !!g.stall.open : !!g.branch?.open;
+export function phoneToggleShop(id: R.ShopRowId = 'branch'): boolean {
+  const g = ctx.g, on = id === 'main' ? !!g.stall.open : !!R.branchOfRow(g, id)?.open;
   const r = R.setShopOpen(g, id, !on);
   if (r !== 'ok') { toast(r, 'warn', 'shop'); return false; }
   ctx.sound.play('ui');

@@ -111,14 +111,41 @@ describe('luật mở chi nhánh', () => {
     expect(g.cash).toBe(1000);
   });
 
-  it('không cho mở chi nhánh ngay chỗ quán chính, không mở hai chi nhánh, chỗ lạ thì từ chối', () => {
+  it('không cho mở chi nhánh ngay chỗ quán chính, chỗ lạ thì từ chối', () => {
     const g = chainAt();
     expect(R.branchGate(g, 'matbang_tb', true).ok).toBe(false);
     expect(R.openBranch(g, 'matbang_tb', true)).toBeNull();
     expect(R.branchGate(g, 'khong_co').ok).toBe(false);
     expect(R.openBranch(g, 'cho')).toBeTruthy();
-    expect(R.branchGate(g, 'vp').ok).toBe(false);
-    expect(R.openBranch(g, 'vp')).toBeNull();
+    // lượt 88: bậc 7 mở được NHIỀU chi nhánh (trước đây chặn ở cái thứ hai)
+    expect(R.branchGate(g, 'vp').ok).toBe(true);
+    expect(R.openBranch(g, 'vp')).toBeTruthy();
+    expect(g.branches.length).toBe(2);
+  });
+
+  it('lượt 88: mở tới 3 chi nhánh (mỗi chỗ một lần), cái thứ tư bị chặn kèm lý do', () => {
+    const g = chainAt();
+    expect(R.openBranch(g, 'cho')).toBeTruthy();
+    expect(R.openBranch(g, 'vp')).toBeTruthy();
+    expect(R.openBranch(g, 'cv')).toBeTruthy();
+    expect(g.branches.length).toBe(R.BRANCH_MAX);
+    const gate = R.branchGate(g, 'cho');
+    expect(gate.ok).toBe(false);
+    expect(gate.why).toContain('đủ');
+    // chỗ đã có chi nhánh cũng không mở trùng (dù còn suất)
+    const g2 = chainAt();
+    expect(R.openBranch(g2, 'cho')).toBeTruthy();
+    expect(R.branchGate(g2, 'cho').why).toContain('đã có chi nhánh');
+  });
+
+  it('lượt 88: `g.branch` vẫn là chi nhánh đầu, đóng chi nhánh thứ hai thì cái đầu ở lại', () => {
+    const g = chainAt();
+    const b1 = R.openBranch(g, 'cho')!;
+    R.openBranch(g, 'vp');
+    expect(g.branch).toBe(b1);
+    expect(R.closeBranch(g, 1)).toBe(true);
+    expect(g.branches.length).toBe(1);
+    expect(g.branch?.spot).toBe('cho');
   });
 
   it('đóng chi nhánh: trả mặt bằng, mất món sẵn còn trên khay, không hoàn tiền thuê', () => {

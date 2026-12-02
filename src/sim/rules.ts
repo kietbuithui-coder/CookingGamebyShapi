@@ -1,6 +1,6 @@
 // LUẬT CHƠI — kinh tế, giá vốn, nhu cầu khách, đánh giá, chỉ số sinh tồn, thời tiết, sự kiện, nợ nần.
 // Toàn bộ là logic thuần, không đụng tới đồ hoạ hay DOM (xem tests/ để thấy cách kiểm thử).
-import { clamp, RNG, rnd, round1k, round500, hashStr, money, lerp, qty } from '../core/util';
+import { clamp, RNG, rnd, round1k, round500, hashStr, money, lerp, qty, hhmm } from '../core/util';
 import { bus, toast } from '../core/bus';
 import { INGS } from '../data/ingredients';
 import { SHOPS, SHOP_LIST, ShopDef } from '../data/shops';
@@ -12,6 +12,8 @@ import { EXPR } from '../data/expr';
 import { District, DISTRICT, SPOTS, districtAt, spotById } from '../world/layout';
 import { PLACE_HOURS } from '../data/hours';
 import { contrabandSweep, cool as coolHeat } from './police';
+// Lượt 88 — bảng thành tích (dữ liệu ở `data/achieve.ts`, luật ở `sim/achieve.ts`).
+import { announce as announceAchievements } from './achieve';
 import { fearMul as gangFearMul, gangRentExtra, dailyGangHeat, troubleToday, gangName as GANG_NAME } from './gang';
 import { Game, Stack, Helper, Booking, Branch, Ready, Errand, STAT_MAX, absMin, addStack, countOf, hourOf, newLedger, purge, spoil, takeFrom, weightOf, junkWeight, emptyStall, Debt, coldWeightOf, ICE_MELT_MUL } from './state';
 import * as PH from './phone';
@@ -963,6 +965,7 @@ export function loanLimit(g: Game, lender: string): number {
 export function borrow(g: Game, lender: string, amount: number): boolean {
   const L = LENDERS[lender]; if (!L || amount <= 0 || amount > loanLimit(g, lender)) return false;
   g.debts.push({ id: g.debtSeq++, lender, principal: amount, owed: amount, due: g.day + L.term, late: 0, taken: g.day, ext: 0 });
+  g.flags.hadDebt = 1;   // lượt 88: thành tích “Dứt nợ” cần biết người chơi TỪNG vay, không chỉ đang sạch nợ
   if (lender !== 'tab') { g.cash += amount; bus.emit('cash', amount); }
   bus.emit('save', 'vay'); return true;
 }
@@ -973,10 +976,18 @@ export function repay(g: Game, debtId: number, amount: number): number {
   if (d.owed < 1) { g.debts.splice(g.debts.indexOf(d), 1); changeRel(g, d.lender, d.late ? 2 : 8); if (d.lender === 'bank') g.rep = clamp(g.rep + 0.5, 0, 100); }
   bus.emit('save', 'tra no'); return pay;
 }
+/**
+ * Phí xin khất một khoản nợ — tách riêng (lượt 88) để màn hình gọi chủ nợ hiện đúng con số TRƯỚC khi bấm,
+ * và để không phải bấm thử mới biết mình thiếu bao nhiêu.
+ */
+export function extendFee(g: Game, d: Debt, _R?: RNG): number {
+  void g; void _R;
+  return round1k(d.owed * (d.lender === 'shark' ? 0.08 : d.lender === 'tab' ? 0.02 : 0.03));
+}
 /** Xin khất nợ: thành công thì lùi hạn, trả phí. */
 export function extend(g: Game, debtId: number, R: RNG = rnd): { ok: boolean; fee: number; line: string } {
   const d = g.debts.find((x) => x.id === debtId)!; const L = LENDERS[d.lender];
-  const fee = round1k(d.owed * (d.lender === 'shark' ? 0.08 : 0.03));
+  const fee = extendFee(g, d);
   const p = clamp(0.75 - d.ext * 0.3 + (g.rel[d.lender]?.v ?? 0) / 150 + (g.st.mood - 50) / 300, 0.05, 0.95);
   if (g.cash < fee) return { ok: false, fee, line: d.lender === 'shark' ? 'Không có tiền phí mà đòi khất? Biến!' : 'Bạn cần đóng phí gia hạn trước.' };
   if (!R.chance(p)) { changeRel(g, d.lender, -4); return { ok: false, fee, line: d.lender === 'shark' ? 'Khất hoài! Tao hết kiên nhẫn rồi đó.' : 'Rất tiếc, hồ sơ của bạn không được gia hạn thêm.' }; }
@@ -1324,6 +1335,30 @@ export function sousWork(g: Game, nowMin = absMin(g)): SousWorkResult | null {
 export const ERRAND_MAX = 2000000;
 /** Mỗi chuyến đi bộ chợ–quầy mất bao nhiêu phút (khứ hồi), chia theo khoảng cách thật. */
 export const errandLegs = (dist: number) => Math.round(clamp(Math.hypot(dist, 0) / 26, 6, 34) * 2);
+/**
+ * LƯỢT 89 — ĐI CHỢ: MƯA VÀ KẸT XE LÀM CHUYẾN LÂU HƠN.
+ * TODO cũ: “chuyến đi chợ không biết trời mưa / đường cấm”, nên người chơi canh giờ bán mà cứ hụt hàng
+ * dù bấm giao từ sớm. Nay thời gian đi được nhân hệ số, và UI đọc đúng con số này để nói trước.
+ * Trả về `{ mul, why }` — `why` là câu người chơi đọc được (rỗng = đường thông).
+ */
+export function errandDelay(g: Game): { mul: number; why: string } {
+  const w = wx(g);
+  let mul = 1;
+  const bits: string[] = [];
+  if (w.rain > 0.3) { mul += 0.25; bits.push('trời mưa phải đi chậm'); }
+  if (w.flood > 0) { mul += 0.35; bits.push('đường ngập'); }
+  if (eventOn(g, 'cam_duong')) { mul += 0.2; bits.push('đường đang cấm'); }
+  if (hourOf(g) >= 16.5 && hourOf(g) < 18.5) { mul += 0.15; bits.push('giờ tan tầm kẹt xe'); }
+  return { mul: Math.round(mul * 100) / 100, why: bits.join(' · ') };
+}
+/** Nguyên liệu người chơi có thể tự chọn mua: loại nào có bán ở chợ và có trong công thức đã biết. */
+export function errandPickable(g: Game): string[] {
+  const used = new Set<string>();
+  for (const r of RECIPE_LIST) if (g.rec[r.id]?.known) for (const id of Object.keys(r.ings)) used.add(id);
+  const out: string[] = [];
+  for (const id of used) if (INGS[id] && errandShopFor(g, id)) out.push(id);
+  return out.sort((a, b) => INGS[a].name.localeCompare(INGS[b].name, 'vi')).slice(0, 14);
+}
 /** Có người nào đi chợ được trong slot này chưa (và chưa có chuyến nào). */
 export function canErrand(g: Game, slot: 0 | 1 | 2 | 3): boolean {
   if (g.errands.some((e) => e.slot === slot)) return false;
@@ -1397,7 +1432,8 @@ export function startErrand(g: Game, slot: 0 | 1 | 2 | 3, lines: ErrandQuote['li
   const who = errandWho(g, slot);
   if (!who || !canErrand(g, slot) || !lines.length) return null;
   if (!spend(g, Math.min(total, ERRAND_MAX), 'cogs')) return null;
-  const legs = errandLegs(Math.hypot(g.stall.x - (SPOTS.find((s) => s.id === 'cho')?.x ?? 0), g.stall.z - (SPOTS.find((s) => s.id === 'cho')?.z ?? 0)));
+  const base = errandLegs(Math.hypot(g.stall.x - (SPOTS.find((s) => s.id === 'cho')?.x ?? 0), g.stall.z - (SPOTS.find((s) => s.id === 'cho')?.z ?? 0)));
+  const legs = Math.round(base * errandDelay(g).mul);
   const e: Errand = {
     slot, who: who.name, day: g.day, legs, t: 0,
     lines: lines.map((l) => ({ id: l.id, n: l.n, price: l.price, fresh: l.fresh, q: l.q })),
@@ -1434,9 +1470,21 @@ export function errandTick(g: Game, dm: number, _R?: RNG): Errand[] {
     const part = e.slot === 3 ? `${e.who} (chi nhánh)` : e.who;
     for (const l of e.lines) addStack(g.stall.store, { id: l.id, n: l.n, fresh: l.fresh, q: l.q, cost: l.price });
     g.errands.splice(g.errands.indexOf(e), 1);
+    // LƯỢT 89 — MẶC CẢ HỘ: người đi chợ trả giá giùm. Bếp trưởng quen chợ nhất, người trông coi chi
+    // nhánh mua sỉ ít lời hơn, phụ quầy mới thì gần như không bớt được đồng nào. Trời mưa ế khách nên
+    // dễ bớt hơn. Tiền bớt trả lại ví ngay, có câu báo để người chơi biết mình vừa lời bao nhiêu.
+    const R2 = _R ?? rnd;
+    const base = e.slot === 1 ? 0.05 : e.slot === 2 ? 0.04 : e.slot === 3 ? 0.03 : g.rep >= 25 ? 0.03 : 0.015;
+    const rate = base * (wx(g).rain > 0.3 ? 1.6 : 1) * R2.range(0.5, 1.2);
+    const save = round1k(e.total * rate);
+    if (save >= 1000) {
+      earn(g, save, null);
+      toast(`${part} mặc cả bớt được ${money(save)} — hàng vẫn về đủ ${e.lines.length} loại.`, 'good', 'cash');
+    } else {
+      toast(`${part} đi chợ về: ${e.lines.length} loại hàng đã chất lên kho quầy.`, 'good', 'box');
+    }
     done.push(e);
     bus.emit('save', 'di cho ve');
-    toast(`${part} đi chợ về: ${e.lines.length} loại hàng đã chất lên kho quầy.`, 'good', 'box');
   }
   return done;
 }
@@ -1601,8 +1649,14 @@ export function setAutoBook(g: Game, on: boolean): boolean {
 
 // ───────────────────────── Bảng điều khiển cửa hàng trên điện thoại ─────────────────────────
 /** Một dòng trong app "Quản lý cửa hàng": quầy chính và (nếu có) chi nhánh. Luật thuần, UI chỉ vẽ. */
+/** Điểm bán trong app: quầy chính, rồi tới các chi nhánh (tối đa 3 — `BRANCH_MAX`). */
+export type ShopRowId = 'main' | 'branch' | 'branch2' | 'branch3';
+const branchSlot = (id: ShopRowId): number => (id === 'branch' ? 0 : id === 'branch2' ? 1 : id === 'branch3' ? 2 : -1);
+const branchRowId = (i: number): ShopRowId => (i === 0 ? 'branch' : i === 1 ? 'branch2' : 'branch3');
+/** Chi nhánh ứng với một dòng trong app ('branch' → 0, 'branch2' → 1, …); null với 'main'. */
+export const branchOfRow = (g: Game, id: ShopRowId): Branch | null => { const i = branchSlot(id); return i < 0 ? null : g.branches[i] ?? null; };
 export interface ShopRow {
-  id: 'main' | 'branch';
+  id: ShopRowId;
   name: string;
   /** Đang bán / tạm đóng. */
   open: boolean;
@@ -1651,11 +1705,10 @@ export function shopRows(g: Game): ShopRow[] {
       : !s.open ? 'Đang tạm đóng — mở bán đi.' : low0Text(ready.length),
     canToggle: placed, canStock: stock > 0,
   });
-  const b = g.branch;
-  if (b) {
+  g.branches.forEach((b, i) => {
     const br = b.ready.filter((r) => r.n > 1e-6);
     out.push({
-      id: 'branch', name: `Chi nhánh · ${spotById(b.spot)?.name ?? '?'}`,
+      id: branchRowId(i), name: `Chi nhánh ${i + 1} · ${spotById(b.spot)?.name ?? '?'}`,
       open: !!b.open, staffed: !!b.keeper, stock: br.reduce((a, r) => a + r.n, 0), kinds: br.length,
       low: br.filter((r) => r.n <= 1).length, rent: b.rent, spoilKinds: 0, spoilNames: [], storeKinds: 0, storeKg: 0,
       coldKinds: 0, coldNames: [], coldHours: 0,
@@ -1666,12 +1719,12 @@ export function shopRows(g: Game): ShopRow[] {
         : `Đang bán · còn ${br.reduce((a, r) => a + r.n, 0)} phần`,
       canToggle: !!b.keeper, canStock: br.length > 0,
     });
-  }
+  });
   return out;
 }
 const low0Text = (kinds: number) => (kinds ? 'Đang bán — có món sắp hết, nấu thêm.' : 'Đang bán.');
 /** Vì sao chưa bật/tắt bán được điểm này — câu người chơi đọc được (rỗng = làm được). */
-export function shopToggleWhy(g: Game, id: 'main' | 'branch'): string {
+export function shopToggleWhy(g: Game, id: ShopRowId): string {
   if (id === 'main') {
     const s = g.stall;
     if (s.where !== 'placed') return 'Quầy chưa đặt ra phố — ra mặt bằng dựng quầy trước.';
@@ -1679,8 +1732,8 @@ export function shopToggleWhy(g: Game, id: 'main' | 'branch'): string {
     if (s.cond < 25) return 'Quầy hư nặng quá, phải sửa ở tiệm Ba Tài.';
     return '';
   }
-  const b = g.branch;
-  if (!b) return 'Chưa mở chi nhánh nào.';
+  const b = g.branches[branchSlot(id)];
+  if (!b) return 'Chưa mở chi nhánh này.';
   if (!b.keeper) return 'Chưa có người trông coi — thuê người rồi mới mở bán được.';
   return '';
 }
@@ -1696,13 +1749,13 @@ export const SHOP_HOURS: [number, number] = [6, 22.5];
  * Bật/tắt bán một điểm (chỉ đổi cờ, không đụng tới khách đang ăn — phần đó do StallSys lo).
  * Trả về `'ok'` hoặc lý do không làm được, để UI báo thẳng cho người chơi.
  */
-export function setShopOpen(g: Game, id: 'main' | 'branch', on: boolean): 'ok' | string {
+export function setShopOpen(g: Game, id: ShopRowId, on: boolean): 'ok' | string {
   const why = shopToggleWhy(g, id);
   if (why) return why;
   const h = hourOf(g);
   if (on && (h < SHOP_HOURS[0] || h >= SHOP_HOURS[1])) return `Ngoài giờ bán (${SHOP_HOURS[0]}h–${SHOP_HOURS[1]}h).`;
   if (id === 'main') { g.stall.open = on; bus.emit('ui', 'stall'); }
-  else { g.branch!.open = on; bus.emit('ui', 'branch'); }
+  else { g.branches[branchSlot(id)].open = on; bus.emit('ui', 'branch'); }
   bus.emit('save', 'mo/dong ban');
   return 'ok';
 }
@@ -1725,9 +1778,13 @@ export const hasBranch = (g: Game) => !!g.branch;
 /** Chỗ bán còn trống cho chi nhánh: bỏ chỗ của quán chính, hai mặt bằng có sân, hẻm (thuê được nhưng vắng). */
 export const branchSite = (id: string | null | undefined): BranchSite | undefined => BRANCH_SITES.find((s) => s.spot === id);
 /** Chi nhánh đang thật sự bán được: có người trông coi, đang mở, và còn món sẵn trên khay. */
-export const branchSelling = (g: Game): boolean => !!g.branch && g.branch.open && !!g.branch.keeper && g.branch.ready.some((r) => r.n > 0);
-/** Tổng số phần sẵn có ở chi nhánh. */
-export const branchStock = (g: Game) => (g.branch ? g.branch.ready.reduce((a, r) => a + r.n, 0) : 0);
+export const branchSelling = (g: Game): boolean => g.branches.some((b) => b.open && !!b.keeper && b.ready.some((r) => r.n > 0));
+/** Tổng số phần sẵn có ở TẤT CẢ chi nhánh. */
+export const branchStock = (g: Game) => g.branches.reduce((a, b) => a + b.ready.reduce((x, r) => x + r.n, 0), 0);
+/** Chi nhánh thứ `i` (mặc định: chi nhánh đầu) — null nếu chưa mở tới. */
+export const branchAt = (g: Game, i = 0): Branch | null => g.branches[i] ?? null;
+/** Số chi nhánh tối đa: bậc 7 mở được 3 điểm (một điểm hẻm vắng cho ai thích rẻ). */
+export const BRANCH_MAX = 3;
 /** Số món khác nhau đang bày ở chi nhánh (tối đa 6 — quầy nhỏ). */
 export const BRANCH_TRAY_CAP = 6;
 /** Số phần tối đa chi nhánh giữ được. */
@@ -1737,7 +1794,7 @@ export function keeperCandidate(g: Game): HelperDef {
   const start = (Math.abs(g.seed) + g.day * 7) % KEEPER_POOL.length;
   for (let i = 0; i < KEEPER_POOL.length; i++) {
     const c = KEEPER_POOL[(start + i) % KEEPER_POOL.length];
-    if (c.name !== g.branch?.keeper?.name) return c;
+    if (!g.branches.some((b) => b.keeper?.name === c.name)) return c;
   }
   return KEEPER_POOL[start];
 }
@@ -1746,9 +1803,13 @@ export interface BranchGate { ok: boolean; tier: boolean; site: boolean; why: st
 export function branchGate(g: Game, spot: string, takenByStall = false): BranchGate {
   const tier = isChain(g);
   const site = !!branchSite(spot);
-  const ok = tier && site && !takenByStall && !g.branch;
+  // Lượt 88: bậc 7 không còn bị chặn ở “một chi nhánh” — mở được tới `BRANCH_MAX` điểm.
+  const full = g.branches.length >= BRANCH_MAX;
+  const dup = g.branches.some((b) => b.spot === spot);
+  const ok = tier && site && !takenByStall && !full && !dup;
   const why = !tier ? `Cần mở Chuỗi cửa hàng (bậc 7) mới thuê được chi nhánh`
-    : g.branch ? 'Đã có một chi nhánh — bán tốt rồi hẵng tính điểm thứ ba'
+    : full ? `Đã mở đủ ${BRANCH_MAX} chi nhánh — đóng bớt một cái rồi mở chỗ khác`
+    : dup ? 'Chỗ này đã có chi nhánh của bạn rồi'
     : takenByStall ? 'Chỗ này đang là quán chính của bạn'
     : !site ? 'Chỗ này không cho thuê chi nhánh'
     : '';
@@ -1760,24 +1821,25 @@ export function openBranch(g: Game, spot: string, takenByStall = false): Branch 
   const site = branchSite(spot)!;
   // đặt cọc một ngày thuê — nói trước, trừ trước, đúng kiểu chợ.
   if (!spend(g, site.rent, 'fees')) return null;
-  g.branch = {
+  const b: Branch = {
     spot, since: g.day, rent: site.rent, keeper: null, ready: [], open: true,
     led: { revenue: 0, tips: 0, sold: 0, customers: 0, lost: 0, fees: 0, wage: 0, loss: 0 },
     tot: { revenue: 0, tips: 0, sold: 0, days: 0 }, hist: [],
   };
+  g.branches.push(b);
   bus.emit('save', 'mo chi nhanh');
-  return g.branch;
+  return b;
 }
 /** Đóng chi nhánh (trả lại mặt bằng): mất món sẵn còn trên khay, không hoàn tiền thuê. */
-export function closeBranch(g: Game): boolean {
-  if (!g.branch) return false;
-  g.branch = null;
+export function closeBranch(g: Game, i = 0): boolean {
+  if (!g.branches[i]) return false;
+  g.branches.splice(i, 1);
   bus.emit('save', 'dong chi nhanh');
   return true;
 }
 /** Thuê người trông coi: trả trước một ngày lương như thuê phụ quầy. */
-export function hireKeeper(g: Game, d: HelperDef = keeperCandidate(g)): boolean {
-  const b = g.branch;
+export function hireKeeper(g: Game, d: HelperDef = keeperCandidate(g), i = 0): boolean {
+  const b = g.branches[i];
   if (!b || b.keeper) return false;
   if (!spend(g, d.wage, 'fees')) return false;
   b.keeper = { name: d.name, fem: d.fem, face: d.face, hairStyle: d.hairStyle, shirt: d.shirt, pants: d.pants, hair: d.hair, skin: d.skin, wage: d.wage, since: g.day, paid: g.day, hired: true };
@@ -1785,18 +1847,21 @@ export function hireKeeper(g: Game, d: HelperDef = keeperCandidate(g)): boolean 
   return true;
 }
 /** Cho người trông coi nghỉ việc: chi nhánh đóng cửa nhưng vẫn giữ mặt bằng. */
-export function fireKeeper(g: Game): Helper | null {
-  const k = g.branch?.keeper ?? null;
-  if (g.branch) g.branch.keeper = null;
+export function fireKeeper(g: Game, i = 0): Helper | null {
+  const b = g.branches[i];
+  const k = b?.keeper ?? null;
+  if (b) b.keeper = null;
   return k;
 }
 /** Chuyển món đã làm sẵn từ quầy chính sang chi nhánh. Trả về số phần chuyển được. */
-export function moveToBranch(g: Game, rid: string, n: number): number {
-  const b = g.branch;
+export function moveToBranch(g: Game, rid: string, n: number, i = 0): number {
+  const b = g.branches[i];
   if (!b || n <= 0) return 0;
   const src = g.stall.ready.filter((r) => r.rid === rid && r.n > 0).sort((a, x) => a.at - x.at);
   if (!src.length) return 0;
-  const roomN = Math.max(0, BRANCH_READY_CAP - branchStock(g));
+  // Lượt 88: sức chứa tính RIÊNG cho chi nhánh này. Trước đây lấy tổng tồn kho mọi chi nhánh nên mở
+  // tới cái thứ ba là chuyển hàng sang luôn bằng 0 (probe bắt được: moved [12,12,0]).
+  const roomN = Math.max(0, BRANCH_READY_CAP - b.ready.reduce((a, r) => a + r.n, 0));
   const kinds = new Set(b.ready.map((r) => r.rid));
   const kindRoom = kinds.has(rid) || kinds.size < BRANCH_TRAY_CAP ? roomN : 0;
   let left = Math.min(n, kindRoom);
@@ -1814,8 +1879,8 @@ export function moveToBranch(g: Game, rid: string, n: number): number {
   return moved;
 }
 /** Lấy món từ chi nhánh về quầy chính (bán không hết thì mang về). */
-export function moveFromBranch(g: Game, rid: string, n: number): number {
-  const b = g.branch;
+export function moveFromBranch(g: Game, rid: string, n: number, i = 0): number {
+  const b = g.branches[i];
   if (!b || n <= 0) return 0;
   const src = b.ready.filter((r) => r.rid === rid && r.n > 0);
   if (!src.length) return 0;
@@ -1840,8 +1905,13 @@ export interface BranchTick { sold: number; revenue: number; tips: number; lost:
  * vì người trông coi chỉ bán, không nêm nếm theo ý khách. Luật thuần, RNG truyền vào để test.
  */
 export function branchTick(g: Game, dm: number, R: RNG = rnd): BranchTick {
-  const b = g.branch, out: BranchTick = { sold: 0, revenue: 0, tips: 0, lost: 0, waste: 0 };
-  if (!b || !b.open || !b.keeper) return out;
+  const out: BranchTick = { sold: 0, revenue: 0, tips: 0, lost: 0, waste: 0 };
+  // Lượt 88: mỗi chi nhánh bán theo khu của mình; số liệu cộng dồn để HUD vẫn một dòng.
+  for (const b of g.branches) branchTickOne(g, b, dm, R, out);
+  return out;
+}
+function branchTickOne(g: Game, b: Branch, dm: number, R: RNG, out: BranchTick): void {
+  if (!b.open || !b.keeper) return;
   const sp = spotById(b.spot);
   const steps = Math.max(1, Math.min(720, Math.round(dm)));
   for (let step = 0; step < steps; step++) {
@@ -1880,12 +1950,13 @@ export function branchTick(g: Game, dm: number, R: RNG = rnd): BranchTick {
   // món để lâu vẫn nguội dần giống quầy chính
   for (const rd of b.ready) if (absMin(g) - rd.at > 120) rd.q = Math.max(0.15, rd.q - 0.04);
   b.ready = b.ready.filter((r) => r.n > 1e-6);
-  return out;
 }
 /** Khoá sổ ngày của chi nhánh (đầu ngày): ghi lịch sử, trả lương người trông coi, thu tiền thuê chỗ. */
 export function branchNewDay(g: Game): void {
-  const b = g.branch;
-  if (!b) return;
+  // Lượt 88: khoá sổ TỪNG chi nhánh — trước đây chỉ một cái nên không cần vòng lặp.
+  for (const b of g.branches) branchNewDayOne(g, b);
+}
+function branchNewDayOne(g: Game, b: Branch): void {
   // món ế qua đêm thì bỏ
   let waste = 0;
   for (const r of b.ready) waste += r.n * r.cost;
@@ -1936,14 +2007,52 @@ export function createBooking(g: Game, R: RNG = rnd): Booking | null {
   const deposit = round1k(size * 12000);
   const b: Booking = { id: g.bookSeq++, name, fem, arch: archId, size, day, hour, deposit, dish, status: 'pending' };
   g.bookings.push(b);
-  // Bếp trưởng được giao quyền tự duyệt: nhận luôn thay người chơi (vẫn trừ uy tín nếu sau đó lỡ hẹn).
-  if (autoBookOn(g)) b.status = 'accepted';
+  // Bếp trưởng được giao quyền tự duyệt: nhận thay người chơi, NHƯNG chỉ khi khung giờ còn đủ ghế và
+  // bàn không quá cỡ đã đặt (lượt 88) — không thì để lại cho người chơi quyết, kèm lý do trong bảng Nhân sự.
+  if (autoBookOn(g) && bookingFits(g, b)) b.status = 'accepted';
   return b;
 }
-/** Nhận đặt bàn trước: giữ chỗ cho khách vào khung giờ hẹn. */
+/**
+ * LƯỢT 88 — ĐẶT BÀN: ĐỪNG NHẬN TRÙNG GIỜ / QUÁ CHỖ, VÀ CHO CHỌN CỠ BÀN TỐI ĐA.
+ * Việc còn treo trong TODO: “báo bàn đặt trước bị trùng giờ / quá chỗ và tuỳ chọn chỉ nhận bàn ≤ N người”.
+ * Trước đây bấm “Nhận bàn” là nhận, kể cả khung 12h đã giữ 8/8 ghế — tới giờ khách tới thì hết chỗ, mất uy tín
+ * mà người chơi không biết vì sao. Nay luật nằm ở đây, UI chỉ hiện đúng câu `bookingWhy()` trả về.
+ */
+export const PARTY_CAPS = [0, 2, 4, 6] as const;
+/** Cỡ bàn tối đa nhận đặt trước; 0 = nhận mọi cỡ (mặc định, giữ nguyên cách chơi cũ). */
+export function partyCap(g: Game): number {
+  const n = Math.round(Number(g.flags.partyCap) || 0);
+  return (PARTY_CAPS as readonly number[]).includes(n) ? n : 0;
+}
+export function setPartyCap(g: Game, n: number): number {
+  const v = (PARTY_CAPS as readonly number[]).includes(n) ? n : 0;
+  g.flags.partyCap = v;
+  bus.emit('save', 'co ban dat truoc');
+  return v;
+}
+/** Ghế đã giữ cho các bàn đặt trước TRÙNG KHUNG GIỜ (±45 phút) trong cùng ngày. */
+export function seatsBookedAt(g: Game, day: number, hour: number, exceptId = -1): number {
+  return g.bookings
+    .filter((b) => b.id !== exceptId && (b.status === 'accepted' || b.status === 'seated') && b.day === day && Math.abs(b.hour - hour) < 0.75)
+    .reduce((a, b) => a + b.size, 0);
+}
+/** Vì sao chưa nhận được bàn này — câu người chơi đọc được (rỗng = nhận được). */
+export function bookingWhy(g: Game, b: Booking): string {
+  const cap = partyCap(g);
+  if (cap && b.size > cap) return `Bàn ${b.size} người quá cỡ bạn nhận (tối đa ${cap})`;
+  const seats = seatCount(g);
+  if (!seats) return 'Quán chưa có chỗ ngồi';
+  const used = seatsBookedAt(g, b.day, b.hour, b.id);
+  if (used + b.size > seats) return `Trùng giờ ${hhmm(b.hour * 60)}: khung đó đã giữ ${used}/${seats} ghế`;
+  return '';
+}
+/** Bàn này có nhận được không (đủ ghế trong khung giờ + đúng cỡ bàn cho phép). */
+export const bookingFits = (g: Game, b: Booking): boolean => !bookingWhy(g, b);
+/** Nhận đặt bàn trước: giữ chỗ cho khách vào khung giờ hẹn. Trùng giờ/quá chỗ thì KHÔNG nhận (trả null). */
 export function acceptBooking(g: Game, id: number): Booking | null {
   const b = g.bookings.find((x) => x.id === id && x.status === 'pending');
   if (!b) return null;
+  if (bookingWhy(g, b)) return null;
   b.status = 'accepted';
   return b;
 }
@@ -2072,6 +2181,9 @@ export function advance(g: Game, dm: number, act: Activity, R: RNG = rnd) {
   const h1 = Math.floor(absMin(g) / 60);
   for (let h = h0; h < h1; h++) hourly(g, R);
   directEvents(g, R);
+  // LƯỢT 88 — thành tích: kiểm mỗi 15 phút trong game (không kiểm mỗi khung hình cho nhẹ máy yếu).
+  const achT = Math.floor(absMin(g) / 15);
+  if (g.flags.achT !== achT) { g.flags.achT = achT; announceAchievements(g); }
 }
 
 // ───────────────────────── Việc vặt & mua bán lặt vặt ─────────────────────────

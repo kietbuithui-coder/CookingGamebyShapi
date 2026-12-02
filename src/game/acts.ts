@@ -363,22 +363,26 @@ export class Acts {
   // ───────────────────────── Chuỗi cửa hàng (bậc 7): mở chi nhánh thứ hai ─────────────────────────
   /** Nói chuyện về chi nhánh: giải thích, mở chi nhánh mới, hoặc quản lý chi nhánh đang có. */
   branchTalk(n: Npc) {
-    const g = this.g, b = g.branch, opts: Opt[] = [];
+    const g = this.g, opts: Opt[] = [];
     if (!R.isChain(g)) {
       opts.push({ t: `Mua bảng hiệu Chuỗi cửa hàng — ${money(GEAR.chuoi.price)}`, sub: 'Cần có Nhà hàng bình dân (bậc 6) trước', off: g.cash < GEAR.chuoi.price || g.stall.tier < 6, fn: () => this.buyGear('chuoi') });
     }
-    if (R.isChain(g) && !b) {
-      opts.push({ t: 'Thuê chỗ mở chi nhánh', sub: 'Chọn một chỗ bán khác với quán chính — trả một ngày thuê trước', fn: () => this.branchSiteMenu(n) });
+    // Lượt 88: bậc 7 mở được tới 3 chi nhánh — chừng nào còn chỗ thì còn lời mời thuê.
+    const canOpen = R.isChain(g) && g.branches.length < R.BRANCH_MAX;
+    if (canOpen) {
+      opts.push({ t: g.branches.length ? `Thuê thêm chi nhánh (đang ${g.branches.length}/${R.BRANCH_MAX})` : 'Thuê chỗ mở chi nhánh', sub: 'Chọn một chỗ bán khác với quán chính — trả một ngày thuê trước', fn: () => this.branchSiteMenu(n) });
     }
-    if (b) {
+    for (const b of g.branches) {
       const sp = SPOTS.find((x) => x.id === b.spot);
       opts.push({ t: `Chi nhánh ${sp?.name ?? ''} — xem sổ (${b.keeper ? 'có người trông' : 'chưa có người'})`, fn: () => { ctx.ui.panel('branch'); } });
     }
     const text = !R.isChain(g)
       ? 'Muốn mở chi nhánh thứ hai hả? Phải có cái nhà hàng đàng hoàng trước đã, rồi chú lo cho cái bảng hiệu chuỗi với giấy thuê mặt bằng.'
-      : !b
+      : !g.branches.length
         ? 'Được, có chuỗi rồi thì mở thêm điểm thứ hai. Chú giới thiệu ba chỗ còn trống, mỗi chỗ một giá. Nhớ: quán chính là chỗ nào thì chi nhánh phải chỗ khác.'
-        : `Chi nhánh ${SPOTS.find((x) => x.id === b.spot)?.name ?? ''} đang ${b.keeper ? (b.open ? 'bán' : 'đóng cửa') : 'chưa có người trông'}. Mở sổ ra coi doanh thu, rồi tính chuyện thuê người hay chuyển thêm món qua.`;
+        : g.branches.length >= R.BRANCH_MAX
+          ? `Đang mở ${g.branches.length} chi nhánh rồi — hết chỗ chú giữ. Muốn đổi thì trả mặt bằng một cái, rồi tính tiếp.`
+          : `Đang có ${g.branches.length} chi nhánh, còn ${R.BRANCH_MAX - g.branches.length} chỗ trống. Mở sổ coi doanh thu từng cái, rồi tính thuê thêm hay chuyển món qua.`;
     this.D(who(n), n, text, [...opts, { t: 'Rồi, để con tính.' }]);
   }
   /** Chọn chỗ thuê chi nhánh. */
@@ -2315,6 +2319,55 @@ export class Acts {
     if (XE.raining(g)) return 'Mưa vầy chạy một chuyến bằng ba chuyến nắng. Con thấy ngoài đường có ai chạy đâu — chú cũng tính về, mà thấy con kêu thì chú ráng.';
     if (rel >= 60) return 'Chú coi con như con trong nhà rồi đó. Bữa nào quán ế quá thì kêu chú, chú chở đồ đi bán dùm — lấy tiền xăng thôi.';
     return 'Hồi trước chú chạy xe tải, sau bị tai nạn nên đổi qua xe ôm. Ngồi đây cả ngày, chuyện trong xóm chú biết hết. Ai giàu ai nghèo, ai nợ ai, chú đều rành.';
+  }
+  /**
+   * LƯỢT 88 — GỌI CHỦ NỢ (việc TODO còn treo từ lâu: “bảng Nợ & khách quen chưa có nhắc nợ qua điện thoại,
+   * chỉ nhắc khi gặp mặt”). Giờ hễ còn nợ là số chủ nợ nằm trong danh bạ (`sim/phone.ts` thêm liên hệ
+   * `hot: 'lender'`): gọi mất cước như mọi cuộc gọi, nghe đúng con số + ngày hạn, và **xin khất ngay trên máy**
+   * — dùng lại `R.extend` chứ không đẻ thêm luật nợ thứ hai.
+   */
+  phoneLender(lender: string): boolean {
+    const g = this.g, L = LENDERS[lender];
+    if (!L) return false;
+    if (!g.debts.some((d) => d.lender === lender)) { toast(`${L.name}: “Có nợ gì đâu mà gọi?”`, 'info', 'phone'); return false; }
+    if (!PH.isOn(g)) { toast('Máy hết pin, không gọi được.', 'warn', 'phone'); return false; }
+    if (g.cash < PH.CALL_FEE) { toast(`Không đủ ${money(PH.CALL_FEE)} tiền cước.`, 'warn', 'cash'); return false; }
+    g.cash -= PH.CALL_FEE; g.led.other += PH.CALL_FEE; bus.emit('cash', -PH.CALL_FEE);
+    PH.drain(g, 2); sfx('phone');
+    PUI.setPhoneAct('call', 8, `${L.who} nghe máy.`, L.name);
+    this.lenderMenu(lender);
+    return true;
+  }
+  /** Bảng nói chuyện với chủ nợ — tách khỏi `phoneLender` để mở lại sau khi xin khất mà không tính thêm cước. */
+  private lenderMenu(lender: string) {
+    const g = this.g, L = LENDERS[lender];
+    const mine = g.debts.filter((d) => d.lender === lender);
+    if (!mine.length) { toast(`Đã sạch nợ ${L.name}.`, 'good', 'cash'); return; }
+    const total = mine.reduce((a, d) => a + d.owed, 0);
+    const urgent = mine.slice().sort((a, b) => a.due - b.due)[0];
+    const late = g.day > urgent.due, days = urgent.due - g.day;
+    const fee = R.extendFee(g, urgent);
+    const hello = late
+      ? `Khoản ${money(total)} trễ ${g.day - urgent.due} ngày rồi đó, tính sao đây?`
+      : `Còn ${money(total)}, hạn ngày ${urgent.due + 1}${days <= 0 ? ' — hạn là hôm nay nghe chưa' : days === 1 ? ' — mai tới hạn' : ` — còn ${days} ngày`}.`;
+    const opts: Opt[] = [
+      {
+        t: `Xin khất thêm ${lender === 'shark' ? 3 : 7} ngày`,
+        sub: `phí ${money(fee)} · đã khất ${urgent.ext} lần, càng nhiều càng khó`,
+        off: g.cash < fee || urgent.ext >= 3,
+        fn: () => { const r = R.extend(g, urgent.id); toast(r.line, r.ok ? 'good' : 'warn', 'cash', true); bus.emit('save', 'xin khất qua điện thoại'); this.lenderMenu(lender); },
+      },
+      {
+        t: 'Nghe lại từng khoản nợ',
+        sub: `${mine.length} khoản · tổng ${money(total)}`,
+        fn: () => {
+          toast(`${L.name}: ${mine.map((d) => `${money(d.owed)} (hạn ngày ${d.due + 1}${g.day > d.due ? ', QUÁ HẠN' : ''})`).join(' · ')}.`, 'info', 'cash', true);
+          this.lenderMenu(lender);
+        },
+      },
+      { t: 'Cúp máy', fn: () => toast('Bạn cúp máy.', 'info', 'phone') },
+    ];
+    this.D(L.who, undefined, `Điện thoại reo hai hồi. ${L.who}: “${hello}”`, opts.slice(0, 7));
   }
   /** Gọi Chú Ba bằng điện thoại: ổng hẹn tới rước ở chỗ người chơi đang đứng. */
   phoneXeom(): boolean {

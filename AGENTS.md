@@ -111,6 +111,13 @@ bấm lặp, giữ nút, mở lại bảng · đi xa, ngất giữa chừng · F
   muốn khung xem trước **không bao giờ** tự nạp lại thì dùng `vite preview` (bản tĩnh) và bind `0.0.0.0`.
 - `pkill -f "vite ..."` làm lệnh `bash` trả mã lỗi ⇒ kill theo PID, và chạy build ở lệnh riêng.
 - `node play.mjs` cắt output ở `MAXOUT` (1500 ký tự) ⇒ log dài đặt `MAXOUT=6000`.
+- Từ lượt 89, `Game.branches: Branch[]` là **nguồn sự thật** về chi nhánh; `g.branch` chỉ là **getter** trả
+  `branches[0]` (không `enumerable` nên không vào bản lưu). Đừng gán `g.branch = …` — sẽ ném lỗi ở chế độ
+  nghiêm ngặt; dùng `openBranch`/`closeBranch(g, i)`.
+- Mọi nút trong sổ chi nhánh phải mang `data-i` (chỉ số chi nhánh) — thiếu là bấm nút của chi nhánh 2 lại
+  sửa chi nhánh 1.
+- Chạm để mở bảng chỉ ăn khi đứng cách vật **≤ 1,3 m** (`Interact.TAP_REACH`); probe đặt người chơi xa hơn
+  thì cú chạm bị bỏ qua và bảng không mở (tưởng là hỏng tương tác).
 - Ảnh chụp **không thay** test luật; `fetch_page` trang Pages **không** đủ để kết luận game hỏng.
 - `docs/` là đầu ra: sửa tay sẽ bị lần `build:pages` sau ghi đè.
 

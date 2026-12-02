@@ -10,10 +10,10 @@ chuỗi cửa hàng (chi nhánh thứ hai, người trông coi, sổ từng đi�
 
 ---
 
-## 0b. Rà lại ngày 2026-12-02 — sau lượt 87 (`main` = `be00176`, PR #70 đã gộp)
+## 0b. Rà lại ngày 2026-12-02 — sau lượt 89 (nhánh `arena/9f193f91-cookinggamebyshapi`, PR #71 đang chờ)
 
-Trạng thái đo được: **988 bài kiểm thử / 84 tệp xanh**, `tsc` sạch, `build` + `build:pages` sạch,
-bản công khai đã theo commit `be00176` (Pages “built”).
+Trạng thái đo được: **1037 bài kiểm thử / 90 tệp xanh**, `tsc` sạch, `build` + `build:pages` sạch,
+probe `chinhanh88.mjs` báo `errors: none`.
 
 ### Vừa xong sau lần rà trước (đừng làm lại)
 
@@ -23,17 +23,19 @@ bản công khai đã theo commit `be00176` (Pages “built”).
 | 85 | Soát cân bằng cả game: 30 món có giá trị, trần hấp dẫn 300 %, bậc 6–7 còn 85M/180M, biên ≥ 45 %, hàng chờ 16/18 dùng thật, học món ×2, `fairPrice` theo buổi/thời tiết, hiện lãi/kg | `tests/canbang85.test.ts` |
 | 86 | Menu ẩn có nhóm **“Dựng quán thật để thử”**: dựng hộ bậc 3/4/6/7, bày 6 khay, mở bán ngay, không cộng tiền, không đổi giờ | `tests/devpoints.test.ts` |
 | 87 | Sửa “game chớp tắt liên tục”: vòng tự-chữa khi tải chỉ mở lại 1 lần/60 giây; Vite bỏ qua `dist/`, `docs/`, `out/`; khung xem trước dùng bản build tĩnh | `tests/boot47.test.ts`, `tests/tailai82.test.ts`, `tools/probe/heal.mjs` |
+| 88 | `AGENTS.md` + `tests/agents.test.ts` (tệp chỉ đường cho người sửa sau) | `tests/agents.test.ts` |
+| 89 | **Nhóm A**: nhiều chi nhánh (3 điểm, sổ từng thẻ, `g.branches` + getter `branch`, 3D nhiều quầy, app liệt kê đủ dòng) · bảng thành tích 15 mốc (`data/achieve.ts`, `sim/achieve.ts`, tab Sổ tay) · chủ nợ vào danh bạ + khất nợ từ điện thoại · đặt bàn chặn trùng giờ/quá cỡ + cỡ bàn tối đa · đi chợ: mưa/kẹt xe/cấm đường làm chuyến lâu, mặc cả hộ, tự soạn danh sách | `tests/chinhanh88.test.ts`, `tests/thanhtich88.test.ts`, `tests/nodien88.test.ts`, `tests/datban88.test.ts`, `tests/dicho89.test.ts`, probe `steps/chinhanh88.mjs` |
 
 ### Nên làm tiếp, theo thứ tự này
 
 | # | Việc | Vì sao đứng ở đó | Ước lượng |
 |---|---|---|---|
-| 1 | **Bậc 7: nhiều chi nhánh + quản lý từ điện thoại** (§1) | Hiện đúng **1** chi nhánh; app điện thoại bật/tắt bán từ xa được nhưng chưa quản chi nhánh, chưa nâng cấp riêng từng điểm | vừa (1 lượt) |
-| 2 | **Nhắc nợ qua điện thoại** (§8) | Bảng “Nợ & khách quen” chỉ nhắc khi gặp mặt; gọi điện là chỗ tự nhiên nhất | nhỏ |
+| ~~1~~ | ~~**Bậc 7: nhiều chi nhánh + quản lý từ điện thoại**~~ — **XONG lượt 89** (3 chi nhánh, sổ từng thẻ, app liệt kê `branch`/`branch2`/`branch3`) | — | — |
+| ~~2~~ | ~~**Nhắc nợ qua điện thoại**~~ — **XONG lượt 89** (chủ nợ tự vào danh bạ, khất nợ lùi hạn) | — | — |
 | 3 | **Lưu đám mây** (§6) | Xoá dữ liệu trình duyệt là mất sạch bản lưu — rủi ro thật với người chơi thật. Cần quyết định: tài khoản? mã hoá? | vừa |
 | 4 | **Tách gói JS (~1,57 MB)** (§6) | Chậm lần mở đầu trên máy yếu; tách phần dựng thành phố khỏi giao diện | vừa |
 | 5 | **Chơi thử dài + cân chỉnh** (§7) | Không thay được bằng test: nhịp kiếm vốn ngày đầu, độ khó mini-game | cần người chơi |
-| 6 | Việc nhỏ còn lại (§8) | Bánh bao hấp, Shapi trong tủ quầy, gương ở nhà, tạp dề theo nghề, buồng tắm 4 chỗ ở, bảng thành tích cuối ván, khách ở tiệm cầm đồ, người phụ việc bưng món, màn dọc | mỗi thứ vài giờ |
+| 6 | Việc nhỏ còn lại (§8) | Bánh bao hấp, Shapi trong tủ quầy, gương ở nhà, tạp dề theo nghề, buồng tắm 4 chỗ ở, khách ở tiệm cầm đồ, người phụ việc bưng món, màn dọc (**bảng thành tích đã xong lượt 89**) | mỗi thứ vài giờ |
 
 Các mục §0–§9 bên dưới là bản rà **2026-11-28** — giữ nguyên làm lịch sử; chỗ nào đã xong thì đã gạch đầu dòng ngay trong bảng của nó.
 

@@ -2475,3 +2475,72 @@ Người chơi dặn: *“check todo list và chuẩn bị làm, bám sát quy t
 ### Kiểm chứng
 
 `npm test` **994/994 (85 tệp)** · `npm run typecheck` sạch · `npm run build` sạch.
+
+---
+
+## Lượt 89 — nhóm A trong bảng còn tồn (nhiều chi nhánh · thành tích · nhắc nợ · đặt bàn · đi chợ)
+
+Người chơi: *“ok làm A trước đi bro”* — tức 5 việc đầu bảng ở `TODO.md` §0b. Làm đúng thứ tự ①→⑤,
+mỗi việc xong là test xanh rồi mới sang việc sau.
+
+### ① Nhiều chi nhánh ở bậc 7 (trước đây đúng **một** cái)
+
+Dữ liệu đổi gốc: `Game.branches: Branch[]` thay cho `branch: Branch | null`.
+
+- `state.ts`: thêm mảng `branches`, **getter `branch`** trả `branches[0]` (không `enumerable` nên không vào
+  bản lưu — không có hai nguồn sự thật). `migrate` đọc `branches`, bản lưu cũ chỉ có `branch` thì bọc thành
+  mảng một phần tử; lọc phần tử hỏng, cắt còn 3.
+- `rules.ts`: `BRANCH_MAX = 3`; `branchGate` không còn chặn “đã có một chi nhánh” mà chặn theo **suất** và
+  **chỗ đã dùng** (câu lý do đọc được); `openBranch` push; `closeBranch(g, i = 0)` splice; `hireKeeper`
+  `fireKeeper` `moveToBranch` `moveFromBranch` nhận chỉ số; `branchTick`/`branchNewDay` lặp mọi điểm
+  (tách hàm `…One` cho gọn); `branchStock`/`branchSelling` cộng dồn; `keeperCandidate` tránh **mọi** người
+  đang trông; `shopRows` trả `main`/`branch`/`branch2`/`branch3`, `setShopOpen` và `branchOfRow` theo id.
+- Sửa một lỗi tự bắt được khi chạy probe: sức chứa khay của chi nhánh đang tính bằng **tổng tồn kho mọi
+  chi nhánh**, nên cái thứ ba nhận 0 phần (`moved [12,12,0]`). Nay tính riêng từng chi nhánh.
+- `stall.ts`: mỗi chi nhánh một nhóm 3D riêng (`branchGroups`), mỗi điểm một người trông (`keepers[i]`,
+  `keeper` còn là getter cho chỗ cũ); `branchAnchors()` trả mọi chỗ chạm, `branchAnchor()` trả chỗ gần nhất.
+- `panels.ts`: sổ chi nhánh vẽ **một thẻ cho mỗi chi nhánh**, mọi nút mang `data-i`; tab Nhân sự liệt kê
+  từng chi nhánh. `phoneUI`: bật/tắt đúng dòng `branch2`/`branch3`.
+- `acts.ts`: ông chủ mặt bằng mời thuê thêm khi còn suất, liệt kê từng chi nhánh trong hội thoại.
+
+### ② Bảng thành tích (15 mốc)
+
+`src/data/achieve.ts` (định nghĩa) + `src/sim/achieve.ts` (luật): `syncAchievements` chỉ trả mục **vừa** mở,
+`summary()` xếp đã đạt trước rồi gần đạt, `announce()` báo một dòng. Lưu ở `g.ach: string[]` (mảng chuỗi,
+tách khỏi `flags` vì `flags` chỉ chứa số); bản lưu cũ ⇒ rỗng, lần kiểm đầu tự mở lại phần đã đạt.
+`rules.advance` kiểm mỗi 15 phút trong game (không kiểm mỗi khung hình). Tab “Thành tích” trong Sổ tay vẽ
+thanh tiến độ + “4 món / 30 món”. Nhãn đã đạt ghi chữ **đạt** (không dùng dấu ✓ — phông của game không có
+ký tự đó, ảnh chụp cho thấy ô trống).
+
+### ③ Đặt bàn: không nhận trùng giờ / quá cỡ, có cỡ bàn tối đa
+
+`PARTY_CAPS = [0, 2, 4, 6]` (0 = mọi cỡ, giữ cách chơi cũ), `partyCap`/`setPartyCap` lưu `flags.partyCap`;
+`seatsBookedAt` cộng bàn `accepted|seated` trong ±0,75 giờ; `bookingWhy()` trả câu lý do;
+`createBooking` chỉ tự duyệt khi `bookingFits`. UI: dòng chọn cỡ bàn, bàn `pending` hiện lý do + nút Nhận
+bàn `off`.
+
+### ④ Chủ nợ gọi được từ điện thoại
+
+`phone.ts` danh bạ thêm chủ nợ khi đang nợ (`hot:'lender'`, `lender` = id ngân hàng/băng); `rules.extendFee`
+= 8 % tiền nợ (băng) / 2 % (ngân hàng) / 3 % (khác), khất băng +3 ngày, còn lại +7, tối đa 3 lần/khoản;
+`acts.phoneLender` + menu gọi. Bảng “Nợ & khách quen” có nút **Gọi** từng chủ nợ.
+
+### ⑤ Đi chợ thật hơn
+
+`errandDelay(g)` cộng thời gian theo mưa / ngập / cấm đường / giờ tan tầm và trả câu giải thích;
+`startErrand` nhân hệ số vào `legs`; khi về, người đi chợ **mặc cả hộ** (bếp trưởng 5 %, bếp phó 4 %,
+người trông coi 3 %, phụ quầy 1,5 % — trời mưa ×1,6), tiền bớt trả lại ví và có dòng báo.
+`errandPickable(g)` + mục “Tự soạn danh sách” trong bảng giao việc: bấm từng món, có tổng tiền, giao đúng
+danh sách đó.
+
+### Kiểm chứng
+
+`npm test` **1037/1037 (90 tệp)** · `tsc` sạch · `npm run build` + `build:pages` sạch ·
+probe `tools/probe/steps/chinhanh88.mjs` (`errors: none`): mở 3 chi nhánh, chuyển 12+12+12 phần, app hiện
+4 dòng, tua 2 tiếng ba chi nhánh bán 8/9/7 phần, sổ 3 thẻ + 3 nút mỗi loại, chạm đúng quầy chi nhánh 3 mở
+sổ, trả mặt bằng cái giữa thì chỉ số dồn đúng, tab Thành tích hiện “Đã đạt 3/14” với 14 thẻ.
+
+### Chưa kiểm được ở môi trường này
+
+Chơi thử dài xem ba chi nhánh có làm game quá dễ kiếm tiền không (cần người chơi thật), và FPS khi đứng
+giữa ba quầy cùng lúc trên máy yếu.

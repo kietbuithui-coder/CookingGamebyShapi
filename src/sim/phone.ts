@@ -79,7 +79,13 @@ export interface Contact {
    * Số đặc biệt: `'wx'` = 1080 dự báo thời tiết, `'scam'` = 1900 1234 trúng thưởng,
    * `'xeom'` = Chú Ba xe ôm (gọi là ổng chạy tới rước — xem `sim/xeom.ts`).
    */
-  hot?: 'wx' | 'scam' | 'xeom';
+  hot?: 'wx' | 'scam' | 'xeom' | 'lender';
+  /**
+   * Lượt 88 — CHỦ NỢ TRONG DANH BẠ. TODO cũ ghi “bảng Nợ & khách quen chưa nhắc được qua điện thoại,
+   * chỉ nhắc khi gặp mặt”. Nay hễ còn nợ là số chủ nợ nằm sẵn trong danh bạ: gọi thì nghe đúng con số,
+   * ngày hạn, và xin khất được luôn (`lender` = id trong `LENDERS`).
+   */
+  lender?: string;
 }
 
 /** Danh bạ: người đã quen (nhân vật cố định) và khách quen từng ghé. */
@@ -100,6 +106,18 @@ export function contacts(g: Game): Contact[] {
   if (g.met['chu_ba'] !== undefined || (g.rel['chu_ba']?.n ?? 0) > 0) {
     out.push({ id: 'chu_ba', name: FIXED.chu_ba.name, where: 'Xe ôm · gọi là chú chạy tới rước', regular: true, hot: 'xeom' });
   }
+  // Chủ nợ: còn nợ ai thì người đó có số trong danh bạ (lượt 88) — khỏi phải chạy tới tận nơi mới biết hạn.
+  for (const lender of [...new Set(g.debts.map((d) => d.lender))]) {
+    const L = LENDERS[lender];
+    if (!L) continue;
+    const mine = g.debts.filter((d) => d.lender === lender);
+    const owed = mine.reduce((a, d) => a + d.owed, 0);
+    const due = Math.min(...mine.map((d) => d.due));
+    out.push({
+      id: 'lender_' + lender, name: L.name, regular: false, hot: 'lender', lender,
+      where: `Chủ nợ · còn ${money(owed)} · hạn ngày ${due + 1}${g.day > due ? ' · QUÁ HẠN' : ''}`,
+    });
+  }
   // Hai số tổng đài đứng đầu danh bạ. 1900 1234 chỉ xuất hiện sau khi tin nhắn mời gọi tới máy.
   out.unshift({ id: 'wx1080', name: 'Tổng đài 1080', where: 'Dự báo thời tiết ngày mai · 2.000₫/phút', regular: false, hot: 'wx' });
   if (knowsScam(g)) out.unshift({
@@ -107,7 +125,7 @@ export function contacts(g: Game): Contact[] {
     where: scammed(g) === 'done' ? 'Số lừa đảo — bạn đã biết rồi' : 'Số lạ gửi tin “trúng thưởng” · cước 15.000₫',
   });
   // Thứ tự: hai tổng đài trước (1900 1234 rồi 1080 như cũ), rồi tới Chú Ba xe ôm, rồi khách quen / người quen.
-  const rank = (c: Contact) => (c.hot === 'scam' ? 0 : c.hot === 'wx' ? 1 : c.hot === 'xeom' ? 2 : c.regular ? 4 : 3);
+  const rank = (c: Contact) => (c.hot === 'scam' ? 0 : c.hot === 'wx' ? 1 : c.hot === 'xeom' ? 2 : c.hot === 'lender' ? 3 : c.regular ? 5 : 4);
   return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'vi'));
 }
 

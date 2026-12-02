@@ -148,7 +148,15 @@ export interface Game {
   /** Nhân viên phụ bếp thứ 2 trong phòng bếp riêng (bậc 6). */
   sous2: Helper | null;
   /** Chi nhánh thứ hai của Chuỗi cửa hàng (bậc 7), null = chưa mở chi nhánh. */
-  branch: Branch | null;
+  /**
+   * LƯỢT 88 — NHIỀU CHI NHÁNH (bậc 7). Trước đây chỉ một chi nhánh (`branch: Branch | null`), nên mục
+   * “Bậc 7: nhiều chi nhánh” trong TODO.md chưa làm được. Nay lưu thành MẢNG; thuộc tính `branch` vẫn
+   * đọc được (getter, không lưu vào bản lưu) trả về chi nhánh ĐẦU TIÊN, nên mọi chỗ đọc `g.branch` cũ
+   * — kể cả bản lưu cũ và các bài kiểm thử — vẫn chạy đúng mà không phải sửa hàng loạt.
+   */
+  branches: Branch[];
+  /** Chi nhánh đầu tiên (getter, không nằm trong bản lưu) — giữ cho mã cũ đọc được. */
+  readonly branch?: Branch | null;
   /** Băng đảng đang theo (null = chưa theo băng, xem `sim/gang.ts`). */
   gang: GangState | null;
   /** Chuyến đi chợ đang giao cho người làm (tối đa 3: phụ quầy + 2 bếp trưởng + người trông coi). */
@@ -174,6 +182,12 @@ export interface Game {
   wd: { litterDay: number; picked: number[]; bins: Record<number, number>; sacks: number; plates: number; deliveries: number; cargoShifts: number; cafeShifts: number; miaShifts: number; miaSold: number; miaCups: number; siteShifts: number; siteCups: number; begTired: number; outOf: string[]; haggled: Record<string, number>; job: any; };
   tot: { served: number; earned: number; begged: number; scrap: number; best: number; bankrupt: number };
   quest: number;
+  /**
+   * LƯỢT 88 — id các thành tích đã mở (`data/achieve.ts`). Để riêng ngoài `flags` vì `flags` chỉ chứa số
+   * (dùng khắp nơi cho cờ ngày/đếm), còn đây là danh sách chuỗi. Bản lưu cũ không có trường này ⇒ coi như rỗng,
+   * và lần kiểm thành tích đầu tiên sẽ tự mở lại những gì đã đạt (không cần đổi phiên bản bản lưu).
+   */
+  ach: string[];
 }
 
 export const absMin = (g: Game) => g.day * 1440 + g.min;
@@ -185,21 +199,30 @@ export function emptyStall(): Stall {
   return { tier: 0, where: 'none', spot: null, x: 0, z: 0, yaw: 0, cond: 100, open: false, store: [], preps: [], ready: [], fuel: 0, fuelKind: '', paidDay: -1, dirt: 0 };
 }
 
+
+/**
+ * Gắn getter `branch` = chi nhánh đầu tiên. `enumerable: false` nên `JSON.stringify` **không** ghi nó vào
+ * bản lưu (chỉ `branches` được lưu) — tránh sinh ra hai nguồn sự thật.
+ */
+function attachBranchGetter<T extends Game>(g: T): T {
+  Object.defineProperty(g, 'branch', { get(this: Game) { return this.branches[0] ?? null; }, enumerable: false, configurable: true });
+  return g;
+}
 export function newGame(seed = (Math.random() * 1e9) | 0, ac: 'anh' | 'chị' = 'anh'): Game {
   const rec: Record<string, RecState> = {};
   for (const r of RECIPE_LIST) rec[r.id] = { known: START_RECIPES.includes(r.id), price: r.ref, on: false, made: 0, best: 0 };
-  return {
+  return attachBranchGetter({
     v: SAVE_VERSION, seed, ac, look: defaultLook(ac === 'chị'), day: 0, min: 6 * 60 + 10, cash: 18000, bank: 0,
     st: { hunger: 58, thirst: 55, energy: 82, health: 92, hygiene: 42, mood: 45 }, rep: 0, xp: 0,
     pos: { x: PLACES.camp.x, z: PLACES.camp.z - 1.2, yaw: Math.PI, pitch: 0 },
     bag: [], junk: {}, meals: [], lostBag: [], lostDay: -1, wanted: 0, jailUntil: 0, gear: {}, phone: null, housing: 'gamcau', paidUntil: 0, home: [],
-    stall: emptyStall(), helpShift: { 1: 'full', 2: 'sang' }, help: null, help2: null, sous: null, sous2: null, branch: null, gang: null, errands: [], bookings: [], bookSeq: 1, rec, debts: [], debtSeq: 1, credit: 0,
+    stall: emptyStall(), helpShift: { 1: 'full', 2: 'sang' }, help: null, help2: null, sous: null, sous2: null, branches: [], gang: null, errands: [], bookings: [], bookSeq: 1, rec, debts: [], debtSeq: 1, credit: 0,
     led: newLedger(0), hist: [], rel: {}, met: {}, flags: {}, rentPlan: {},
     weather: { now: 'nang', until: 6 * 60 + 10 + 420, next: 'nang', flood: 0, wet: 0 },
     ev: { active: [], last: {}, check: 9 * 60, lastStart: -999 },
     wd: { litterDay: -1, picked: [], bins: {}, sacks: 0, plates: 0, deliveries: 0, cargoShifts: 0, cafeShifts: 0, miaShifts: 0, miaSold: 0, miaCups: 0, siteShifts: 0, siteCups: 0, begTired: 0, outOf: [], haggled: {}, job: null },
-    tot: { served: 0, earned: 0, begged: 0, scrap: 0, best: 0, bankrupt: 0 }, quest: 0,
-  };
+    tot: { served: 0, earned: 0, begged: 0, scrap: 0, best: 0, bankrupt: 0 }, quest: 0, ach: [],
+  });
 }
 
 /** Làm sạch danh sách chuyến đi chợ đọc từ bản lưu (bỏ chuyến hỏng, kẹp số phần và thời gian). */
@@ -338,8 +361,11 @@ export function migrate(raw: any): Game | null {
     if (!g.sous2 || typeof g.sous2 !== 'object') g.sous2 = null;
   }
   // v14: chi nhánh của Chuỗi cửa hàng (bậc 7). Bản lưu cũ chưa có chi nhánh nào.
-  if ((raw.v ?? 0) < 14 || !raw.branch) g.branch = null;
-  else g.branch = cleanBranch(raw.branch);
+  // Lượt 88: bản lưu mới chứa MẢNG `branches`; bản lưu cũ chỉ có `branch` ⇒ bọc thành mảng một phần tử.
+  {
+    const arr = Array.isArray((raw as any).branches) ? (raw as any).branches : raw.branch ? [raw.branch] : [];
+    g.branches = (raw.v ?? 0) < 14 ? [] : arr.map((x: any) => cleanBranch(x)).filter((x: Branch | null): x is Branch => !!x).slice(0, 3);
+  }
   // v17: băng đảng (lượt 71). Bản lưu cũ chưa từng theo băng; dữ liệu hỏng thì coi như chưa theo,
   // nhưng bản lưu LÀNH thì phải giữ nguyên uy tín/bậc/hàng cấm — mất một lượt là người chơi mất cả chục chuyến.
   {
@@ -353,6 +379,8 @@ export function migrate(raw: any): Game | null {
   g.helpShift = { 1: okShift(sh?.[1]) ? sh[1] : 'full', 2: okShift(sh?.[2]) ? sh[2] : 'sang' };
   // v15: giao người làm đi chợ (phụ quầy / bếp trưởng / người trông coi chi nhánh). Bản lưu cũ chưa có chuyến nào.
   g.errands = (raw.v ?? 0) < 15 || !Array.isArray(raw.errands) ? [] : cleanErrands(raw.errands);
+  // lượt 88: thành tích đã mở. Bản lưu cũ không có ⇒ rỗng; lần kiểm đầu tiên tự mở lại phần đã đạt.
+  g.ach = Array.isArray((raw as any).ach) ? (raw as any).ach.filter((x: any) => typeof x === 'string').slice(0, 200) : [];
   // v18 (lượt 72): đàn em + tin xấu. Bản lưu cũ: không dắt ai, không có tin xấu nào đang chờ.
   if ((raw.v ?? 0) < 18 && g.gang) { g.gang.crew = 0; delete g.gang.trouble; }
   // v20 (lượt 78): bậc trong băng của bản lưu cũ bị tính sai ở bản trước (người chơi báo lỗi) ⇒ hạ về bậc 1,
@@ -365,7 +393,8 @@ export function migrate(raw: any): Game | null {
   if (typeof g.flags.firstSale !== 'number' && (g.hist.some((h) => h.revenue > 0) || g.led.revenue > 0)) g.flags.firstSale = 0;
   for (const k of Object.keys(g.st) as (keyof Stats)[]) g.st[k] = Math.min(STAT_MAX, Math.max(0, Number.isFinite(g.st[k]) ? g.st[k] : base.st[k]));
   g.v = SAVE_VERSION;
-  return g;
+  if (!Array.isArray(g.branches)) g.branches = [];
+  return attachBranchGetter(g);
 }
 
 // ───────── Kho & túi đồ ─────────
