@@ -37,7 +37,7 @@ export class StallSys {
   private actorT = 0; private actorId = ''; private actorTries = 0; busy: Npc | null = null; rowdy = 0; private signAtlas = new SignAtlas(512); private signMat: THREE.Material;
   private marks: THREE.Mesh[] = []; private regT = 30;
   /** Người phụ việc đang đứng quầy + nhân vật tới xin việc + nhịp nói chuyện/lau quầy. */
-  helper: Npc | null = null; helper2: Npc | null = null; private farWarnT = 0; private openGrace = 0; private wasOpen = false; private offerNpc: Npc | null = null; private offerT = 45; private helperChat = 40; private helper2Chat = 55; private helperWipe = 50; private helperRetry = 0; private helper2Retry = 0;
+  helper: Npc | null = null; helper2: Npc | null = null; private farWarnT = 0; private openGrace = 0; private wasOpen = false; private offerNpc: Npc | null = null; private offerT = 45; private offerWalkT = 0; private helperChat = 40; private helper2Chat = 55; private helperWipe = 50; private helperRetry = 0; private helper2Retry = 0;
   private helperTask: Record<1 | 2, { mode: 'idle' | 'toCounter' | 'toCustomer' | 'serve' | 'toWipe' | 'wipe' | 'return'; target?: Npc; holdT: number; wipeCd: number; yaw: number }> = {
     1: { mode: 'idle', holdT: 0, wipeCd: 8, yaw: 0 },
     2: { mode: 'idle', holdT: 0, wipeCd: 14, yaw: 0 },
@@ -112,10 +112,28 @@ export class StallSys {
     const [lx, lz] = this.worldToLocal(wx0, wz0);
     return s.tier >= 6 ? (Math.abs(lx) < 3.68 && lz > -2.68 && lz < 4.08) : (Math.abs(lx) < 3.55 && lz > -0.45 && lz < 4.55);
   }
-  /** Tự tìm đường thoát khi một NPC bị kẹt quá lâu quanh nhà hàng (trong phòng ăn, sau chậu cây, hay ngoài tường). */
+  /** Tự tìm đường thoát khi một NPC bị kẹt quá lâu quanh quầy/nhà hàng (trong quầy, trong phòng ăn, sau chậu cây, ngoài tường). */
   unstuck(n: Npc): boolean {
     const s = this.s;
-    if (s.where !== 'placed' || s.tier < 5 || dist2(n.x, n.z, s.x, s.z) > 10 * 10) return false;
+    if (s.where !== 'placed' || dist2(n.x, n.z, s.x, s.z) > 10 * 10) return false;
+    // ── Bậc 1–4: chỉ có THÂN QUẦY, không có tường ──
+    // LƯỢT 91 — người xin việc / nhân viên vào ca phải đứng SAU quầy, nhưng đường đi thẳng từ vỉa hè
+    // lại đâm vào thân quầy; `resolveNpcWalls` đẩy họ ra mỗi khung hình nên họ đứng ngoài mãi (hoặc
+    // bị "đi lạc" sang chỗ khác), không bao giờ tới nơi — đúng lỗi người chơi báo. Nay chèn điểm vòng
+    // qua ĐẦU QUẦY để đi từ trước ra sau (và ngược lại) như người thật bước vòng qua quầy.
+    if (s.tier < 5) {
+      const b = this.counterBox(); if (!b) return false;
+      const [lx, lz] = this.worldToLocal(n.x, n.z);
+      const last = n.path[n.path.length - 1];
+      const [, tlz] = last ? this.worldToLocal(last[0], last[1]) : [0, lz];
+      const side = (lx < 0 ? -1 : 1) * (b.hw + 0.9);
+      const inFront = lz > b.z1 - 0.05, behind = lz < b.z0 + 0.05;
+      const wantBehind = last ? tlz < b.z0 - 0.1 : false, wantFront = last ? tlz > b.z1 + 0.1 : false;
+      if (inFront && wantBehind) { n.path.splice(n.pi, 0, this.localPos(side, lz), this.localPos(side, b.z0 - 0.75)); return true; }
+      if (behind && wantFront) { n.path.splice(n.pi, 0, this.localPos(side, lz), this.localPos(side, b.z1 + 0.95)); return true; }
+      if (this.onCounter(lx, lz)) { n.path.splice(n.pi, 0, this.localPos(side, lz), this.localPos(side, b.z0 - 0.75)); return true; }
+      return false;
+    }
     const [lx, lz] = this.worldToLocal(n.x, n.z);
     if (s.tier >= 6) {
       // Đang ở trong phòng bếp hoặc phòng ăn -> dẫn ra qua đúng cửa bếp / cửa chính
@@ -1151,7 +1169,18 @@ export class StallSys {
     // Người phụ quầy chỉ có mặt đúng ca của mình — hết ca thì chào về, sang ca thì tới.
     stepHelper(1, !!g.help && s.open && onShift(g, 1) && !this.errandHide(1));
     stepHelper(2, !!g.help2 && isRestaurant(g) && s.open && onShift(g, 2) && !this.errandHide(2));
-    if (this.offerNpc && (!s.open || this.offerNpc.state === 'gone')) this.offerNpc = null;
+    if (this.offerNpc && (!s.open || this.offerNpc.state === 'gone')) { this.offerNpc = null; this.offerWalkT = 0; }
+    // LƯỢT 91 — người ghé xin việc đi mãi không tới quầy (kẹt ở cửa, vướng quầy, đường bị chặn) thì cho
+    // họ đi, và hẹn người khác sau. Trước đây `offerNpc` treo lại nên quán không bao giờ nhận thêm người
+    // xin việc nữa, còn người chơi thấy "nhân viên đứng ngoài mãi / biến mất".
+    if (this.offerNpc && this.offerNpc.state !== 'gone' && this.offerNpc.state !== 'stand') {
+      this.offerWalkT += dt;
+      if (this.offerWalkT > 45) {
+        const n = this.offerNpc; this.offerNpc = null; this.offerWalkT = 0; this.offerT = rnd.range(60, 120);
+        if (n.state !== 'gone') ctx.npcs.leave(n);
+        toast('Người xin việc đứng chờ mãi không vào được quầy nên đi rồi — lúc khác họ ghé lại.', 'info', 'heart');
+      }
+    } else if (this.offerNpc) this.offerWalkT = 0;
     this.offerHelper(dt);
     this.updateKeeper(dt);
   }
@@ -1276,7 +1305,7 @@ export class StallSys {
     if (!n) { this.offerT = 60; return; }
     n.kind = 'actor'; n.actor = 'offer'; n.name = d.name; n.fem = d.fem;
     n.rig.setLook({ face: d.face, fem: d.fem, shirt: d.shirt, pants: d.pants, hair: d.hair, hat: 0, hairStyle: d.hairStyle, fat: 1, h: 0.97, skin: d.skin, bag: 0, hatCol: 0x2f6fb5, long: false, apron: 0, shoe: 0x2a2a2e });
-    this.offerNpc = n;
+    this.offerNpc = n; this.offerWalkT = 0;
     const [x, z] = this.helperSpot();
     ctx.npcs.goto(n, x, z, (c) => this.offerArrive(c, d));
   }
@@ -1669,6 +1698,27 @@ export class StallSys {
     slot.group.position.set(sp.x, groundY(sp.x, sp.z), sp.z);
     slot.group.rotation.y = sp.yaw;
   }
+  /**
+   * LƯỢT 91 — dựng cảnh "nhân viên đi vào quán" để thử bằng mắt (dùng cho mục menu ẩn).
+   * Một người đứng ngoài đường nhận điểm hẹn SAU quầy; nếu đường đi bị quầy chặn thì họ tự vòng qua
+   * đầu quầy, kẹt quá 3 nhịp thì được dẫn thẳng vào — không còn cảnh đứng ngoài mãi.
+   * Trả về NPC để mục menu ẩn có thể báo "đang đi".
+   */
+  testWalkIn(): Npc | null {
+    const s = this.s;
+    if (s.where !== 'placed') return null;
+    const n = ctx.npcs.spawnPed(s.x, s.z, 18, 34);
+    if (!n) return null;
+    n.kind = 'actor'; n.actor = 'thuvao'; n.name = 'Thử vào ca'; n.state = 'actor'; n.pose = 'idle';
+    n.path = []; n.pi = 0; n.onArrive = undefined; n.timer = 1e9;
+    const [fx, fz] = this.localPos(0.9, 3.4), [bx, bz] = this.localPos(-1.1, -1.1);
+    n.x = fx; n.z = fz;
+    ctx.npcs.goto(n, bx, bz, (x) => {
+      x.state = 'actor'; x.pose = 'serve'; x.yaw = s.yaw; x.timer = 1e9;
+      toast('Thử: nhân viên đã vào tới chỗ làm sau quầy.', 'good', 'heart');
+    });
+    return n;
+  }
   /** Mọi chỗ chạm được để mở sổ chi nhánh: `{ i, x, z, y }`, mỗi chi nhánh một chỗ. */
   branchAnchors(): { i: number; x: number; z: number; y: number }[] {
     const out: { i: number; x: number; z: number; y: number }[] = [];
@@ -1692,7 +1742,7 @@ export class StallSys {
   /** Nạp lại sau khi tải save. */
   reset() { for (const n of this.customers.slice()) this.dismiss(n, false); this.builtKey = ''; this.stockKey = ''; this.busy = null; this.actorId = ''; this.rowdy = 0; this.helper = null; this.helper2 = null;
     for (const k of this.keepers) if (k && k.state !== 'gone') ctx.npcs.leave(k);
-    this.keepers = []; this.keeperSpots = []; this.keeperRetry = 0; this.helperTask = { 1: { mode: 'idle', holdT: 0, wipeCd: 8, yaw: 0 }, 2: { mode: 'idle', holdT: 0, wipeCd: 14, yaw: 0 } }; this.sous = null; this.sous2 = null; this.sousPhase = { 1: { idx: 0, moveCd: 7 }, 2: { idx: 0, moveCd: 9 } }; this.offerNpc = null; this.offerT = 45; this.sousT = 18; this.sous2T = 22; this.bookT = 45; ctx.city.roadblock.visible = eventOn(ctx.g, 'cam_duong'); NAV_BLOCK.clear(); setRoadblock(false); if (eventOn(ctx.g, 'cam_duong')) this.onEvent('cam_duong', true); }
+    this.keepers = []; this.keeperSpots = []; this.keeperRetry = 0; this.helperTask = { 1: { mode: 'idle', holdT: 0, wipeCd: 8, yaw: 0 }, 2: { mode: 'idle', holdT: 0, wipeCd: 14, yaw: 0 } }; this.sous = null; this.sous2 = null; this.sousPhase = { 1: { idx: 0, moveCd: 7 }, 2: { idx: 0, moveCd: 9 } }; this.offerNpc = null; this.offerT = 45; this.offerWalkT = 0; this.sousT = 18; this.sous2T = 22; this.bookT = 45; ctx.city.roadblock.visible = eventOn(ctx.g, 'cam_duong'); NAV_BLOCK.clear(); setRoadblock(false); if (eventOn(ctx.g, 'cam_duong')) this.onEvent('cam_duong', true); }
   refresh() { this.builtKey = ''; this.stockKey = ''; for (const s of this.branchGroups) s.key = ''; }
 }
 export function stallHint(g: Game, stowed = false): string {

@@ -177,6 +177,19 @@ export class Npcs {
     n.enter = !!to.door && to.tag !== 'alley'; if (n.enter) n.path.push([to.door![0], to.door![1]]);
     n.pi = 0; n.dest = to; n.state = 'walk'; n.pose = 'walk';
   }
+  /**
+   * LƯỢT 91 — "đã tới" cưỡng bức: dùng cho NPC có đích cụ thể mà bị kẹt (vào không nổi cửa quán, vướng
+   * quầy, kẹt trong tường). Đặt người sát điểm hẹn nếu chỗ đó đi được, rồi gọi `onArrive` để việc hẹn
+   * (xin việc, vào ca, vào quầy…) chạy tiếp thay vì treo vĩnh viễn.
+   */
+  private forceArrive(n: Npc) {
+    const f = n.onArrive;
+    this.stuck.delete(n);
+    const last = n.path[n.path.length - 1];
+    if (last && !ctx.world.blocked(last[0], last[1], 0.3)) { n.x = last[0]; n.z = last[1]; }
+    n.path = []; n.pi = 0; n.vel = 0; n.onArrive = undefined; n.pose = 'idle';
+    if (f) f(n);
+  }
   goto(n: Npc, x: number, z: number, onArrive?: (n: Npc) => void) {
     // đi theo đồ thị tới gần rồi rẽ thẳng vào điểm đích
     const from = nearestNode(n.x, n.z), to = nearestNode(x, z), ids = dist2(n.x, n.z, x, z) > 14 * 14 ? findPath(from.id, to.id) : [];
@@ -507,6 +520,12 @@ export class Npcs {
           else if ((st.t += dt) >= 1.1) {
             st.t = 0; st.tries++;
             if (ctx.stall?.unstuck(n)) { st.x = n.x; st.z = n.z; }
+            // LƯỢT 91 — ai có đích HỨA HẸN (người xin việc đi tới quán, nhân viên vào ca, khách vào quầy)
+            // thì không được "đi lạc": trước đây kẹt 2 nhịp là bị đẩy sang lộ trình ngẫu nhiên, hàm hẹn
+            // `onArrive` không bao giờ chạy ⇒ nhân viên đứng ngoài quán mãi hoặc biến mất, không vào được.
+            // Nay kẹt tới 3 nhịp (~3,3 giây) mà vẫn không nhúc nhích thì đưa thẳng tới điểm hẹn và cho
+            // "đã tới" — thà bước một bước còn hơn đứng ngoài cửa cả ngày.
+            else if (n.onArrive && st.tries >= 3) this.forceArrive(n);
             else if (st.tries >= 2) {
               if (n.pi < n.path.length - 1) n.pi++;
               else if (n.state === 'walk') this.route(n, this.destFor(n, nearestNode(n.x, n.z)));

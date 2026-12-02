@@ -247,6 +247,30 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 91', id: 'mx_thucdon_ghim', tone: 'green',
+      label: '① Món đang bán đã ghim lên đầu thực đơn',
+      sub: 'Học + bật sẵn ba món rồi mở Quầy › Thực đơn: ba món đó nằm ngay đầu danh sách, khỏi lăn chuột tìm',
+      run: () => {
+        const g = ctx.g;
+        const pick = ['tra_da', 'bap_nuong', 'com_suon'];
+        for (const id of pick) { if (!g.rec[id]) continue; g.rec[id].known = true; g.rec[id].on = true; }
+        ctx.ui.panel('stall'); ctx.ui.reopenPanel?.('stall');
+        toast('Ba món đang bật đã nằm đầu danh sách — món chưa bật nằm bên dưới.', 'info', 'book');
+      },
+    },
+    {
+      since: 'Lượt 91', id: 'mx_nhanvien_vao_quan', tone: 'yellow',
+      label: '② Thử nhân viên đi vào quán (lỗi kẹt ở cửa)',
+      sub: 'Dựng một người đứng ngoài đường rồi cho đi vào chỗ làm sau quầy — họ tự vòng qua đầu quầy, kẹt quá lâu thì được dẫn vào',
+      run: () => {
+        const g = ctx.g;
+        if (g.stall.where !== 'placed') { toast('Phải đặt quầy ở chỗ bán trước đã.', 'warn', 'shop'); return; }
+        const n = ctx.stall.testWalkIn();
+        if (!n) { toast('Chưa có chỗ trống để dựng người thử — thử lại sau vài giây.', 'warn'); return; }
+        toast('Đang thử: một người đi từ vỉa hè vòng vào chỗ làm sau quầy.', 'info', 'heart', true);
+      },
+    },
+    {
       since: 'Lượt 90', id: 'mx_tu_di_cho', tone: 'green',
       label: '① Bật/tắt “tự đi chợ” trong bảng giao việc',
       sub: 'Kho sắp hết + có người rảnh là tự giao chuyến (một chuyến ≤ 400.000₫, chỉ khi ví còn gấp ba lần tiền chuyến). Bấm để bật rồi mở bảng Giao đi chợ xem công tắc.',

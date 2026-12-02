@@ -436,6 +436,17 @@ export function mods(g: Game, d: District): Mods {
 }
 export const menuOf = (g: Game): RecipeDef[] => RECIPE_LIST.filter((r) => g.rec[r.id].on && canSell(g, r));
 /**
+ * LƯỢT 91 — danh sách món cho BẢNG QUẦY (tab Thực đơn), đã ghim.
+ *
+ * Người chơi xin: *“ghim những món đang bật để nấu lên đầu để đỡ kéo xuống”*. Có tới 60 món đã học nên
+ * món đang bán thật dễ bị chìm giữa danh sách, mỗi lần chỉnh giá lại phải lăn chuột tìm. Nay món đang bật
+ * bán đứng trước, món chưa bật theo sau, trong mỗi nhóm giữ nguyên thứ tự cũ (không nhảy loạn).
+ */
+export function menuForPanel(g: Game): RecipeDef[] {
+  const known = RECIPE_LIST.filter((r) => g.rec[r.id].known);
+  return [...known.filter((r) => g.rec[r.id].on), ...known.filter((r) => !g.rec[r.id].on)];
+}
+/**
  * Trần sức hút của quầy. Lượt 85: nâng 2,35 → 3,0 vì bậc 6–7 đã chạm trần chỉ với 3–4 món tiện nghi,
  * khiến tủ kính 1,15 triệu, quạt 1,85 triệu, máy lạnh 9,5 triệu… mua về không kéo thêm khách nào.
  */

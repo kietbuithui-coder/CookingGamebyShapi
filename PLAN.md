@@ -2601,3 +2601,50 @@ công tắc tự đi chợ (nút đổi thành “Đang bật — bấm để t�
 
 Chơi thử dài xem đầu bếp chi nhánh có làm bậc 7 quá nhàn (một lần bấm là ba chi nhánh tự chạy) không — cần
 người chơi thật; và FPS khi ba đầu bếp cùng bê hàng một lúc.
+
+## Lượt 91 — nhân viên đi tới quán mà không vào được + ghim món đang bán lên đầu thực đơn
+
+Hai việc, đúng câu người chơi hỏi: *“check ảnh sửa lỗi nhân viên bị kẹt không vào quán được”* và
+*“ghim những món đang bật để nấu lên đầu để đỡ kéo xuống”*.
+
+### ① Nhân viên kẹt ngoài quán
+
+Khi được hỏi rõ, người chơi chọn đúng ca: **“nhân viên đi tới quán nhưng không vào được, đứng ngoài mãi
+hoặc biến mất”**.
+
+Dò ra hai lỗi cộng dồn trong `src/game/npc.ts` + `src/game/stall.ts`:
+
+- **Đường vào sau quầy không có lối vòng.** Bậc 1–4 chỉ có thân quầy. Người ghé xin việc / người vào ca có
+  điểm làm việc **sau** quầy (`helperSpot()`), nhưng `goto()` nối đường đi thẳng từ vỉa hè vào — đoạn cuối
+  cắt xuyên thân quầy. `resolveNpcWalls()` đẩy họ ra mỗi khung hình, thành ra đứng dậm chân trước quầy.
+  Nay `unstuck()` xử lý cả bậc 1–4: nếu đích ở phía sau mà đang đứng phía trước (hoặc ngược lại), chèn hai
+  điểm **vòng qua đầu quầy** (`localPos(side, lz)` → `localPos(side, z0 - 0,75)`), đúng như người thật đi
+  vòng qua quầy. Kẹt lọt trong thân quầy cũng được lùi ra đầu quầy rồi đi tiếp.
+- **Bị “đi lạc” rồi mất hút.** Bộ tự-cứu cũ: kẹt 2 nhịp là `n.pi++` hoặc **đổi sang lộ trình ngẫu nhiên**
+  (`route(destFor(...))`) — với người đang có hẹn (`onArrive`) thì hàm hẹn **không bao giờ chạy**: hộp thoại
+  xin việc không hiện, `offerNpc` treo lại, người thì đi đâu mất. Nay ai có `onArrive` mà kẹt **3 nhịp**
+  thì `forceArrive()`: đặt sát điểm hẹn (nếu chỗ đó đi được) rồi **gọi hàm hẹn** — việc hẹn chạy tiếp thay
+  vì treo. Đồng thời `offerHelper` có đồng hồ: người xin việc đi/chờ quá **45 giây** thì đi, quán hẹn
+  người khác sau (trước đây `offerNpc` treo khiến quán không bao giờ nhận thêm người xin việc).
+- Thêm `StallSys.testWalkIn()` + mục menu ẩn **“Thử nhân viên đi vào quán”** để nhìn bằng mắt.
+
+Đo bằng probe `tools/probe/steps/nhanvien91.mjs` (sạp bậc 2 ở cổng công viên, người đứng trước quầy nhận
+điểm hẹn sau quầy): trước khi sửa, người đó kẹt ở 2,03 m và không bao giờ tới; sau khi sửa **tới nơi sau
+13,8 giây** (đi vòng qua đầu quầy). Ca thứ hai — đứng lọt giữa thân quầy — tới nơi sau **10,6 giây**.
+
+### ② Ghim món đang bán lên đầu thực đơn
+
+`menuForPanel(g)` (sim) trả món đã học, **món đang bật bán lên trước**, món chưa bật theo sau, trong mỗi
+nhóm giữ nguyên thứ tự cũ (không nhảy loạn khi vẽ lại). `panels.ts` dùng hàm này cho tab Thực đơn và ghi
+một dòng hướng dẫn. Có 60 món đã học nên trước đây món đang bán dễ chìm giữa danh sách.
+
+### Kiểm chứng
+
+`npm test` **1070/1070 (94 tệp)** · `tsc` sạch · `npm run build` + `build:pages` sạch ·
+probe `steps/nhanvien91.mjs` `errors: none`: người đi vào quầy tới nơi (13,8 s; ca kẹt trong quầy 10,6 s),
+thực đơn bảng Quầy xếp “Trà đá”, “Cơm tấm sườn nướng” (hai món đang bật) lên đầu, tổng 10 dòng.
+
+### Chưa kiểm được ở môi trường này
+
+Chưa gặp lại đúng cảnh trong ảnh của người chơi (người trông coi chi nhánh đứng trong quán bậc 6/7) — mới
+đo được đường đi vào quầy bậc 1–4 và ca kẹt trong thân quầy. Cần người chơi xác nhận lại trên ván thật.

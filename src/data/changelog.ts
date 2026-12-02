@@ -13,6 +13,15 @@ export interface LogEntry {
 
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 91',
+    tag: 'Sửa cảnh nhân viên đi tới quán mà đứng ngoài mãi không vào được, và ghim món đang bán lên đầu thực đơn cho khỏi phải lăn chuột tìm',
+    items: [
+      'NHÂN VIÊN VÀO QUÁN ĐƯỢC RỒI: người ghé xin việc, người vào ca phải đứng sau quầy, nhưng đường đi thẳng từ vỉa hè lại đâm vào thân quầy — họ bị đẩy ra liên tục, đứng ngoài mãi rồi bị “đi lạc” sang chỗ khác (nhìn như biến mất). Nay họ vòng qua đầu quầy như người thật, còn kẹt quá ba nhịp là được dẫn thẳng tới chỗ hẹn để việc hẹn chạy tiếp.',
+      'KHÔNG CÒN CẢNH CHỜ VÔ VỌNG: người xin việc đứng chờ quá 45 giây mà không vào được quầy thì đi, quán hẹn người khác ghé sau — trước đây họ treo lại khiến quán không bao giờ nhận thêm người xin việc nữa.',
+      'GHIM MÓN ĐANG BÁN LÊN ĐẦU THỰC ĐƠN: bảng Quầy › Thực đơn giờ xếp món đang bật bán lên trước, món chưa bật theo sau (trong mỗi nhóm vẫn giữ thứ tự cũ). Học tới 60 món rồi vẫn tìm được món đang bán trong một cái liếc mắt, chỉnh giá không phải lăn chuột.',
+    ],
+  },
+  {
     v: 'Lượt 90',
     tag: 'Có nút bật “tự đi chợ” (khỏi phải giao tay mỗi lần kho cạn) và thuê được đầu bếp riêng cho từng chi nhánh — tự bê món nấu sẵn sang, khay cạn thì tự nấu mẻ mới',
     items: [
@@ -110,18 +119,6 @@ export const CHANGELOG: LogEntry[] = [
       'Kim lực chạy chậm một nửa (2,2 giây mỗi chiều thay vì 1,1) nên canh tay dễ hơn nhiều.',
       '“Ngồi uống nước, coi người ta chơi” giờ mở hẳn MỘT VÁN COI: chú Chín tự canh cơ sáu lượt, mình ngồi ghế xem rồi mới tính tiền nước — trước đây bấm xong chỉ thấy trừ tiền.',
       'Bấm “Bỏ ra” giữa ván thì được trả lại tiền bàn (ván coi thì trả lại tiền nước); nếu ván không mở được vì lỗi gì đó cũng hoàn tiền và báo rõ, không im lặng mất tiền.',
-    ],
-  },
-  {
-    v: 'Lượt 79',
-    tag: 'Bốn quán ốc, kho lạnh, đồ cũ và bida rời khỏi dãy hàng dưới gầm cầu — mỗi quán về thay một căn nhà cũ trên mặt tiền phố',
-    items: [
-      'QUÁN ỐC CÔ BẢY dọn về một căn nhà mặt tiền Xóm Lao Động (cạnh đường ra gầm cầu): cửa cuốn, biển xanh, quầy ba nồi ốc sát mặt tiền và sáu bàn nhựa đỏ phía trong — khách ăn ốc ngồi thật.',
-      'KHO LẠNH BÌNH MINH về toà kho cũ ở khu Kho Bãi: mặt tiền rộng gần 10 m, quầy cân cá sát cửa, hai buồng lạnh inox phía sau, thùng xốp và đá cây dọc lối đi.',
-      'SẠP ĐỒ CŨ ANH TƯ về một căn nhà ở Khu Dân Cư gần vựa ve chai: quầy bày tivi, quạt, radio cũ, hai dãy giá treo đồ hai bên và chiếc xe đạp cũ dựng phía sau.',
-      'CLB BIDA HẠNG NHẤT về căn nhà rộng nhất dãy mặt tiền Phố Trung Tâm: quầy tính giờ ngay cửa, hai bàn bida nỉ xanh có đèn thả trần và kệ gậy dọc vách.',
-      'Bốn căn nhà cũ ở bốn chỗ đó đã bị xoá hẳn để lấy đất dựng quán — không còn dãy hàng ngang dưới gầm cầu nữa; chỉ BUFFET BĂNG CHUYỀN 99K ở lại gầm cầu như cũ.',
-      'Menu ẩn có thêm bốn mục đi nhanh tới từng quán mới, cả bốn đều đứng ngoài hè nhìn vô chứ không thả bạn vào giữa đống bàn ghế.',
     ],
   },
 ];

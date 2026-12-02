@@ -12,19 +12,22 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     expect(nums).toEqual(sorted);              // bản mới nhất ở trên cùng
     expect(new Set(nums).size).toBe(nums.length);
   });
-  it('bản mới nhất là bản vừa làm xong (lượt 90 — tự đi chợ, đầu bếp chi nhánh)', () => {
+  it('bản mới nhất là bản vừa làm xong (lượt 91 — nhân viên vào quán, ghim món đang bán)', () => {
     const entry = (v: string) => {
       const e = CHANGELOG.find((x) => x.v === v);
       expect(e, `thiếu bản ${v}`).toBeTruthy();
       return e!;
     };
     const top = CHANGELOG[0];
-    // Lượt 90: người chơi xin nút tự đi chợ + một đầu bếp tự nấu/tiếp hàng ở các chi nhánh.
-    expect(top.v).toBe('Lượt 90');
-    expect(top.items.some((t) => /tự đi chợ/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /đầu bếp chi nhánh/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /400\.000|chặn ví/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /86 %|vụng hơn/i.test(t))).toBe(true);
+    // Lượt 91: người chơi báo nhân viên đứng ngoài quán mãi, và xin ghim món đang bật lên đầu thực đơn.
+    expect(top.v).toBe('Lượt 91');
+    expect(top.items.some((t) => /vào quán|sau quầy|vòng qua đầu quầy/i.test(t))).toBe(true);
+    expect(top.items.some((t) => /ghim món đang bán/i.test(t))).toBe(true);
+    expect(top.items.some((t) => /45 giây/i.test(t))).toBe(true);
+    // Bản Lượt 90 vẫn còn nguyên nội dung (tra theo số bản, không theo vị trí).
+    const l90 = entry('Lượt 90');
+    expect(l90.items.some((t) => /tự đi chợ/i.test(t))).toBe(true);
+    expect(l90.items.some((t) => /đầu bếp chi nhánh/i.test(t))).toBe(true);
     // Bản Lượt 89 vẫn còn nguyên nội dung nhóm A (tra theo số bản, không theo vị trí).
     const l89 = entry('Lượt 89');
     expect(l89.items.some((t) => /ba chi nhánh/i.test(t))).toBe(true);
@@ -53,10 +56,8 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     // không được làm gãy bài kiểm thử này nữa).
     expect(entry('Lượt 80').items.some((t) => /bida/i.test(t))).toBe(true);
     expect(entry('Lượt 80').items.some((t) => /20%/.test(t))).toBe(true);
-    expect(entry('Lượt 79').items.some((t) => /ốc/i.test(t))).toBe(true);
-    expect(entry('Lượt 79').items.some((t) => /mặt tiền/i.test(t))).toBe(true);
-    // Bản cũ nhất còn giữ được là Lượt 79 (quá 8 bản thì bản già nhất tự rơi ra).
-    expect(entry('Lượt 79').items.length).toBeGreaterThan(0);
+    // Bản cũ nhất còn giữ được là Lượt 80 (quá 8 bản thì bản già nhất tự rơi ra).
+    expect(entry('Lượt 80').items.length).toBeGreaterThan(0);
     // Lượt 87: nhật ký chỉ giữ 8 bản gần nhất, nên bản Lượt 76 rơi ra khỏi danh sách — không tra nó nữa.
     // Điều còn phải canh là: bản đã bỏ dải thanh thì nhật ký không quảng cáo lại giao diện Android (dưới đây).
     // Người chơi đã bảo bỏ dải thanh ⇒ nhật ký không được quảng cáo lại giao diện Android nữa.
