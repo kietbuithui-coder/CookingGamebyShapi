@@ -247,6 +247,41 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 90', id: 'mx_tu_di_cho', tone: 'green',
+      label: '① Bật/tắt “tự đi chợ” trong bảng giao việc',
+      sub: 'Kho sắp hết + có người rảnh là tự giao chuyến (một chuyến ≤ 400.000₫, chỉ khi ví còn gấp ba lần tiền chuyến). Bấm để bật rồi mở bảng Giao đi chợ xem công tắc.',
+      run: () => {
+        const g = ctx.g;
+        if (!R.canAutoErrand(g)) { ctx.ui.panel('errand'); toast('Chưa có ai rảnh để đi chợ — thuê phụ quầy hoặc bếp trước đã.', 'warn', 'bag', true); return; }
+        const on = !R.autoErrandOn(g);
+        R.setAutoErrand(g, on);
+        ctx.ui.panel('errand');
+        toast(on ? 'Đã bật tự đi chợ — kho sắp hết là người rảnh tự đi mua.' : 'Đã tắt tự đi chợ.', 'info', 'bag', true);
+      },
+    },
+    {
+      since: 'Lượt 90', id: 'mx_dau_bep_cn', tone: 'yellow',
+      label: '② Đầu bếp chi nhánh: tự tiếp hàng + tự nấu mẻ mới',
+      sub: 'Dựng sẵn chuỗi + chi nhánh có người trông coi + đầu bếp, bày 12 phần sẵn ở quầy chính rồi bấm để xem đầu bếp bê hàng sang và nấu thêm khi khay cạn',
+      run: () => {
+        setupChain();
+        const g = ctx.g;
+        if (!g.branches.length) R.openBranch(g, 'cho');
+        const i = 0;
+        if (!g.branches[i]?.keeper) R.hireKeeper(g, R.keeperCandidate(g), i);
+        if (!g.branches[i]?.chef) R.hireChef(g, R.chefCandidate(g, i), i);
+        g.flags[`chefNext${i}`] = 0;
+        const b = g.branches[i];
+        if (b && b.ready.reduce((a, r) => a + r.n, 0) < R.BRANCH_CHEF_FULL) {
+          g.stall.ready.push({ rid: 'tra_da', n: 12, q: 0.92, cost: 3000, at: g.min });
+        }
+        const r = R.branchChefTick(g);
+        ctx.stall.refresh();
+        ctx.ui.panel('branch');
+        toast(`Đầu bếp ${b?.chef?.name ?? '?'} vừa bê ${r.moved} phần sang chi nhánh, tự nấu thêm ${r.cooked} phần.`, 'good', 'heart', true);
+      },
+    },
+    {
       since: 'Lượt 89', id: 'mx_ba_chi_nhanh', tone: 'green',
       label: '① Bậc 7 mở được ba chi nhánh — dựng sẵn cả ba để thử',
       sub: 'Lên chuỗi cửa hàng, thuê chợ + phố văn phòng + công viên, mỗi chỗ một người trông, rồi mở Sổ chi nhánh xem ba thẻ và app Quản lý cửa hàng trên điện thoại',

@@ -1488,6 +1488,41 @@ export function errandTick(g: Game, dm: number, _R?: RNG): Errand[] {
   }
   return done;
 }
+// ───────────────── LƯỢT 90 — NÚT “TỰ ĐI CHỢ” ─────────────────
+/**
+ * Người chơi xin *“thêm nút bật tự đi chợ nếu chưa có”*. Trước đây mỗi lần kho cạn đều phải mở bảng,
+ * chọn món, bấm giao — ba việc lặp lại cả ngày. Nay bật một công tắc: hễ kho sắp hết (món đang bán còn
+ * nấu được ≤ 1 phần) mà có người rảnh thì tự giao đúng chuyến như bấm tay.
+ * Có chặn ví: một chuyến không quá `AUTO_ERRAND_BUDGET`, và phải còn gấp ba lần tiền chuyến trong ví.
+ */
+export const AUTO_ERRAND_BUDGET = 400000;
+/** Có ai đang rảnh để đi chợ không (chưa có chuyến nào của người đó). */
+export const canAutoErrand = (g: Game): boolean => ([0, 1, 2, 3] as const).some((sl) => canErrand(g, sl));
+export const autoErrandOn = (g: Game): boolean => g.flags.autoErrand === 1;
+/** Bật/tắt tự đi chợ. Trả về false khi chưa có người nào đi được (để UI nói lý do). */
+export function setAutoErrand(g: Game, on: boolean): boolean {
+  if (on && !canAutoErrand(g)) return false;
+  g.flags.autoErrand = on ? 1 : 0;
+  bus.emit('save', 'tu di cho');
+  return true;
+}
+/**
+ * Nhịp tự đi chợ (gọi từ `advance`, 15 phút một lần): kho sắp hết + có người rảnh + đủ tiền an toàn
+ * ⇒ giao chuyến “đủ nguyên liệu cho 6 món đang bán”. Trả về chuyến vừa giao, hoặc null.
+ */
+export function autoErrandTick(g: Game): Errand | null {
+  if (!autoErrandOn(g) || g.errands.length) return null;
+  const menu = menuOf(g);
+  if (!menu.length || lowStockCount(g) <= 0) return null;
+  const slot = ([0, 1, 2, 3] as const).find((sl) => canErrand(g, sl));
+  if (slot === undefined) return null;
+  const quote = errandQuote(g, errandPlanForAll(g, menu.slice(0, 6)));
+  if (!quote.lines.length || quote.total > AUTO_ERRAND_BUDGET) return null;
+  if (g.cash < quote.total * 3) return null;
+  const e = startErrand(g, slot, quote.lines, quote.total);
+  if (e) toast(`${e.who} tự đi chợ (bạn bật tự động): ${e.lines.length} loại, ${money(e.total)}, về sau ${e.legs} phút.`, 'info', 'bag');
+  return e;
+}
 /** Toạ độ người làm đang đứng trong chuyến đi chợ (để vẽ NPC đi bộ), `null` nếu không có chuyến. */
 export function errandSpot(g: Game, e: Errand): { x: number; z: number } {
   const a = SPOTS.find((s) => s.id === 'cho') ?? SPOTS[0];
@@ -1822,7 +1857,7 @@ export function openBranch(g: Game, spot: string, takenByStall = false): Branch 
   // đặt cọc một ngày thuê — nói trước, trừ trước, đúng kiểu chợ.
   if (!spend(g, site.rent, 'fees')) return null;
   const b: Branch = {
-    spot, since: g.day, rent: site.rent, keeper: null, ready: [], open: true,
+    spot, since: g.day, rent: site.rent, keeper: null, chef: null, ready: [], open: true,
     led: { revenue: 0, tips: 0, sold: 0, customers: 0, lost: 0, fees: 0, wage: 0, loss: 0 },
     tot: { revenue: 0, tips: 0, sold: 0, days: 0 }, hist: [],
   };
@@ -1845,6 +1880,117 @@ export function hireKeeper(g: Game, d: HelperDef = keeperCandidate(g), i = 0): b
   b.keeper = { name: d.name, fem: d.fem, face: d.face, hairStyle: d.hairStyle, shirt: d.shirt, pants: d.pants, hair: d.hair, skin: d.skin, wage: d.wage, since: g.day, paid: g.day, hired: true };
   bus.emit('save', 'thue trong coi');
   return true;
+}
+// ───────────────── LƯỢT 90 — ĐẦU BẾP CHI NHÁNH: TỰ TIẾP HÀNG, TỰ NẤU ─────────────────
+/**
+ * Người chơi xin: *“thêm một đầu bếp tự sơ chế/nấu đồ ở các chi nhánh”*. Trước đây chi nhánh chỉ bán
+ * những gì người chơi tự bê sang, nên ba chi nhánh là ba lần chạy tay mỗi ngày. Nay thuê được đầu bếp
+ * cho từng chi nhánh: anh/chị ta lấy món đã nấu sẵn ở quầy chính bê sang khay chi nhánh, thiếu nữa thì
+ * tự nấu mẻ mới từ kho quầy chính (bếp chính nằm ở quầy, chi nhánh không có bếp riêng).
+ */
+export const CHEF_WAGE = 120000;
+/** Đầu bếp giữ khay chi nhánh ở mức này là thôi (phần). */
+export const BRANCH_CHEF_FULL = 10;
+/** Một mẻ nấu tự động: số phần, và chất lượng trần (nấu vụng hơn người chơi tự canh lửa). */
+export const CHEF_BATCH = 4;
+export const CHEF_Q_MAX = 0.86;
+/** Ứng viên đầu bếp chi nhánh: xoay theo hạt giống + ngày + số chi nhánh đã có người. */
+export function chefCandidate(g: Game, i = 0): HelperDef {
+  const taken = g.branches.map((b) => b.chef?.name).filter(Boolean) as string[];
+  const start = (Math.abs(g.seed) + g.day * 5 + i * 3) % SOUS_POOL.length;
+  for (let k = 0; k < SOUS_POOL.length; k++) {
+    const c = SOUS_POOL[(start + k) % SOUS_POOL.length];
+    if (!taken.includes(c.name)) return c;
+  }
+  return SOUS_POOL[start];
+}
+/** Thuê đầu bếp cho chi nhánh thứ `i`: trả trước một ngày lương như thuê người trông coi. */
+export function hireChef(g: Game, d: HelperDef = chefCandidate(g), i = 0): boolean {
+  const b = g.branches[i];
+  if (!b || b.chef) return false;
+  if (!spend(g, d.wage, 'fees')) return false;
+  b.chef = { name: d.name, fem: d.fem, face: d.face, hairStyle: d.hairStyle, shirt: d.shirt, pants: d.pants, hair: d.hair, skin: d.skin, wage: d.wage, since: g.day, paid: g.day, hired: true };
+  bus.emit('save', 'thue dau bep');
+  return true;
+}
+/** Cho đầu bếp nghỉ: chi nhánh vẫn bán, chỉ là không ai tiếp hàng nữa. */
+export function fireChef(g: Game, i = 0): Helper | null {
+  const b = g.branches[i];
+  const c = b?.chef ?? null;
+  if (b) b.chef = null;
+  bus.emit('save', 'dau bep nghi');
+  return c;
+}
+/** Đầu bếp này có đang làm việc được không (đã thuê + chi nhánh mở). */
+export const branchChefOn = (g: Game, i = 0): boolean => { const b = g.branches[i]; return !!b && !!b.chef && b.open; };
+/** Có đủ nguyên liệu + dụng cụ để đầu bếp nấu `portions` phần món này không. */
+export function chefCanCook(g: Game, r: RecipeDef, portions = CHEF_BATCH): boolean {
+  if (!canSell(g, r)) return false;
+  if (prepPossible(g, r) < portions) return false;
+  if (missingFor(g, r, 'fin', portions).length) return false;
+  return true;
+}
+/**
+ * Đầu bếp nấu `portions` phần: trừ nguyên liệu ở kho quầy chính (đúng như người chơi nấu tay),
+ * dùng chút nhiên liệu, ra món chất lượng trần `CHEF_Q_MAX`. Trả về số phần ra lò.
+ */
+export function chefCook(g: Game, r: RecipeDef, portions = CHEF_BATCH): number {
+  if (!chefCanCook(g, r, portions)) return 0;
+  const s = g.stall;
+  if (toolsFor(r).includes('bep') && stove(g) && !useFuel(g, 1)) return 0;   // hết gas/than thì nghỉ
+  const c1 = consumePrep(g, r, portions);
+  if (hasPrep(r)) s.preps.push({ rid: r.id, n: portions, q: c1.q, at: absMin(g), cost: c1.cost });
+  const c2 = consumeFinish(g, r, portions);
+  const q = clamp(Math.min(c1.q, c2.q, c2.prepQ) * 0.95, 0.35, CHEF_Q_MAX);
+  const cost = c1.cost + c2.cost;
+  const now = absMin(g);
+  const dst = s.ready.find((x) => x.rid === r.id);
+  if (dst) { const t = dst.n + portions; dst.q = (dst.q * dst.n + q * portions) / t; dst.n = t; dst.cost = (dst.cost * (t - portions) + cost) / t; }
+  else s.ready.push({ rid: r.id, n: portions, q, at: now, cost });
+  return portions;
+}
+/**
+ * Mỗi nhịp (10 phút trong game) với từng chi nhánh có đầu bếp:
+ * ① khay dưới `BRANCH_CHEF_FULL` thì bê món sẵn từ quầy chính sang trước (rẻ, không tốn công nấu);
+ * ② vẫn dưới 4 phần thì chọn 1–2 món đang bán mà kho đủ nguyên liệu, nấu một mẻ rồi bê sang.
+ * Trả về `{ moved, cooked, kinds }` để UI và test đọc được.
+ */
+export function branchChefTick(g: Game): { moved: number; cooked: number; branches: number } {
+  const out = { moved: 0, cooked: 0, branches: 0 };
+  const now = absMin(g);
+  g.branches.forEach((b, i) => {
+    if (!b.chef || !b.open) return;
+    out.branches++;
+    const key = `chefNext${i}`;
+    if (now < (g.flags[key] ?? 0)) return;
+    g.flags[key] = now + 10;
+    const stock = () => b.ready.reduce((a, r) => a + r.n, 0);
+    // ① tiếp hàng từ khay quầy chính (không tốn thêm gì — món đã nằm sẵn trên khay)
+    if (stock() < BRANCH_CHEF_FULL) {
+      for (const rd of [...g.stall.ready]) {
+        const need = BRANCH_CHEF_FULL - stock();
+        if (need <= 0) break;
+        out.moved += moveToBranch(g, rd.rid, Math.min(need, rd.n), i);
+      }
+      g.stall.ready = g.stall.ready.filter((r) => r.n > 1e-6);
+    }
+    // ② vẫn thiếu: tự nấu. Chỉ chọn món đang bán, đủ nguyên liệu, và khay chi nhánh chưa đủ loại.
+    if (stock() >= CHEF_BATCH) return;
+    const kinds = new Set(b.ready.map((r) => r.rid));
+    const menu = menuOf(g)
+      .filter((r) => kinds.has(r.id) || kinds.size < BRANCH_TRAY_CAP)
+      .filter((r) => chefCanCook(g, r, CHEF_BATCH))
+      .sort((a, c) => g.rec[c.id].price - g.rec[a.id].price);   // món đắt lời trước
+    for (const r of menu.slice(0, 2)) {
+      const room = Math.min(CHEF_BATCH, BRANCH_READY_CAP - stock());
+      if (room <= 0) break;
+      const n = chefCook(g, r, Math.min(room, CHEF_BATCH));
+      if (!n) continue;
+      moveToBranch(g, r.id, n, i);
+      out.cooked += n;
+    }
+  });
+  return out;
 }
 /** Cho người trông coi nghỉ việc: chi nhánh đóng cửa nhưng vẫn giữ mặt bằng. */
 export function fireKeeper(g: Game, i = 0): Helper | null {
@@ -1974,6 +2120,11 @@ function branchNewDayOne(g: Game, b: Branch): void {
   if (b.keeper) {
     if (spend(g, b.keeper.wage, 'fees')) { b.keeper.paid = g.day; b.led.wage += b.keeper.wage; }
     else { const n = b.keeper.name; b.keeper = null; b.open = false; toast(`${n} nghỉ vì chưa có lương — chi nhánh đóng cửa.`, 'bad', 'heart', true); }
+  }
+  // lượt 90: lương đầu bếp chi nhánh — thiếu tiền thì nghỉ, chi nhánh vẫn bán tiếp bằng hàng còn trên khay
+  if (b.chef) {
+    if (spend(g, b.chef.wage, 'fees')) { b.chef.paid = g.day; b.led.wage += b.chef.wage; }
+    else { const n = b.chef.name; b.chef = null; toast(`Đầu bếp ${n} nghỉ vì chưa có lương — chi nhánh không ai tiếp hàng nữa.`, 'bad', 'heart', true); }
   }
   b.led = { revenue: 0, tips: 0, sold: 0, customers: 0, lost: 0, fees: 0, wage: 0, loss: 0 };
 }
@@ -2184,6 +2335,9 @@ export function advance(g: Game, dm: number, act: Activity, R: RNG = rnd) {
   // LƯỢT 88 — thành tích: kiểm mỗi 15 phút trong game (không kiểm mỗi khung hình cho nhẹ máy yếu).
   const achT = Math.floor(absMin(g) / 15);
   if (g.flags.achT !== achT) { g.flags.achT = achT; announceAchievements(g); }
+  // LƯỢT 90 — tự đi chợ (công tắc) + đầu bếp chi nhánh tự tiếp hàng. Cùng nhịp 15 phút cho nhẹ máy.
+  if (g.flags.autoErrandT !== achT) { g.flags.autoErrandT = achT; autoErrandTick(g); }
+  branchChefTick(g);
 }
 
 // ───────────────────────── Việc vặt & mua bán lặt vặt ─────────────────────────

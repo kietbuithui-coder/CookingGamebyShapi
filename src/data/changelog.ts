@@ -13,6 +13,16 @@ export interface LogEntry {
 
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 90',
+    tag: 'Có nút bật “tự đi chợ” (khỏi phải giao tay mỗi lần kho cạn) và thuê được đầu bếp riêng cho từng chi nhánh — tự bê món nấu sẵn sang, khay cạn thì tự nấu mẻ mới',
+    items: [
+      'NÚT “TỰ ĐI CHỢ” TRONG BẢNG GIAO VIỆC: bật lên thì hễ món đang bán còn nấu được ≤ 1 phần mà có người rảnh là người đó tự xách giỏ đi mua đúng chuyến “đủ nguyên liệu cho 6 món đang bán”. Có chặn ví cho khỏi tiêu hoang: một chuyến không quá 400.000₫, và chỉ tự đi khi trong ví còn gấp ba lần tiền chuyến. Tắt công tắc là quay lại cách cũ, tự tay giao từng chuyến.',
+      'ĐẦU BẾP CHI NHÁNH: sổ chi nhánh có thêm mục thuê đầu bếp cho từng điểm (120.000₫/ngày, trả trước một ngày như thuê người trông coi). Đầu bếp giữ khay chi nhánh ở mức 10 phần: thấy khay vơi là bê món đã nấu sẵn từ quầy chính sang; quầy chính cũng không còn món sẵn thì tự nấu một mẻ 4 phần từ nguyên liệu trong kho quầy chính rồi bê sang. Ba chi nhánh không còn là ba lần chạy tay mỗi ngày.',
+      'NẤU TỰ ĐỘNG THÌ VỤNG HƠN TỰ TAY: món do đầu bếp nấu có điểm chất lượng tối đa 86 % (tự canh lửa thì được 100 %), và vẫn tốn nguyên liệu, tốn gas/than y như mình nấu — không phải món chùa. Đầu bếp cũng chỉ nấu món đã bật bán và đủ dụng cụ, không tự bày món lạ.',
+      'LƯƠNG ĐẦU BẾP TÍNH VÀO SỔ CHI NHÁNH: mỗi ngày trừ đúng một ngày lương, ghi vào cột lương của sổ. Ví không đủ trả thì đầu bếp nghỉ, chi nhánh vẫn bán tiếp bằng hàng còn trên khay chứ không sập quán.',
+    ],
+  },
+  {
     v: 'Lượt 89',
     tag: 'Bậc 7 mở được ba chi nhánh, có bảng thành tích, chủ nợ gọi được từ điện thoại, đặt bàn không còn nhận trùng giờ, và đi chợ biết trời mưa / tự soạn danh sách',
     items: [
@@ -112,16 +122,6 @@ export const CHANGELOG: LogEntry[] = [
       'CLB BIDA HẠNG NHẤT về căn nhà rộng nhất dãy mặt tiền Phố Trung Tâm: quầy tính giờ ngay cửa, hai bàn bida nỉ xanh có đèn thả trần và kệ gậy dọc vách.',
       'Bốn căn nhà cũ ở bốn chỗ đó đã bị xoá hẳn để lấy đất dựng quán — không còn dãy hàng ngang dưới gầm cầu nữa; chỉ BUFFET BĂNG CHUYỀN 99K ở lại gầm cầu như cũ.',
       'Menu ẩn có thêm bốn mục đi nhanh tới từng quán mới, cả bốn đều đứng ngoài hè nhìn vô chứ không thả bạn vào giữa đống bàn ghế.',
-    ],
-  },
-  {
-    v: 'Lượt 78',
-    tag: 'Băng đảng khó lên bậc gấp ba, băng đối diện lấy 30% tiền ngân hàng đúng một lần, và tin xấu của băng giờ có đứa đàn em đi tới tận chỗ bạn',
-    items: [
-      'Đường thăng cấp trong băng dài gấp BA lần: Thằng lính cần 120 uy tín (trước 40), Giữ hàng 360, Thu nợ 780, Cánh tay phải 1.380, Đại ca 2.160. Công việc vẫn trả uy tín y như cũ, nên lên bậc giờ là chuyện của nhiều ngày cày thật.',
-      'BĂNG ĐỐI DIỆN LẤY TIỀN: đang ở trong một băng thì có một lần băng bên kia tới lấy đúng 30% tiền bạn gửi ngân hàng. Chuyện này xảy ra MỘT LẦN trong cả ván, có thông báo rõ số tiền mất; tiền mặt trong túi thì không bị mó.',
-      'Tin xấu của băng không còn là hộp thoại từ trên trời: mỗi lần bị hỏi thăm đều có một đứa đàn em ăn mặc kiểu giang hồ đi bộ từ trong hẻm tới đứng trước mặt bạn rồi mới mở chuyện.',
-      'Bậc trong băng của bản lưu cũ bị tính sai ở bản trước, nên lần vào game này bạn được đưa về Đàn em mới (bậc 1) và có thông báo nói rõ lý do — uy tín giữ nguyên, chỉ mất bậc.',
     ],
   },
 ];

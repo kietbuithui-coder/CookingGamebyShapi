@@ -20,7 +20,10 @@ describe('AGENTS.md — bản đồ dự án cho người/agent mới vào', () 
     // Bắt các đường dẫn trong dấu `…` như `src/sim/rules.ts`; bỏ qua mẫu có `*` (glob) và URL.
     const paths = [...agents.matchAll(/`((?:src|tests|tools|docs)\/[A-Za-z0-9_./-]+)`/g)].map((m) => m[1]);
     expect(paths.length).toBeGreaterThan(20);
-    const missing = [...new Set(paths)].filter((p) => !existsSync(p));
+    // Thư mục ĐẦU RA của probe (`out/`) nằm trong .gitignore và chỉ được tạo ở lần chạy đầu tiên,
+    // nên bản sao mới (hoặc sandbox vừa dọn thư mục đầu ra) không có nó — không phải tài liệu sai.
+    const OUTPUT_DIRS = ['tools/probe/out/'];
+    const missing = [...new Set(paths)].filter((p) => !OUTPUT_DIRS.includes(p) && !existsSync(p));
     expect(missing, `bản đồ nhắc tệp không còn: ${missing.join(', ')}`).toEqual([]);
   });
 

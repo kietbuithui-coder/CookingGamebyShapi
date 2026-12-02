@@ -10,10 +10,10 @@ chuỗi cửa hàng (chi nhánh thứ hai, người trông coi, sổ từng đi�
 
 ---
 
-## 0b. Rà lại ngày 2026-12-02 — sau lượt 89 (nhánh `arena/9f193f91-cookinggamebyshapi`, PR #71 đang chờ)
+## 0b. Rà lại ngày 2026-11-29 — sau lượt 90 (nhánh `arena/9f193f91-cookinggamebyshapi`)
 
-Trạng thái đo được: **1037 bài kiểm thử / 90 tệp xanh**, `tsc` sạch, `build` + `build:pages` sạch,
-probe `chinhanh88.mjs` báo `errors: none`.
+Trạng thái đo được: **1065 bài kiểm thử / 93 tệp xanh**, `tsc` sạch, `build` sạch,
+probe `dauchep90.mjs` (8 bước, bấm nút thật trong bảng) báo `errors: none`.
 
 ### Vừa xong sau lần rà trước (đừng làm lại)
 
@@ -24,6 +24,7 @@ probe `chinhanh88.mjs` báo `errors: none`.
 | 86 | Menu ẩn có nhóm **“Dựng quán thật để thử”**: dựng hộ bậc 3/4/6/7, bày 6 khay, mở bán ngay, không cộng tiền, không đổi giờ | `tests/devpoints.test.ts` |
 | 87 | Sửa “game chớp tắt liên tục”: vòng tự-chữa khi tải chỉ mở lại 1 lần/60 giây; Vite bỏ qua `dist/`, `docs/`, `out/`; khung xem trước dùng bản build tĩnh | `tests/boot47.test.ts`, `tests/tailai82.test.ts`, `tools/probe/heal.mjs` |
 | 88 | `AGENTS.md` + `tests/agents.test.ts` (tệp chỉ đường cho người sửa sau) | `tests/agents.test.ts` |
+| 90 | **Tự đi chợ bằng một nút** (`setAutoErrand`/`autoErrandTick`, chặn ví 400k & gấp ba lần tiền chuyến) · **đầu bếp riêng cho từng chi nhánh** (`Branch.chef`, `hireChef`/`fireChef`, `branchChefTick`: bê món sẵn sang khay, khay cạn thì tự nấu mẻ 4 phần chất lượng trần 86 %, lương 1 ngày) · **sửa nút chết**: nút sổ chi nhánh (thuê/cho nghỉ, chuyển món, đóng–mở, trả mặt bằng) và “Gọi chủ nợ” từng đăng ký trong bảng khác nên bấm không ăn; nút “Nhận thêm khách đặt bàn” chưa từng có hàm | `tests/dauchep90.test.ts`, `tests/tudicho90.test.ts`, `tests/panelacts90.test.ts`, probe `steps/dauchep90.mjs` |
 | 89 | **Nhóm A**: nhiều chi nhánh (3 điểm, sổ từng thẻ, `g.branches` + getter `branch`, 3D nhiều quầy, app liệt kê đủ dòng) · bảng thành tích 15 mốc (`data/achieve.ts`, `sim/achieve.ts`, tab Sổ tay) · chủ nợ vào danh bạ + khất nợ từ điện thoại · đặt bàn chặn trùng giờ/quá cỡ + cỡ bàn tối đa · đi chợ: mưa/kẹt xe/cấm đường làm chuyến lâu, mặc cả hộ, tự soạn danh sách | `tests/chinhanh88.test.ts`, `tests/thanhtich88.test.ts`, `tests/nodien88.test.ts`, `tests/datban88.test.ts`, `tests/dicho89.test.ts`, probe `steps/chinhanh88.mjs` |
 
 ### Nên làm tiếp, theo thứ tự này
@@ -32,6 +33,7 @@ probe `chinhanh88.mjs` báo `errors: none`.
 |---|---|---|---|
 | ~~1~~ | ~~**Bậc 7: nhiều chi nhánh + quản lý từ điện thoại**~~ — **XONG lượt 89** (3 chi nhánh, sổ từng thẻ, app liệt kê `branch`/`branch2`/`branch3`) | — | — |
 | ~~2~~ | ~~**Nhắc nợ qua điện thoại**~~ — **XONG lượt 89** (chủ nợ tự vào danh bạ, khất nợ lùi hạn) | — | — |
+| ~~2b~~ | ~~**Đầu bếp/mua đồ tự động cho chi nhánh**~~ — **XONG lượt 90** (đầu bếp bê + tự nấu, công tắc tự đi chợ) | — | — |
 | 3 | **Lưu đám mây** (§6) | Xoá dữ liệu trình duyệt là mất sạch bản lưu — rủi ro thật với người chơi thật. Cần quyết định: tài khoản? mã hoá? | vừa |
 | 4 | **Tách gói JS (~1,57 MB)** (§6) | Chậm lần mở đầu trên máy yếu; tách phần dựng thành phố khỏi giao diện | vừa |
 | 5 | **Chơi thử dài + cân chỉnh** (§7) | Không thay được bằng test: nhịp kiếm vốn ngày đầu, độ khó mini-game | cần người chơi |

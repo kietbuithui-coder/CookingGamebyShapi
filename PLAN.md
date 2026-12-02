@@ -2544,3 +2544,60 @@ sổ, trả mặt bằng cái giữa thì chỉ số dồn đúng, tab Thành t�
 
 Chơi thử dài xem ba chi nhánh có làm game quá dễ kiếm tiền không (cần người chơi thật), và FPS khi đứng
 giữa ba quầy cùng lúc trên máy yếu.
+
+## Lượt 90 — nút “tự đi chợ” + một đầu bếp riêng cho từng chi nhánh
+
+Người chơi: *“sau đó hãy thêm tính nút bật tự đi chợ nếu chưa có”* và *“thêm một đầu bếp tự sự chế/mua đồ ở
+các chi nhánh”* — hiểu là **để máy tự lo việc ở chi nhánh**, hai mảnh: mua nguyên liệu và nấu/tiếp hàng.
+
+### ① `setAutoErrand` / `autoErrandTick` (rules.ts)
+
+- Công tắc chỉ là một số trong `flags.autoErrand` (1/0) ⇒ vào bản lưu, không cần đổi `state.ts`.
+- `advance` gọi `autoErrandTick` **mỗi 15 phút** (`flags.autoErrandT` giữ mốc thời gian 15 phút gần nhất) chứ
+  không mỗi khung hình: chuyến đi chợ dài hàng chục phút, gọi liên tục là bắn hàng trăm `startErrand`.
+- Chỉ tự giao khi: có người rảnh (`canErrand`), kho thật sự sắp hết (`lowStockCount > 0`), không có chuyến
+  đang chạy, chuyến ≤ `AUTO_ERRAND_BUDGET = 400.000₫`, và **ví còn ≥ 3 × tiền chuyến** — máy không được tiêu
+  tới đồng cuối rồi để người chơi hết tiền đóng thuê. `canAutoErrand` lo phần “có người rảnh”, UI dùng lại
+  chính hàm đó để nút hiện đúng trạng thái.
+
+### ② Đầu bếp chi nhánh (`Branch.chef: Helper | null`)
+
+- Song song `keeper`: `chefCandidate/3` (lấy từ `SOUS_POOL`, tránh trùng tên giữa các chi nhánh),
+  `hireChef` trả trước một ngày lương (`CHEF_WAGE = 120.000₫` theo `wage` của người đó), `fireChef`,
+  `chefCanCook` = món đang bán + đủ dụng cụ + đủ nguyên liệu cho cả mẻ + còn nhiên liệu.
+- `branchChefTick(g)` chạy trong `advance`, mỗi chi nhánh tự nghỉ **10 phút** (`flags.chefNext{i}`):
+  khay dưới `BRANCH_CHEF_FULL = 10` thì bê món đã nấu sẵn từ khay quầy chính sang (không tốn gì);
+  vẫn dưới `CHEF_BATCH = 4` thì tự nấu một mẻ 4 phần từ **kho quầy chính** (trừ nguyên liệu + 1 đơn vị
+  nhiên liệu y như nấu tay), chất lượng trần `CHEF_Q_MAX = 0,86` vì “nấu hộ thì vụng hơn tự tay”, rồi bê
+  thẳng sang khay chi nhánh. Lương trừ trong `branchNewDay`; ví không đủ thì đầu bếp nghỉ, chi nhánh vẫn bán.
+- Vì sao nấu ở bếp chính: chi nhánh chỉ có mặt bằng + khay, không có bếp/kho. Đầu bếp **đi lấy nguyên liệu
+  và bê hàng** — đúng nghĩa “tự sắm đồ, tự nấu, tự tiếp hàng”, chỉ khác là món ra lò ở nơi có bếp.
+
+### ③ Lỗi nút chết phát hiện khi chạy probe (quan trọng)
+
+Probe bấm thật vào nút “Thuê” trong sổ chi nhánh và **không có gì xảy ra**. Truy ra: các `acts` của sổ chi
+nhánh (`hireKeeper`, `fireKeeper`, `hireChef`, `fireChef`, `toBranch`, `fromBranch`, `toggleBranch`,
+`closeBranch`) được đăng ký **bên trong nhánh `if (name === 'stall')`** của bảng khác; bảng “Chi nhánh”
+tra `acts[...]` ra `undefined` nên bỏ qua im lặng. Cùng bệnh: “Gọi chủ nợ” trong bảng Nợ ở bảng Quầy. Nút
+“Nhận thêm khách đặt bàn” thì **chưa từng có** hàm xử lý.
+
+- Chuyển các `acts` đó lên cấp ngoài cùng (trước mọi `if (name === …)`), kèm ghi chú vì sao.
+- `acts.findBook` mới: nhận **một lần** mọi đơn đang chờ (khác công tắc “bếp trưởng tự duyệt” là nhận suốt),
+  báo rõ nhận được mấy bàn hoặc vì sao không nhận được.
+- `tests/panelacts90.test.ts` đọc thẳng `src/ui/panels.ts`: mọi `data-a` trong mỗi bảng phải có hàm xử lý mà
+  bảng đó **nhìn thấy** (khai ở cấp ngoài cùng, trong object literal `acts`, trong chính bảng đó, hoặc xử lý
+  riêng trong trình bắt sự kiện). Đã thử cố tình đẩy `hireChef` vào lại trong bảng `stall` ⇒ test báo đúng
+  `branch:hireChef`.
+
+### Kiểm chứng
+
+`npm test` **1065/1065 (93 tệp)** · `tsc` sạch · `npm run build` sạch · probe `tools/probe/steps/dauchep90.mjs`
+(`errors: none`, 8 bước): bấm nút Thuê đầu bếp trong sổ (trả 95.000₫, tên hiện ngay), đầu bếp bê **10 phần**
+từ quầy chính sang khay chi nhánh, quầy hết món thì tự nấu **4 phần bắp nướng chất lượng 0,86 = trần**, bật
+công tắc tự đi chợ (nút đổi thành “Đang bật — bấm để tắt”), tua 20 phút thì tự sinh chuyến của “Bé Tí”
+(11 mặt hàng, 119.099₫), tua tiếp thì hàng về kho và **không bị trừ tiền lần hai**.
+
+### Chưa kiểm được ở môi trường này
+
+Chơi thử dài xem đầu bếp chi nhánh có làm bậc 7 quá nhàn (một lần bấm là ba chi nhánh tự chạy) không — cần
+người chơi thật; và FPS khi ba đầu bếp cùng bê hàng một lúc.
