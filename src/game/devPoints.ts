@@ -247,6 +247,17 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 87', id: 'mx_het_chop_tat', tone: 'green',
+      label: '① Hết cảnh game tự tắt rồi bật lại liên tục',
+      sub: 'Sửa đúng lỗi người chơi gặp ở màn hình chính: lần tải hỏng giờ chỉ tự mở lại MỘT lần trong 60 giây rồi đứng yên ở bảng “Chưa mở được game” (nút Thử lại / Sửa lỗi tải) — không còn nhấp nháy. Bấm để nghe lại cách kiểm tra.',
+      run: () => {
+        toast('Lỗi “game chớp tắt liên tục” đã sửa ở phần TẢI TRANG: tự mở lại tối đa một lần trong 60 giây, '
+          + 'sau đó đứng yên ở bảng báo lỗi; lúc mở lại có dòng “Đang mở lại game…”. Muốn tự thử: bật chế độ offline '
+          + 'của trình duyệt rồi tải lại — chỉ được đúng một lần tự mở lại, sau đó là bảng lỗi đứng yên. '
+          + 'Chi tiết ở Cài đặt › Nhật ký phát triển.', 'good', 'book', true);
+      },
+    },
+    {
       since: 'Lượt 84', id: 'mx_viec_bang_gia', anchor: 'v_shark', tone: 'yellow',
       label: '① Sổ việc băng: giá công đã hạ',
       sub: 'Tới đại ca xem lại sổ việc — canh kho 25.000₫/45 phút, bốc hàng 42.000₫/60 phút, chở hàng 68.000₫/75 phút, giữ hàng 52.000₫/2 tiếng, thu nợ 84.000₫/90 phút; một ngày hai ca cộng thưởng cảnh còn ~137–227 nghìn thay vì 295–508 nghìn',

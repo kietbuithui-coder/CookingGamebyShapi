@@ -11,8 +11,15 @@ export interface LogEntry {
   items: string[];
 }
 
-/** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
+  {
+    v: 'Lượt 87',
+    tag: 'Hết cảnh game tự tắt rồi bật lại: lần tải hỏng chỉ tự mở lại một lần trong 60 giây, sau đó đứng yên ở bảng báo lỗi để bạn bấm “Thử lại”',
+    items: [
+      'GAME KHÔNG CÒN TỰ KHỞI ĐỘNG LẠI LIÊN TỤC: người chơi báo đang ở màn hình chính thì game tự mở lại hết lần này tới lần khác. Dò ra: cái cờ chống lặp chỉ là một ô nhớ “đã thử hay chưa”. Khi trang chạy trong khung xem trước (hoặc trình duyệt chặn ô nhớ đó), cờ mất, lần tải sau lại thấy “chưa thử” nên tự chữa tiếp — màn hình nhấp nháy như bị bật tắt. Nay game nhớ MỐC THỜI GIAN của lần tự chữa gần nhất và chỉ cho tự mở lại MỘT lần trong 60 giây; quá mức đó thì đứng yên ở bảng “Chưa mở được game”.',
+      'TỰ CHỮA VẪN CỨU ĐƯỢC MÁY GIỮ BẢN CŨ: gặp tệp game tải hỏng (bộ nhớ đệm còn trỏ vào tên tệp đã đổi sau lần cập nhật) thì game vẫn tự xoá đệm rồi mở lại một lần, không phải bấm gì. Chỉ khác là giờ có lời báo “Đang mở lại game…” thay vì màn hình nhấp nháy, và mở được rồi thì mốc được xoá sạch để lần hỏng sau vẫn được cứu.',
+    ],
+  },
   {
     v: 'Lượt 85',
     tag: 'Soát lại cả game: thực đơn nhiều món mới có giá trị, trần sức hút nới lên 300 %, nhà hàng và chuỗi rẻ hơn, không còn món nào lãi dưới 45 %, giá “hợp lý” đổi theo buổi và thời tiết',
@@ -118,16 +125,6 @@ export const CHANGELOG: LogEntry[] = [
       'KHU CHỢ ĐÊM GẦM CẦU ngay cạnh lều của bạn có năm chỗ tương tác được: BUFFET BĂNG CHUYỀN 99K (rộng, đông, có góc học công thức rẻ hơn ngoài tiệm và ca phụ bếp), quán ốc cô Bảy, kho lạnh Bình Minh (hải sản và đá giá sỉ, thu mua cá), sạp đồ cũ anh Tư (bán ve chai giá cao, mua đồ cũ hên xui) và CLB bida Hạng Nhất (chơi ăn thua nhỏ).',
       'Mỗi chỗ trong khu chợ đêm đều có việc làm thêm riêng bằng mini-game canh tay, có bảng hiệu, đèn, bàn ghế và một người bán đứng sau quầy — không phải cái bảng chữ trơ trọi.',
       'Nút trong khung mini-game giờ báo cả lúc NHẢ tay: bấm giữ bằng chuột, bằng ngón tay hay bằng phím cách đều canh kim rồi buông được, chứ không chỉ có chiều bấm xuống.',
-    ],
-  },
-  {
-    v: 'Lượt 76',
-    tag: 'Bỏ dải thanh trên cùng của giao diện Android — bảy nút nổi ở góc phải trở lại như cũ, ở mọi máy',
-    items: [
-      'Dải thanh đen chạy ngang trên cùng màn hình (tiền · ngày giờ · nút ☰) đã bỏ hẳn. Người chơi dặn “không muốn cái thanh ở trên, trả lại như cũ” — dải thanh chiếm một khoảng trời ngay trên đầu và đè lên khung cảnh.',
-      'Bảy nút nổi (Góp ý, Túi đồ, Sổ tay, Điện thoại, Bản đồ, Cài đặt, Cất gánh) hiện lại ở góc phải trên đúng như trước, trên cả điện thoại lẫn máy tính — không còn chia hai kiểu giao diện nữa.',
-      'Ngăn kéo trượt ra và công tắc “Giao diện” trong Cài đặt cũng bỏ theo, cho khỏi còn hai chỗ điều khiển cùng một việc.',
-      'Máy nào từng bật kiểu Android thì lần mở tới bảy nút tự hiện lại; bố cục nút bạn tự kéo xếp vẫn giữ nguyên.',
     ],
   },
 ];

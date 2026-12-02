@@ -2408,3 +2408,43 @@ phí chỗ phải đóng ngày mai.
 Probe `steps/quanthat86.mjs`: menu ẩn hiện 3 nhóm, bấm ③ ra *bậc 6 · đang mở · 26 món · 6 khay/36 phần ·
 39 loại nguyên liệu · sức hút 3,0 · hàng chờ tối đa 18*, và sau ~9 giây chơi thật đã có khách ghé
 (ảnh `out/quanthat86-nha-hang.png.png`).
+
+## Sửa lần 22 — “game chớp tắt liên tục” (lượt 87)
+
+Người chơi báo: *“có lỗi gì đó rồi game chớp tắt liên tục”*. Hỏi lại thì: hiện tượng là **game tự khởi động lại từ đầu**, xảy ra **ngay ở màn hình chính, chưa bấm gì**, khi mở bằng **khung xem trước trong Arena** — và bây giờ đã ổn.
+
+### Đo trước khi sửa (bản build + Playwright)
+
+Năm đường đi của một lượt chơi đều sạch, nên lỗi không nằm trong mô phỏng:
+
+| Kịch bản | Kết quả |
+|---|---|
+| 12 giây trong nhà hàng bậc 6 vừa dựng, đếm `#fade` bật/tắt + đổi `mode` | `fadeFlips: 0`, `modeFlips: 0`, `errors: none` |
+| Chuỗi bậc 7 (30 món, hàng chờ 18) chạy 60 giây | khách tối đa 1 (6 h sáng vắng), 0 toạ độ NaN, `errors: none` |
+| Dựng ③ → ④ → ① liên tiếp | cảnh 50, quầy 7 suốt ba lần — không chồng mesh |
+| Dựng nhà hàng → lưu → tải lại trang | boot lên bình thường, `lỗiHiện: false` |
+| Ngủ 8 tiếng (tốc độ 48×) sau khi dựng quán | thức dậy đúng: `mode=play`, `speed=0,75`, `fade` tắt |
+
+⇒ Nghi phạm còn lại là **phần tự-chữa khi tải trang** trong `index.html`.
+
+### Nguyên nhân
+
+Cờ chống lặp cũ chỉ là một ô `sessionStorage` (“đã thử tự chữa hay chưa”). Khung xem trước / trình duyệt chặn `sessionStorage` thì cờ mất; trang được mở lại bằng địa chỉ khác (`?v=…`) mà ô nhớ không dùng được thì **mỗi lượt tải lại đều thấy “chưa thử” ⇒ lại tự xoá đệm + mở lại** ⇒ màn hình nhấp nháy như bị bật tắt, không bao giờ tới được bảng báo lỗi.
+
+### Bản sửa
+
+- Nhớ **MỐC THỜI GIAN** của lần tự chữa gần nhất (`boot-heal-at`) thay vì chỉ một ô “đã thử”.
+- `sessionStorage` bị chặn thì ghi mốc vào `window.name` (sống qua `location.replace` trong cùng tab).
+- Chỉ tự mở lại **một lần trong 60 giây** (`HEAL_GAP`); quá mức đó thì **đứng yên** ở bảng “Chưa mở được game” để người chơi bấm *Thử lại* / *Sửa lỗi tải*.
+- Lúc mở lại có dòng “Đang mở lại game…” (không còn giống game tự tắt), và lên hình được thì **xoá mốc** để lần hỏng sau vẫn được cứu một lần.
+
+### Kiểm chứng
+
+`tools/probe/heal.mjs` (chặn tệp JS rồi đếm số lượt tải):
+
+| Ca | Kết quả |
+|---|---|
+| Hỏng vĩnh viễn (chặn mọi lần) | **2 lượt tải** (tải đầu + 1 lần tự chữa), dừng ở bảng lỗi, chữ: “Game đã thử tự mở lại một lần mà vẫn chưa được…” — không lặp |
+| Hỏng tạm thời (chặn lần đầu) | **2 lượt tải**, `__gameReady: true` — tự chữa xong vào được game |
+
+Thêm 5 test canh `index.html` (`tests/boot47.test.ts`: mốc thời gian, `HEAL_GAP = 60000`, `window.name`, lời báo “Đang mở lại game…”, xoá mốc khi lên hình).
