@@ -1362,13 +1362,63 @@ export function errandDelay(g: Game): { mul: number; why: string } {
   if (hourOf(g) >= 16.5 && hourOf(g) < 18.5) { mul += 0.15; bits.push('giờ tan tầm kẹt xe'); }
   return { mul: Math.round(mul * 100) / 100, why: bits.join(' · ') };
 }
+// ───────────────── LƯỢT 92 — MUA GAS/THAN, VÀ "MỖI NGÀY MUA BAO NHIÊU" ─────────────────
+/** Nhiên liệu bếp này đốt: 'gas' hoặc 'than' (null nếu chưa có bếp). */
+export const fuelItem = (g: Game): 'gas' | 'than' | null => { const k = stove(g); return k === 'bepgas' ? 'gas' : k === 'bepthan' ? 'than' : null; };
+/** Số đơn vị nhiên liệu (bình gas / bao than) còn trong kho + ba lô. Bình đang dùng tính riêng ở `fuelLeft`. */
+export const fuelUnits = (g: Game): number => { const it = fuelItem(g); return it ? countOf(stores(g), it) : 0; };
+/**
+ * "Điểm lửa" còn lại trong bình/bao ĐANG đốt. `useFuel` xoá sạch số dư khi đổi loại nhiên liệu (đổ than
+ * vào bếp ga thì công không còn nghĩa), nên ở đây cũng phải xét đúng loại — không thì vừa đổi bếp xong
+ * là bảng đi chợ tưởng còn đầy gas mà bếp đã tắt.
+ */
+const burning = (g: Game, it: 'gas' | 'than'): number => (g.stall.fuelKind === it ? g.stall.fuel : 0);
+/** Còn thắp được bao nhiêu "điểm lửa" (bình gas 14, bao than 22 như `useFuel`) — kể cả bình đang dùng dở. */
+export const fuelLeft = (g: Game): number => { const it = fuelItem(g); return it ? burning(g, it) + fuelUnits(g) * (it === 'gas' ? 14 : 22) : 0; };
+/**
+ * Sắp hết nhiên liệu: kho không còn bình/bao nào VÀ bình đang dùng sắp cạn. Đây là lúc phải cho người
+ * đi chợ mua — không thì tới bữa là bếp tắt giữa chừng, khách bỏ đi mà người chơi không hiểu vì sao.
+ */
+export const fuelLow = (g: Game): boolean => { const it = fuelItem(g); return !!it && fuelUnits(g) < 2 && burning(g, it) < 30; };
+/** Người chơi đặt mỗi ngày mua đủ cho bao nhiêu phần của MỖI món đang bán (1–24, mặc định 6). */
+export const DEFAULT_BUY_FOR = 6;
+export const BUY_FOR_MAX = 24;
+export const buyFor = (g: Game): number => {
+  const v = g.stall.buyFor;
+  return Number.isFinite(v) ? clamp(Math.round(v), 1, BUY_FOR_MAX) : DEFAULT_BUY_FOR;
+};
+/** Đổi mức mua trong ngày. Trả về mức đã kẹp trong khoảng cho phép. */
+export function setBuyFor(g: Game, n: number): number {
+  g.stall.buyFor = clamp(Math.round(n), 1, BUY_FOR_MAX);
+  bus.emit('save', 'muc mua trong ngay');
+  return g.stall.buyFor;
+}
+/**
+ * Danh sách mua cho một ngày: đủ `portions` phần của tối đa 6 món đang bán, cộng gas/than khi sắp hết.
+ * Đây là danh sách mà nút “tự đi chợ” và bếp trưởng chi nhánh dùng — người chơi chỉnh `buyFor` là đổi
+ * luôn số lượng máy mua, khỏi phải soạn tay mỗi lần.
+ */
+export function errandPlanDaily(g: Game, portions = buyFor(g)): [string, number][] {
+  const plan = errandPlanForAll(g, menuOf(g).slice(0, 6), portions);
+  const it = fuelItem(g);
+  if (it && fuelLow(g)) plan.push([it, 3]);
+  return plan;
+}
+/** Giờ này có mua được nhiên liệu không (để UI nói rõ khi tạp hoá đã đóng cửa). */
+export const fuelShopNow = (g: Game): ShopDef | null => { const it = fuelItem(g); return it ? errandShopFor(g, it) : null; };
 /** Nguyên liệu người chơi có thể tự chọn mua: loại nào có bán ở chợ và có trong công thức đã biết. */
 export function errandPickable(g: Game): string[] {
   const used = new Set<string>();
   for (const r of RECIPE_LIST) if (g.rec[r.id]?.known) for (const id of Object.keys(r.ings)) used.add(id);
   const out: string[] = [];
   for (const id of used) if (INGS[id] && errandShopFor(g, id)) out.push(id);
-  return out.sort((a, b) => INGS[a].name.localeCompare(INGS[b].name, 'vi')).slice(0, 14);
+  // LƯỢT 92 — GAS/THAN: trước đây danh sách chỉ lấy nguyên liệu nằm trong công thức nên người đi chợ
+  // KHÔNG BAO GIỜ mua nhiên liệu; hết gas là cả quán đứng nhìn dù trong ví còn tiền. Nay loại nhiên
+  // liệu của bếp đang dùng luôn có mặt trong danh sách tự soạn (và trong chuyến "mua đủ" bên dưới).
+  const fuel = fuelItem(g);
+  if (fuel && !used.has(fuel) && errandShopFor(g, fuel)) out.push(fuel);
+  const fuelName = (id: string) => (id === fuel ? '' : INGS[id].name);
+  return out.sort((a, b) => fuelName(a).localeCompare(fuelName(b), 'vi')).slice(0, 15);
 }
 /** Có người nào đi chợ được trong slot này chưa (và chưa có chuyến nào). */
 export function canErrand(g: Game, slot: 0 | 1 | 2 | 3): boolean {
@@ -1524,14 +1574,19 @@ export function setAutoErrand(g: Game, on: boolean): boolean {
 export function autoErrandTick(g: Game): Errand | null {
   if (!autoErrandOn(g) || g.errands.length) return null;
   const menu = menuOf(g);
-  if (!menu.length || lowStockCount(g) <= 0) return null;
+  // LƯỢT 92: hết gas/than cũng là lý do chính đáng để đi chợ — trước đây chỉ xét “món sắp hết nguyên
+  // liệu”, nên bếp tắt giữa bữa mà công tắc tự đi chợ vẫn im lặng.
+  if (!menu.length || (lowStockCount(g) <= 0 && !fuelLow(g))) return null;
   const slot = ([0, 1, 2, 3] as const).find((sl) => canErrand(g, sl));
   if (slot === undefined) return null;
-  const quote = errandQuote(g, errandPlanForAll(g, menu.slice(0, 6)));
+  // Mua theo mức người chơi đặt (`buyFor` phần mỗi món). Chuyến quá trần ví thì bớt phần xuống cho vừa,
+  // còn hơn không mua gì.
+  let quote = errandQuote(g, errandPlanDaily(g));
+  for (let p = buyFor(g) - 1; p >= 1 && (!quote.lines.length || quote.total > AUTO_ERRAND_BUDGET); p--) quote = errandQuote(g, errandPlanDaily(g, p));
   if (!quote.lines.length || quote.total > AUTO_ERRAND_BUDGET) return null;
   if (g.cash < quote.total * 3) return null;
   const e = startErrand(g, slot, quote.lines, quote.total);
-  if (e) toast(`${e.who} tự đi chợ (bạn bật tự động): ${e.lines.length} loại, ${money(e.total)}, về sau ${e.legs} phút.`, 'info', 'bag');
+  if (e) toast(`${e.who} tự đi chợ (bạn bật tự động): ${e.lines.length} loại, ${money(e.total)}, về sau ${e.legs} phút${quote.lines.some((l) => l.id === 'gas' || l.id === 'than') ? ' · có mua nhiên liệu' : ''}.`, 'info', 'bag');
   return e;
 }
 /** Toạ độ người làm đang đứng trong chuyến đi chợ (để vẽ NPC đi bộ), `null` nếu không có chuyến. */
@@ -1961,13 +2016,20 @@ export function chefCook(g: Game, r: RecipeDef, portions = CHEF_BATCH): number {
   return portions;
 }
 /**
- * Mỗi nhịp (10 phút trong game) với từng chi nhánh có đầu bếp:
- * ① khay dưới `BRANCH_CHEF_FULL` thì bê món sẵn từ quầy chính sang trước (rẻ, không tốn công nấu);
- * ② vẫn dưới 4 phần thì chọn 1–2 món đang bán mà kho đủ nguyên liệu, nấu một mẻ rồi bê sang.
- * Trả về `{ moved, cooked, kinds }` để UI và test đọc được.
+ * Mỗi nhịp (10 phút trong game) với từng chi nhánh có đầu bếp.
+ *
+ * LƯỢT 92 — người chơi dặn: *“bếp trưởng nên ưu tiên chế biến đồ ăn và mua nguyên liệu (ở các chi nhánh
+ * thôi)”*. Trước đây bếp bê món sẵn từ quầy chính trước, chỉ nấu khi quầy chính cũng trống — nên đứng
+ * tên “đầu bếp” mà cả ngày chỉ bưng khay. Nay thứ tự đảo lại, và chỉ áp dụng cho CHI NHÁNH (quầy chính
+ * vẫn do người chơi/bếp phụ lo):
+ *   ① khay chi nhánh dưới `CHEF_BATCH` ⇒ tự nấu một mẻ mới (ưu tiên chế biến);
+ *   ② vẫn thiếu ⇒ bê món đã nấu sẵn ở quầy chính sang lấp (không tốn nguyên liệu);
+ *   ③ không nấu được vì thiếu nguyên liệu/nhiên liệu mà chủ quán đã bật “tự đi chợ” ⇒ xin chuyến ngay,
+ *      đúng mức mua `buyFor` phần mỗi món + gas/than nếu sắp hết.
+ * Trả về `{ moved, cooked, branches }` để UI và test đọc được.
  */
-export function branchChefTick(g: Game): { moved: number; cooked: number; branches: number } {
-  const out = { moved: 0, cooked: 0, branches: 0 };
+export function branchChefTick(g: Game): { moved: number; cooked: number; branches: number; shopped: number } {
+  const out = { moved: 0, cooked: 0, branches: 0, shopped: 0 };
   const now = absMin(g);
   g.branches.forEach((b, i) => {
     if (!b.chef || !b.open) return;
@@ -1976,7 +2038,26 @@ export function branchChefTick(g: Game): { moved: number; cooked: number; branch
     if (now < (g.flags[key] ?? 0)) return;
     g.flags[key] = now + 10;
     const stock = () => b.ready.reduce((a, r) => a + r.n, 0);
-    // ① tiếp hàng từ khay quầy chính (không tốn thêm gì — món đã nằm sẵn trên khay)
+    let triedCook = false;
+    // ① ƯU TIÊN CHẾ BIẾN: khay còn dưới một mẻ thì nấu trước.
+    if (stock() < CHEF_BATCH) {
+      const kinds = new Set(b.ready.map((r) => r.rid));
+      const menu = menuOf(g)
+        .filter((r) => kinds.has(r.id) || kinds.size < BRANCH_TRAY_CAP)
+        .filter((r) => chefCanCook(g, r, CHEF_BATCH))
+        .sort((a, c) => g.rec[c.id].price - g.rec[a.id].price);   // món đắt lời trước
+      triedCook = menu.length > 0;
+      for (const r of menu.slice(0, 2)) {
+        const room = Math.min(CHEF_BATCH, BRANCH_READY_CAP - stock());
+        if (room <= 0) break;
+        const n = chefCook(g, r, Math.min(room, CHEF_BATCH));
+        if (!n) continue;
+        moveToBranch(g, r.id, n, i);
+        out.cooked += n;
+      }
+    }
+    // ② Vẫn thiếu thì bê món đã nấu sẵn từ khay quầy chính (không tốn thêm gì).
+    if (stock() >= CHEF_BATCH) return;
     if (stock() < BRANCH_CHEF_FULL) {
       for (const rd of [...g.stall.ready]) {
         const need = BRANCH_CHEF_FULL - stock();
@@ -1985,20 +2066,11 @@ export function branchChefTick(g: Game): { moved: number; cooked: number; branch
       }
       g.stall.ready = g.stall.ready.filter((r) => r.n > 1e-6);
     }
-    // ② vẫn thiếu: tự nấu. Chỉ chọn món đang bán, đủ nguyên liệu, và khay chi nhánh chưa đủ loại.
     if (stock() >= CHEF_BATCH) return;
-    const kinds = new Set(b.ready.map((r) => r.rid));
-    const menu = menuOf(g)
-      .filter((r) => kinds.has(r.id) || kinds.size < BRANCH_TRAY_CAP)
-      .filter((r) => chefCanCook(g, r, CHEF_BATCH))
-      .sort((a, c) => g.rec[c.id].price - g.rec[a.id].price);   // món đắt lời trước
-    for (const r of menu.slice(0, 2)) {
-      const room = Math.min(CHEF_BATCH, BRANCH_READY_CAP - stock());
-      if (room <= 0) break;
-      const n = chefCook(g, r, Math.min(room, CHEF_BATCH));
-      if (!n) continue;
-      moveToBranch(g, r.id, n, i);
-      out.cooked += n;
+    // ③ Thiếu nguyên liệu để tự nấu ⇒ nhờ người đi chợ (chỉ khi chủ quán đã bật công tắc tự đi chợ).
+    // Hết nhiên liệu cũng tính là “không nấu được” — phải mua gas/than chứ không chỉ mua đồ ăn.
+    if ((!triedCook || fuelLow(g)) && autoErrandOn(g) && !g.errands.length && canAutoErrand(g)) {
+      if (autoErrandTick(g)) out.shopped++;
     }
   });
   return out;

@@ -2648,3 +2648,59 @@ thực đơn bảng Quầy xếp “Trà đá”, “Cơm tấm sườn nướng
 
 Chưa gặp lại đúng cảnh trong ảnh của người chơi (người trông coi chi nhánh đứng trong quán bậc 6/7) — mới
 đo được đường đi vào quầy bậc 1–4 và ca kẹt trong thân quầy. Cần người chơi xác nhận lại trên ván thật.
+
+## Lượt 92 — người đi chợ biết mua gas/than · bếp trưởng chi nhánh nấu trước · đặt mức mua mỗi ngày
+
+Ba câu người chơi dặn trong cùng một lượt: *“npc chưa biết mua gas/than vn.v”*, *“bếp trưởng nên ưu tiên
+chế biến đồ ăn và mua nguyên liệu (ở các chi nhánh thôi)”*, và *“setting được nhà hàng mua bao nhiêu thứ
+một ngày để bán”*.
+
+### ① Người đi chợ không bao giờ mua gas/than — vì danh sách mua không có nhiên liệu
+
+Gốc lỗi nằm ở `errandPickable`: danh sách chỉ lấy **nguyên liệu nằm trong công thức đã học**, mà gas/than
+không phải nguyên liệu của món nào — chúng chỉ được `useFuel` đốt. Hệ quả: bình gas cạn là `chefCook` trả
+0 trong im lặng (bếp tắt giữa bữa), còn người được giao đi chợ vẫn thản nhiên mua rau.
+
+Nay (khối **LƯỢT 92** trong `src/sim/rules.ts`):
+
+- `fuelItem(g)` / `fuelUnits(g)` / `fuelLeft(g)` / `fuelLow(g)` — biết bếp đang đốt gas hay than (theo
+  `stove`), đếm bình/bao trong kho, và coi là “sắp hết” khi **kho không còn bình nào và bình đang đốt dưới
+  30 điểm lửa**. Số dư của loại nhiên liệu KHÁC không tính: `useFuel` xoá sạch số dư khi đổi loại, nên
+  `burning()` xét đúng `stall.fuelKind` — không thì vừa đổi bếp xong bảng đi chợ tưởng còn đầy gas mà bếp
+  đã tắt.
+- `errandPickable` luôn có nhiên liệu của bếp đang dùng; `errandPlanDaily` cộng thêm **3 bình/bao** khi
+  sắp hết; `fuelShopNow(g)` trả về sạp tạp hoá đang mở (hoặc `null` để UI nói rõ “giờ này tạp hoá đóng cửa”).
+- `autoErrandTick` chạy cả khi lý do duy nhất là sắp hết lửa (`lowStockCount` = 0 mà `fuelLow` = true).
+- Bảng Giao đi chợ có thêm dòng “Bình gas trong kho: … / sắp hết”, nút **Giao mua 3 bình gas/bao than**.
+
+### ② “Mỗi ngày mua bao nhiêu” thành một con số đặt được
+
+`Stall.buyFor` (1–24, mặc định 6) là số phần của **mỗi món đang bán** mà quán mua đủ trong ngày.
+`errandPlanDaily(g, portions = buyFor(g))` dùng đúng con số đó cho cả nút “Mua đủ … phần × 6 món đang bán”,
+chuyến tự soạn lẫn công tắc tự đi chợ; `autoErrandTick` hạ dần số phần khi chuyến vượt trần 400.000₫ chứ
+không bỏ luôn chuyến. Bảng đi chợ có hàng nút − / + (mỗi lần ±2). Giá trị được kẹp khi đọc (`buyFor`), nên
+bản lưu cũ (chưa có trường này) tự nhận mặc định 6, bản lưu hỏng (`NaN`) cũng vậy.
+
+### ③ Bếp trưởng chi nhánh: nấu trước, bê sau — và chỉ mua trong phạm vi chi nhánh
+
+`branchChefTick` cũ bê món sẵn từ quầy chính trước, chỉ khi quầy chính trống mới chịu nấu: đứng tên đầu
+bếp mà cả ngày bưng khay. Nay đảo thứ tự:
+
+1. khay chi nhánh dưới `CHEF_BATCH` (4 phần) ⇒ **tự nấu mẻ mới** (chọn món đắt lời trước, tối đa 2 món/nhịp);
+2. vẫn thiếu ⇒ bê hàng đã nấu sẵn ở quầy chính sang lấp (không tốn nguyên liệu);
+3. không nấu được vì thiếu nguyên liệu **hoặc sắp hết gas/than** mà chủ quán đã bật “tự đi chợ” ⇒ xin một
+   chuyến đúng mức `buyFor` (hàm trả thêm `shopped` để test/probe đọc được).
+
+Việc mua bán này chỉ chạy trong vòng chi nhánh (bếp của chi nhánh xin chuyến cho kho quầy chính, đúng như
+người chơi dặn “ở các chi nhánh thôi”); bếp không tự tiêu tiền khi công tắc tự đi chợ đang tắt.
+
+### Kiểm chứng
+
+`npm test` **1082/1082 (95 tệp)** · `tsc` sạch · `npm run build` + `build:pages` sạch · probe
+`steps/mua92.mjs` `errors: none`.
+
+### Chưa kiểm được ở môi trường này
+
+Chưa chơi đủ dài để thấy cảnh “bình gas cạn giữa ca cao điểm rồi người đi chợ về kịp” trên ván thật; mới
+đo bằng bài kiểm thử và probe dựng cảnh. Con số mặc định 6 phần/món là ước lượng — cần người chơi chơi thử
+một hai ngày để biết nên hạ hay nâng.

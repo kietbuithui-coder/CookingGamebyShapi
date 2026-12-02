@@ -51,7 +51,12 @@ describe('tự đi chợ — khi nào thì tự giao', () => {
     // kho đủ nguyên liệu VÀ đã sơ chế sẵn một mẻ ⇒ món không còn “sắp hết”
     for (const [id, n] of [['bap', 12], ['hanhla', 12], ['dauan', 12], ['muoi', 12]] as const) g.stall.store.push({ id, n, fresh: 95, q: 0.9, cost: 1000 });
     g.stall.preps.push({ rid: 'bap_nuong', n: 8, q: 0.9, at: g.min, cost: 600 });
+    // Lượt 92: bếp than mà kho không có bao than nào cũng là “sắp hết” (hết lửa là bếp tắt), nên bài
+    // này phải chất thêm than thì mới đúng ý “kho còn đủ”. Chuyện mua nhiên liệu có bài riêng ở chat92.
+    g.stall.store.push({ id: 'than', n: 3, fresh: 100, q: 1, cost: 15000 });
+    g.stall.fuel = 60; g.stall.fuelKind = 'than';
     expect(R.lowStockCount(g)).toBe(0);
+    expect(R.fuelLow(g)).toBe(false);
     expect(R.autoErrandTick(g)).toBeNull();
     expect(g.errands.length).toBe(0);
   });

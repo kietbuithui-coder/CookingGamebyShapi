@@ -32,6 +32,8 @@ export interface ActiveEvent { id: string; until: number; data?: any; }
 export interface Stall {
   tier: number; where: 'none' | 'home' | 'carried' | 'placed'; spot: string | null; x: number; z: number; yaw: number;
   cond: number; open: boolean; store: Stack[]; preps: Prep[]; ready: Ready[]; fuel: number; fuelKind: string; paidDay: number; dirt: number;
+  /** Lượt 92 — mỗi ngày mua đủ cho bao nhiêu phần của MỖI món đang bán (người chơi chỉnh trong bảng Giao đi chợ). */
+  buyFor: number;
 }
 /** Người phụ việc ở quầy: chỉ nhận sau khi quán đã có doanh thu và bán được vài ngày (xem helperGate). */
 /** Ca làm của người phụ quầy. */
@@ -202,7 +204,7 @@ export function newLedger(day: number): LedgerDay {
   return { day, revenue: 0, tips: 0, side: 0, cogs: 0, fees: 0, rent: 0, gear: 0, loss: 0, interest: 0, food: 0, other: 0, sold: 0, customers: 0, lost: 0, stars: 0, rated: 0 };
 }
 export function emptyStall(): Stall {
-  return { tier: 0, where: 'none', spot: null, x: 0, z: 0, yaw: 0, cond: 100, open: false, store: [], preps: [], ready: [], fuel: 0, fuelKind: '', paidDay: -1, dirt: 0 };
+  return { tier: 0, where: 'none', spot: null, x: 0, z: 0, yaw: 0, cond: 100, open: false, store: [], preps: [], ready: [], fuel: 0, fuelKind: '', paidDay: -1, dirt: 0, buyFor: 6 };
 }
 
 

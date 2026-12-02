@@ -247,6 +247,39 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 92', id: 'mx_mua_gas_than', tone: 'green',
+      label: '① Người đi chợ biết mua gas/than + đặt mức mua mỗi ngày',
+      sub: 'Rút cạn bình gas rồi mở bảng Giao đi chợ: danh sách mua tự có gas, có dòng cảnh báo và nút “Giao mua 3 bình”; mục “Đủ cho … phần mỗi món đang bán” chỉnh bằng − / +',
+      run: () => {
+        const g = ctx.g;
+        const it = R.fuelItem(g);
+        if (!it) { toast('Quán chưa có bếp ga hay bếp than — mua bếp trước đã.', 'warn', 'fire', true); return; }
+        g.stall.fuel = 5; g.stall.fuelKind = it;      // sắp cạn: đúng cảnh mà trước đây người đi chợ làm ngơ
+        ctx.ui.panel('errand');
+        toast(`Bình ${it === 'gas' ? 'gas' : 'than'} sắp cạn — bảng đi chợ đã nhắc mua, và mức mua đang là ${R.buyFor(g)} phần mỗi món.`, 'info', 'bag', true);
+      },
+    },
+    {
+      since: 'Lượt 92', id: 'mx_bep_truong_nau_truoc', tone: 'yellow',
+      label: '② Bếp trưởng chi nhánh: nấu trước, bê hàng sau',
+      sub: 'Dựng sẵn chuỗi + chi nhánh có đầu bếp, dọn trống khay chi nhánh rồi bấm: bếp tự nấu mẻ mới (không đứng chờ hàng từ quầy chính như trước)',
+      run: () => {
+        setupChain();
+        const g = ctx.g;
+        if (!g.branches.length) R.openBranch(g, 'cho');
+        const i = 0;
+        if (!g.branches[i]) { toast('Chưa mở được chi nhánh để thử.', 'warn'); return; }
+        if (!g.branches[i].chef) R.hireChef(g, R.chefCandidate(g, i), i);
+        g.branches[i].open = true;
+        g.branches[i].ready = [];
+        g.flags[`chefNext${i}`] = 0;
+        const r = R.branchChefTick(g);
+        ctx.stall.refresh();
+        ctx.ui.panel('branch');
+        toast(`Bếp trưởng tự nấu ${r.cooked} phần, bê thêm ${r.moved} phần cho đủ khay.`, 'good', 'heart', true);
+      },
+    },
+    {
       since: 'Lượt 91', id: 'mx_thucdon_ghim', tone: 'green',
       label: '① Món đang bán đã ghim lên đầu thực đơn',
       sub: 'Học + bật sẵn ba món rồi mở Quầy › Thực đơn: ba món đó nằm ngay đầu danh sách, khỏi lăn chuột tìm',
