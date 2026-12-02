@@ -170,10 +170,11 @@ export class Acts {
         } });
         opts.push({ t: 'Đồ tiện lợi cho quầy & quán nhỏ', fn: () => {
           const items = GEAR_LIST.filter((x) => (x.minTier ?? 0) >= 1 && (x.minTier ?? 0) <= 4);
-          this.D(who(n), n, 'Mấy món gọn nhẹ này gắn lên gánh, xe đẩy hay quán nhỏ đều đắt khách hơn hẳn.', [
+          const app = `Sức hút quầy hiện tại ${Math.round(R.stallAppeal(g) * 100)}% trên trần ${R.APPEAL_MAX * 100}%.`;
+          this.D(who(n), n, `Mấy món gọn nhẹ này gắn lên gánh, xe đẩy hay quán nhỏ đều đắt khách hơn hẳn. ${app}`, [
             ...items.map((x) => ({
               t: R.has(g, x.id) ? `${x.name} (đã có)` : `${x.name} — ${money(x.price)}`,
-              sub: `${x.desc}${x.minTier && g.stall.tier < x.minTier ? ` · cần ${TIERS[x.minTier].name}` : ''}`,
+              sub: `${x.desc}${x.minTier && g.stall.tier < x.minTier ? ` · cần ${TIERS[x.minTier].name}` : ''}${R.gearTrafficNote(g, x.id)}`,
               off: R.has(g, x.id) || (!!x.minTier && g.stall.tier < x.minTier),
               fn: () => this.buyGear(x.id),
             })),
@@ -182,10 +183,11 @@ export class Acts {
         } });
         opts.push({ t: 'Thiết bị công nghiệp & tiện nghi nhà hàng', fn: () => {
           const items = GEAR_LIST.filter((x) => (x.minTier ?? 0) >= 5);
-          this.D(who(n), n, 'Lên quán lớn hay nhà hàng bình dân rồi thì sắm dàn bếp công nghiệp với máy lạnh, bồn rửa tay cho bài bản.', [
+          const app5 = `Sức hút quầy hiện tại ${Math.round(R.stallAppeal(g) * 100)}% trên trần ${R.APPEAL_MAX * 100}%.`;
+          this.D(who(n), n, `Lên quán lớn hay nhà hàng bình dân rồi thì sắm dàn bếp công nghiệp với máy lạnh, bồn rửa tay cho bài bản. ${app5}`, [
             ...items.map((x) => ({
               t: R.has(g, x.id) ? `${x.name} (đã có)` : `${x.name} — ${money(x.price)}`,
-              sub: `${x.desc}${x.minTier && g.stall.tier < x.minTier ? ` · cần ${TIERS[x.minTier].name}` : ''}`,
+              sub: `${x.desc}${x.minTier && g.stall.tier < x.minTier ? ` · cần ${TIERS[x.minTier].name}` : ''}${R.gearTrafficNote(g, x.id)}`,
               off: R.has(g, x.id) || (!!x.minTier && g.stall.tier < x.minTier),
               fn: () => this.buyGear(x.id),
             })),

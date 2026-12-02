@@ -11,8 +11,31 @@ export interface LogEntry {
   items: string[];
 }
 
-/** Mới nhất ở đầu. */
 export const CHANGELOG: LogEntry[] = [
+  {
+    v: 'Lượt 87',
+    tag: 'Hết cảnh game tự tắt rồi bật lại: lần tải hỏng chỉ tự mở lại một lần trong 60 giây, sau đó đứng yên ở bảng báo lỗi để bạn bấm “Thử lại”',
+    items: [
+      'GAME KHÔNG CÒN TỰ KHỞI ĐỘNG LẠI LIÊN TỤC: người chơi báo đang ở màn hình chính thì game tự mở lại hết lần này tới lần khác. Dò ra: cái cờ chống lặp chỉ là một ô nhớ “đã thử hay chưa”. Khi trang chạy trong khung xem trước (hoặc trình duyệt chặn ô nhớ đó), cờ mất, lần tải sau lại thấy “chưa thử” nên tự chữa tiếp — màn hình nhấp nháy như bị bật tắt. Nay game nhớ MỐC THỜI GIAN của lần tự chữa gần nhất và chỉ cho tự mở lại MỘT lần trong 60 giây; quá mức đó thì đứng yên ở bảng “Chưa mở được game”.',
+      'HẾT CẢNH TRANG TỰ TẢI LẠI TRONG LÚC ĐANG SỬA GAME: trình dựng thử (Vite) theo dõi cả thư mục dự án, nên mỗi lần đóng gói ghi tệp vào `dist/`, `docs/`, `tools/probe/out/` là nó đá cả trang tải lại — người đang mở khung xem trước thấy game khởi động lại liên tục y như game hỏng. Nay ba thư mục ĐẦU RA đó được bỏ qua hẳn; khung xem trước còn được phục vụ bằng bản đóng gói tĩnh (không theo dõi tệp), nên chỉ đổi khi thật sự có bản mới.',
+      'TỰ CHỮA VẪN CỨU ĐƯỢC MÁY GIỮ BẢN CŨ: gặp tệp game tải hỏng (bộ nhớ đệm còn trỏ vào tên tệp đã đổi sau lần cập nhật) thì game vẫn tự xoá đệm rồi mở lại một lần, không phải bấm gì. Chỉ khác là giờ có lời báo “Đang mở lại game…” thay vì màn hình nhấp nháy, và mở được rồi thì mốc được xoá sạch để lần hỏng sau vẫn được cứu.',
+    ],
+  },
+  {
+    v: 'Lượt 85',
+    tag: 'Soát lại cả game: thực đơn nhiều món mới có giá trị, trần sức hút nới lên 300 %, nhà hàng và chuỗi rẻ hơn, không còn món nào lãi dưới 45 %, giá “hợp lý” đổi theo buổi và thời tiết',
+    items: [
+      'THỰC ĐƠN NHIỀU MÓN MỚI ĐÁNG TIỀN: trước đây thang đa dạng kẹp ở 6 món, nên bày 20 món (nhà hàng) hay 30 món (chuỗi) chẳng hơn gì bày 6 món. Giờ thang chạy tới 12 món rồi cộng nhẹ tới 30 — đo ở bậc 7: 3 món ~53 khách/giờ, 6 món ~64, 12 món ~74, 30 món ~88 (trước đây từ 6 món trở lên đứng yên ~50).',
+      'TRẦN SỨC HÚT NÂNG TỪ 235 % LÊN 300 %: bậc 6–7 trước đây chạm trần chỉ với ba bốn món tiện nghi, nên tủ kính 1,15 triệu, quạt 1,85 triệu, máy lạnh 9,5 triệu mua về không kéo thêm một khách nào. Bảng “Độ thu hút” ở sổ quầy giờ ghi rõ “X % (trần 300 %)”, và ở tiệm Ba Tài món nào mua mà không thêm khách thì ghi thẳng “quầy đã chạm trần hấp dẫn”.',
+      'NHÀ HÀNG BÌNH DÂN RẺ CÒN 85 TRIỆU (trước 145 triệu), MỞ CHUỖI CÒN 180 TRIỆU (trước 320 triệu): đo lại thì bậc 6–7 phải cày 37 và 74 ngày mới hoàn vốn, gấp ba bốn lần các bậc trước — giờ còn khoảng 20 và 39 ngày, vẫn là mốc lớn nhưng không còn là bức tường.',
+      'HÀNG CHỜ DÙNG ĐÚNG SỐ CỦA BẬC: nhà hàng nhận 16 khách một lúc, chuỗi 18 (trước đây kẹp ở 10, nên hai con số 16–18 trong bảng bậc chưa bao giờ có tác dụng). Quán ăn nhỏ 9, quán có chỗ ngồi 12 — khách đứng chờ ngoài được, không cần đủ ghế.',
+      'KHÔNG CÒN MÓN NÀO LÃI DƯỚI 45 %: 25 món lãi mỏng được nâng giá bán cho đúng vốn — bánh bèo 16.000 → 20.000₫, bánh bèo chiên 18.000 → 21.000₫, gỏi xoai 22.000 → 28.000₫, bánh cuốn 20.000 → 24.000₫, nước mía 3.000 → 4.000₫ (trước lãi đúng 1.050₫ một ly), xôi đậu 18.000 → 22.000₫, phở bò 40.000 → 46.000₫, bánh mì thịt 22.000 → 25.000₫. Món lãi dày nhất (cá rán 72 %) vẫn giữ nguyên, nên chọn món vẫn có ý nghĩa — chỉ là không còn chênh tới 2,3 lần.',
+      'BỐN MÓN “CÂN NẶNG ẢO” ĐƯỢC CHỈNH LẠI: ốc luộc từ 70 g lên 210 g, phá lấu 92 g lên 180 g, xíu mại 108 g lên 178 g, canh chua cá 127 g lên 200 g — trước đây chúng nhẹ bất thường nên cứ bán là lãi gấp ba lần món khác trên mỗi ký hàng phải chở.',
+      'GIÁ “HỢP LÝ” GIỜ ĐỔI THEO BUỔI VÀ THỜI TIẾT: món đúng buổi (cơm trưa, cháo khuya) khách chịu trả thêm tới 9 %, trái buổi bị ép 9 %; trời nóng thì ly nước mát được giá +10 % còn món nóng bị ép 6 %; trời mưa khách ngại đi xa nên chịu giá quán gần +5 %. Nhờ vậy chỉnh giá mới có đất chơi, không còn “cứ để đúng giá thị trường là xong”.',
+      'MENU ẨN CÓ NHÓM “DỰNG QUÁN THẬT ĐỂ THỬ”: bấm 8 lần chữ Cài đặt rồi nhập mã, trong đó có bốn nút dựng thẳng Sạp cố định (bậc 3), Quán ăn nhỏ (bậc 4), Nhà hàng bình dân (bậc 6) và Chuỗi cửa hàng (bậc 7) — mỗi nút bày sẵn 6 khay (36 phần), nguyên liệu vài mẻ, mở bán ngay và đặt bạn đứng ngay quầy, để xem tận mắt hàng chờ 9/12/16/18, trần sức hút 300 % và thực đơn 26–30 món. Nhóm này không cộng đồng nào vào ví và không đổi giờ trong ngày.',
+      'SỔ QUẦY HIỆN LÃI MỖI KÝ: dưới mỗi món trong tab Thực đơn có thêm “~X/kg” — quầy bậc 1 chỉ chở 14 kg nên món nhẹ mà lãi mới là món đáng bày. Học món cũng đắt gấp đôi (40.000–520.000₫ thay vì 20.000–260.000₫), vì trước đây học cả 61 món chưa tới một ngày bán.',
+    ],
+  },
   {
     v: 'Lượt 84',
     tag: 'Việc băng trả ít lại: một ngày hai ca còn khoảng 137–227 nghìn thay vì 295–508 nghìn, thưởng cảnh “làm tới” cũng hạ — băng vẫn hơn lương thiện, nhưng không còn gấp bốn',
@@ -103,26 +126,6 @@ export const CHANGELOG: LogEntry[] = [
       'KHU CHỢ ĐÊM GẦM CẦU ngay cạnh lều của bạn có năm chỗ tương tác được: BUFFET BĂNG CHUYỀN 99K (rộng, đông, có góc học công thức rẻ hơn ngoài tiệm và ca phụ bếp), quán ốc cô Bảy, kho lạnh Bình Minh (hải sản và đá giá sỉ, thu mua cá), sạp đồ cũ anh Tư (bán ve chai giá cao, mua đồ cũ hên xui) và CLB bida Hạng Nhất (chơi ăn thua nhỏ).',
       'Mỗi chỗ trong khu chợ đêm đều có việc làm thêm riêng bằng mini-game canh tay, có bảng hiệu, đèn, bàn ghế và một người bán đứng sau quầy — không phải cái bảng chữ trơ trọi.',
       'Nút trong khung mini-game giờ báo cả lúc NHẢ tay: bấm giữ bằng chuột, bằng ngón tay hay bằng phím cách đều canh kim rồi buông được, chứ không chỉ có chiều bấm xuống.',
-    ],
-  },
-  {
-    v: 'Lượt 76',
-    tag: 'Bỏ dải thanh trên cùng của giao diện Android — bảy nút nổi ở góc phải trở lại như cũ, ở mọi máy',
-    items: [
-      'Dải thanh đen chạy ngang trên cùng màn hình (tiền · ngày giờ · nút ☰) đã bỏ hẳn. Người chơi dặn “không muốn cái thanh ở trên, trả lại như cũ” — dải thanh chiếm một khoảng trời ngay trên đầu và đè lên khung cảnh.',
-      'Bảy nút nổi (Góp ý, Túi đồ, Sổ tay, Điện thoại, Bản đồ, Cài đặt, Cất gánh) hiện lại ở góc phải trên đúng như trước, trên cả điện thoại lẫn máy tính — không còn chia hai kiểu giao diện nữa.',
-      'Ngăn kéo trượt ra và công tắc “Giao diện” trong Cài đặt cũng bỏ theo, cho khỏi còn hai chỗ điều khiển cùng một việc.',
-      'Máy nào từng bật kiểu Android thì lần mở tới bảy nút tự hiện lại; bố cục nút bạn tự kéo xếp vẫn giữ nguyên.',
-    ],
-  },
-  {
-    v: 'Lượt 75',
-    tag: 'Sửa menu trên điện thoại: chạm một lần là mở bảng (trước đây bảng hiện ra rồi tự đóng), và hàng nút cũ không còn đè lên thanh chỉ số ở màn dọc',
-    items: [
-      'Lỗi menu mới trên điện thoại: chạm “Túi đồ” hay “Sổ tay” trong ngăn kéo ☰ thì bảng hiện ra rồi biến mất ngay, như thể nút không ăn. Nguyên nhân: cú chạm được xử lý hai lần — lần đầu mở bảng, lần sau (cùng cú chạm) lại hiểu là “bấm lại phím tắt” nên đóng bảng vừa mở. Nay ngăn kéo tự xử lý cú chạm của nó.',
-      'Ngăn kéo còn kiểm lại tình trạng ván trước khi mở bảng: nếu có hộp thoại khác vừa chen ngang thì thôi, và bấm đúng bảng đang mở thì đóng lại — không mở chồng hai lần.',
-      'Thanh menu cũ (bảy nút góc phải) trên màn dọc: trước đây hàng nút nằm trong cùng khối với tiền và sáu thanh chỉ số, nên ở màn 390 px nó đè lên chính các thanh đói / khát / sức bền. Nay hàng nút đứng riêng, nằm dưới khối chỉ số và trên ô mục tiêu, vẫn một hàng ngang bảy nút.',
-      'Nút trong ngăn kéo cao tối thiểu 44 px (đúng chuẩn chạm ngón tay) và tấm nền phía sau mờ nhẹ để thấy rõ chữ trên nền phố.',
     ],
   },
 ];

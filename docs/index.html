@@ -20,7 +20,7 @@
   <!-- Kiểu dáng của màn hình chờ / màn hình báo lỗi phải nằm ngay trong trang: nếu tệp CSS của game không tải được
        thì vẫn phải đọc được chữ. Đây là lưới an toàn cho lỗi "mở lên chỉ thấy màn hình đen". -->
   <style>html,body{color:#fff7e4;background:#1b1512;height:100%;margin:0;font-family:"Baloo 2",system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;overflow:hidden}#bootload{text-align:center;z-index:60;background:#1b1512;place-items:center;padding:24px;font-size:16px;line-height:1.5;display:grid;position:fixed;top:0;bottom:0;left:0;right:0}#bootload small{opacity:.7;margin-top:.35em;font-size:.82em;display:block}#booterr{z-index:70;background:#120d0af0;place-items:center;padding:20px;display:grid;position:fixed;top:0;bottom:0;left:0;right:0}#booterr[hidden]{display:none}#booterr .box{color:#2a1c12;text-align:center;background:#fff7e4;border:3px solid #2a1c12;border-radius:14px;max-width:30em;padding:16px 18px;box-shadow:0 6px #00000059}#booterr b{font-size:1.15em}#booterr p{margin:.5em 0 1em;font-size:.95em;line-height:1.45}#booterr button{font:inherit;cursor:pointer;color:#2a1c12;background:#ffd24d;border:2px solid #2a1c12;border-bottom-width:4px;border-radius:10px;margin:0 .25em;padding:.5em 1.1em;font-weight:700}#booterr button.plain{background:#fff7e4}#booterr .hint{opacity:.75;margin-top:.8em;font-size:.8em}</style>
-  <script type="module" crossorigin src="./assets/index-CPbBrdt3.js"></script>
+  <script type="module" crossorigin src="./assets/index-DWGgVUKZ.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CkCZ5ye4.css">
 </head>
 <body>
@@ -71,11 +71,36 @@
       // đệm (GitHub Pages để HTML sống 10 phút) trỏ vào tệp JS vừa đổi tên ⇒ trắng trang. Trước đây người
       // chơi phải tự bấm “Sửa lỗi tải”; nay gặp lỗi tải là game tự xoá đệm + mở lại MỘT lần (nhớ trong
       // sessionStorage để không lặp vô tận), chỉ khi lần đó vẫn hỏng mới hiện màn hình báo lỗi.
+      // LƯỢT 87 — SỬA LỖI “GAME CHỚP TẮT LIÊN TỤC”.
+      // Người chơi báo: đang ở màn hình chính thì game tự khởi động lại hết lần này tới lần khác. Đo ra:
+      // cờ chống lặp cũ chỉ là một ô sessionStorage. Khung xem trước (iframe) và một số trình duyệt chặn
+      // sessionStorage ⇒ hàm cũ hoặc không tự chữa được, hoặc (khi trang được nhúng lại bằng địa chỉ khác)
+      // mỗi lượt tải lại thấy “chưa có cờ” nên lại tự chữa tiếp ⇒ màn hình nhấp nháy như bật/tắt.
+      // Nay: nhớ MỐC THỜI GIAN tự chữa (không chỉ “đã từng hay chưa”), chịu được cả khi sessionStorage bị
+      // chặn (ghi nhờ window.name — sống qua location.replace trong cùng tab), và chỉ tự mở lại một lần
+      // trong 60 giây. Quá hạn mức đó thì đứng lại ở bảng báo lỗi để người chơi bấm “Thử lại” — thà thấy
+      // một bảng lỗi đứng yên còn hơn một màn hình nhấp nháy không bấm được gì.
+      var HEAL_GAP = 60000;
+      function healMark() {
+        var now = Date.now(), last = 0, store = null;
+        try { store = window.sessionStorage; last = +(store.getItem('boot-heal-at') || 0) || 0; } catch (e) { store = null; }
+        if (!store) { try { last = +String(window.name || '').replace(/^boot-heal:/, '') || 0; } catch (e) { last = 0; } }
+        return {
+          last: last, now: now,
+          set: function () {
+            try { if (store) store.setItem('boot-heal-at', String(now)); } catch (e) { /* trình duyệt chặn */ }
+            try { if (!store) window.name = 'boot-heal:' + now; } catch (e) { /* không ghi được thì thôi */ }
+          },
+        };
+      }
       function autoHeal() {
-        try {
-          if (sessionStorage.getItem('boot-heal')) return false;
-          sessionStorage.setItem('boot-heal', '1');
-        } catch (e) { return false; }
+        var m = healMark();
+        if (m.last && m.now - m.last < HEAL_GAP) return false;
+        m.set();
+        // Nói rõ đang làm gì, để lần mở lại không giống “game tự tắt rồi bật”.
+        var l = $('bootload'), e2 = $('booterr');
+        if (e2) e2.hidden = true;
+        if (l) { l.style.display = ''; l.innerHTML = 'Đang mở lại game…<small>Xoá bộ nhớ đệm cũ rồi tải lại một lần</small>'; }
         hardReset();
         return true;
       }
@@ -85,7 +110,9 @@
         // Menu đã lên hình → mọi thứ ổn, không bao giờ báo lỗi nữa.
         ok: function () {
           window.__boot.stage(); var e = $('booterr'); if (e) e.hidden = true;
-          try { sessionStorage.removeItem('boot-heal'); } catch (err) { /* trình duyệt chặn */ }
+          // Lên hình được thì xoá mốc tự chữa: lần hỏng sau (nếu có) vẫn được tự cứu một lần nữa.
+          try { sessionStorage.removeItem('boot-heal'); sessionStorage.removeItem('boot-heal-at'); } catch (err) { /* trình duyệt chặn */ }
+          try { if (/^boot-heal:/.test(String(window.name || ''))) window.name = ''; } catch (err) { /* trình duyệt chặn */ }
         },
         fail: function (msg) {
           if (window.__gameReady) return;
@@ -102,7 +129,7 @@
         var t = ev.target;
         if (!t || t.tagName !== 'SCRIPT' || done) return;
         if (autoHeal()) return;   // lần đầu: tự xoá đệm rồi mở lại
-        window.__boot.fail('Không tải được tệp game. Kiểm tra mạng rồi bấm “Thử lại”, hoặc bấm “Sửa lỗi tải”.');
+        window.__boot.fail('Không tải được tệp game. Game đã thử tự mở lại một lần mà vẫn chưa được — kiểm tra mạng rồi bấm “Thử lại”, hoặc bấm “Sửa lỗi tải”.');
       }, true);
       // Quá 15 giây vẫn chưa có khung hình: gần như chắc chắn tệp game không về được.
       timer = setTimeout(function () {

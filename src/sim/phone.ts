@@ -168,7 +168,8 @@ export function weatherForecast(g: Game, force = false): { ok: boolean; line: st
   if (g.cash < WX_FEE) return { ok: false, line: 'Không đủ tiền cước, cần 2.000₫.', fee: 0, next };
   if (!force && n >= WX_PER_DAY) return { ok: false, line: 'Tổng đài báo hôm nay gọi nhiều lần rồi — mai gọi lại nghen.', fee: 0, next };
   g.cash -= WX_FEE; g.led.other += WX_FEE; g.flags.wxCall = n + 1; g.flags.wxDay = g.day; drain(g, 1.5);
-  const temp = w.hot > 0.3 ? 'trời nóng, ai cũng thèm món mát' : w.hot < -0.3 ? 'trời se lạnh, món nóng dễ bán' : 'thời tiết dễ chịu';
+  // Lượt 85: dữ liệu thời tiết dùng `hot` ÂM cho trời nóng, nên phải đảo lại cho câu chữ khỏi nói ngược.
+  const temp = w.hot < -0.3 ? 'trời nóng, ai cũng thèm món mát' : w.hot > 0.3 ? 'trời se lạnh, món nóng dễ bán' : 'thời tiết dễ chịu';
   const warn = w.rain > 0.5 ? ' Nhớ đem ô dù và che quầy nghen.' : w.wind > 0.6 ? ' Gió lớn, coi chừng bếp lửa.' : w.damage > 0 ? ' Mưa gió làm hư quầy đó nghen.' : '';
   return {
     ok: true, fee: WX_FEE, next,

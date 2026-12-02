@@ -12,18 +12,28 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     expect(nums).toEqual(sorted);              // bản mới nhất ở trên cùng
     expect(new Set(nums).size).toBe(nums.length);
   });
-  it('bản mới nhất là bản vừa làm xong (lượt 84 — hạ tiền công việc băng)', () => {
+  it('bản mới nhất là bản vừa làm xong (lượt 87 — sửa lỗi game tự khởi động lại liên tục)', () => {
     const entry = (v: string) => {
       const e = CHANGELOG.find((x) => x.v === v);
       expect(e, `thiếu bản ${v}`).toBeTruthy();
       return e!;
     };
     const top = CHANGELOG[0];
-    // Lượt 84: người chơi thấy việc băng trả quá đậm ⇒ hạ tiền công + thưởng cảnh.
-    expect(top.v).toBe('Lượt 84');
-    expect(top.items.some((t) => /tiền công/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /thưởng/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /menu ẩn/i.test(t))).toBe(true);
+    // Lượt 87: người chơi báo “game chớp tắt liên tục” ⇒ sửa vòng tự-chữa-khi-tải (chỉ tự mở lại 1 lần/60 giây).
+    expect(top.v).toBe('Lượt 87');
+    expect(top.items.some((t) => /khởi động lại|tắt rồi bật lại/i.test(t))).toBe(true);
+    expect(top.items.some((t) => /60 giây/.test(t))).toBe(true);
+    // Bản Lượt 85 vẫn còn nguyên nội dung soát cân bằng (tra theo số bản, không theo vị trí).
+    const l85 = entry('Lượt 85');
+    expect(l85.items.some((t) => /thực đơn/i.test(t))).toBe(true);
+    expect(l85.items.some((t) => /trần sức hút/i.test(t))).toBe(true);
+    expect(l85.items.some((t) => /85 triệu|180 triệu/i.test(t))).toBe(true);
+    expect(l85.items.some((t) => /45 %/.test(t))).toBe(true);
+    // Lượt 84 vẫn còn nguyên nội dung (tiền công băng đã hạ).
+    const l84 = entry('Lượt 84');
+    expect(l84.items.some((t) => /tiền công/i.test(t))).toBe(true);
+    expect(l84.items.some((t) => /thưởng/i.test(t))).toBe(true);
+    expect(l84.items.some((t) => /menu ẩn/i.test(t))).toBe(true);
     // Bản Lượt 83 vẫn còn nguyên nội dung (đèn sạc, công an, ván đánh) — tra theo số bản.
     const l83 = entry('Lượt 83');
     expect(l83.items.some((t) => /đèn/i.test(t))).toBe(true);
@@ -39,10 +49,8 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     expect(entry('Lượt 78').items.some((t) => /30%/i.test(t))).toBe(true);
     expect(entry('Lượt 77').items.some((t) => /buffet/i.test(t))).toBe(true);
     expect(entry('Lượt 77').items.some((t) => /hằng ngày/i.test(t))).toBe(true);
-    expect(entry('Lượt 76').items.some((t) => /thanh/i.test(t))).toBe(true);
-    expect(entry('Lượt 76').items.some((t) => /bảy nút|góc phải/i.test(t))).toBe(true);
-    expect(entry('Lượt 75').items.some((t) => /ngăn kéo/i.test(t))).toBe(true);
-    expect(entry('Lượt 75').items.some((t) => /menu|nút/i.test(t))).toBe(true);
+    // Lượt 87: nhật ký chỉ giữ 8 bản gần nhất, nên bản Lượt 76 rơi ra khỏi danh sách — không tra nó nữa.
+    // Điều còn phải canh là: bản đã bỏ dải thanh thì nhật ký không quảng cáo lại giao diện Android (dưới đây).
     // Người chơi đã bảo bỏ dải thanh ⇒ nhật ký không được quảng cáo lại giao diện Android nữa.
     expect(CHANGELOG.every((e) => e.items.every((t) => !/Giao diện gọn kiểu Android/i.test(t)))).toBe(true);
     // Lượt 68: người chơi yêu cầu BỎ cơ chế tua đồng hồ ⇒ nhật ký không được nhắc lại nó nữa.

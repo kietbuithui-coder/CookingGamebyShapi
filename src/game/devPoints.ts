@@ -4,7 +4,7 @@
 import { ctx, QUALITY, saveSettings } from './ctx';
 import * as R from '../sim/rules';
 import { SPOTS, CORR } from '../world/layout';
-import { HOUSING } from '../data/gear';
+import { HOUSING, TIERS } from '../data/gear';
 import { toast } from '../core/bus';
 import { downloadForOffline } from '../core/offline';
 import * as PUI from '../ui/phoneUI';
@@ -16,7 +16,9 @@ import { LANDMARK_BY_ID } from '../data/landmarks';
 import { CHANGELOG } from '../data/changelog';
 import { FIGHTS, FIGHT_ESCALATE, GANG_JOBS, GANG_JOB_LIST, GANG_CUTS } from '../data/gang';
 import { DAYS_PER_MONTH } from '../data/gear';
-import { RECIPES } from '../data/recipes';
+import { RECIPES, RECIPE_LIST } from '../data/recipes';
+import { INGS } from '../data/ingredients';
+import { addStack } from '../sim/state';
 import { money } from '../core/util';
 import * as THREE from 'three';
 const PUIphone = () => PUI;
@@ -245,6 +247,17 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 87', id: 'mx_het_chop_tat', tone: 'green',
+      label: '① Hết cảnh game tự tắt rồi bật lại liên tục',
+      sub: 'Sửa đúng lỗi người chơi gặp ở màn hình chính: lần tải hỏng giờ chỉ tự mở lại MỘT lần trong 60 giây rồi đứng yên ở bảng “Chưa mở được game” (nút Thử lại / Sửa lỗi tải) — không còn nhấp nháy. Bấm để nghe lại cách kiểm tra.',
+      run: () => {
+        toast('Lỗi “game chớp tắt liên tục” đã sửa ở phần TẢI TRANG: tự mở lại tối đa một lần trong 60 giây, '
+          + 'sau đó đứng yên ở bảng báo lỗi; lúc mở lại có dòng “Đang mở lại game…”. Muốn tự thử: bật chế độ offline '
+          + 'của trình duyệt rồi tải lại — chỉ được đúng một lần tự mở lại, sau đó là bảng lỗi đứng yên. '
+          + 'Chi tiết ở Cài đặt › Nhật ký phát triển.', 'good', 'book', true);
+      },
+    },
+    {
       since: 'Lượt 84', id: 'mx_viec_bang_gia', anchor: 'v_shark', tone: 'yellow',
       label: '① Sổ việc băng: giá công đã hạ',
       sub: 'Tới đại ca xem lại sổ việc — canh kho 25.000₫/45 phút, bốc hàng 42.000₫/60 phút, chở hàng 68.000₫/75 phút, giữ hàng 52.000₫/2 tiếng, thu nợ 84.000₫/90 phút; một ngày hai ca cộng thưởng cảnh còn ~137–227 nghìn thay vì 295–508 nghìn',
@@ -272,8 +285,86 @@ function latestSteps(): DevStep[] {
         toast(`Băng: ${money(giao.pay)}/${giao.mins} phút · lương thiện: 44.000₫/60 phút (chạy bàn). Băng vẫn hơn ~1,7 lần, mà bị bắt là phạt gấp ba chuyến.`, 'info', 'cash', true);
       },
     },
+    {
+      since: 'Lượt 85', id: 'mx_tran_suc_hut', anchor: 'v_equip', tone: 'yellow',
+      label: '① Trần sức hút lên 300 % — món nào mua mà không thêm khách thì tiệm nói thẳng',
+      sub: 'Bậc 6–7 trước đây chạm trần ở 235 % chỉ với ba bốn món, nên tủ kính 1,15 triệu / quạt 1,85 triệu / máy lạnh 9,5 triệu mua về không kéo thêm khách. Giờ trần 300 %, và mỗi món tiện nghi ghi kèm “quầy đã chạm trần hấp dẫn” khi mua cũng bằng không',
+      run: () => {
+        if (!standAt('v_equip', 1.9, 'Tiệm Đồ Nghề Ba Tài — ngó mấy món tiện nghi, chú Ba Tài đã ghi rõ món nào không thêm khách.')) return toast('Không thấy tiệm Đồ Nghề Ba Tài.', 'warn');
+        toast(`Sổ quầy giờ ghi “Độ thu hút X % (trần 300 %)”. Trần cũ 235 % làm đồ tiện nghi đời cao vô dụng.`, 'info', 'star', true);
+      },
+    },
+    {
+      since: 'Lượt 85', id: 'mx_thuc_don_da_dang', anchor: 'v_equip', tone: 'green',
+      label: '② Bày nhiều món mới đông khách: 6 món ~64 khách/giờ, 30 món ~88',
+      sub: 'Trước đây thang đa dạng kẹp ở 6 món nên 20 ô menu của nhà hàng và 30 ô của chuỗi chẳng đáng đồng nào — đo ở bậc 7: 3 món 53 khách/giờ, 6 món 64, 12 món 74, 30 món 88',
+      run: () => {
+        toast(`Bày 3 món ~53 khách/giờ · 6 món ~64 · 12 món ~74 · 30 món ~88 (bậc 7, uy tín 60, giờ trưa). Trước đây từ 6 món trở lên đứng yên ~50.`, 'info', 'shop', true);
+      },
+    },
+    {
+      since: 'Lượt 85', id: 'mx_gia_ban_moi', anchor: 'v_equip', tone: 'red',
+      label: '③ 25 món lãi mỏng đã lên giá — không còn món nào lãi dưới 45 %',
+      sub: 'Bánh bèo 20.000₫ · bánh bèo chiên 21.000₫ · gỏi xoai 28.000₫ · bánh cuốn 24.000₫ · nước mía 4.000₫ · xôi đậu 22.000₫ · phở bò 46.000₫ · bánh mì thịt 25.000₫ — và tab Thực đơn giờ ghi thêm “~X/kg” (quầy bậc 1 chỉ chở 14 kg)',
+      run: () => {
+        const ids = ['banh_beo', 'goi_xoai', 'nuoc_mia', 'xoi_dau', 'pho_bo', 'banh_mi_thit'];
+        const rows = ids.map((id) => `${RECIPES[id].short} ${money(RECIPES[id].ref)}`).join(' · ');
+        toast(`Giá bán mới — ${rows}. Học món cũng đắt gấp đôi: 40.000–520.000₫.`, 'info', 'cash', true);
+      },
+    },
   ];
   return all.filter((x) => x.since === v);
+}
+
+
+/**
+ * DỰNG QUÁN THẬT ĐỂ THỬ — người chơi (lượt 86) yêu cầu: *“muốn các nút menu ẩn mở được nhà hàng thật và
+ * chạy quán thật để biết mà test”*. Nên nhóm này **dựng hộ** đúng một quán ở bậc chỉ định, bày sẵn món +
+ * nguyên liệu rồi mở bán, để bấm một cái là thấy khách tới, hàng chờ đầy, bảng giá chạy — không phải cày.
+ *
+ * Luật cũ vẫn giữ: **không cộng đồng nào vào ví**, **không đụng đồng hồ** (`g.min`). Thứ duy nhất được
+ * “cho” là đồ nghề/tiện nghi của quán và nguyên liệu bày sẵn — đúng như một buổi dựng quán mẫu.
+ */
+const DEMO_GEAR = ['daothot', 'vi', 'chao', 'noi', 'bepthan', 'bepgas', 'mayep', 'thungda', 'bien', 'odu',
+  'ghe', 'loa', 'tu_kinh', 'den', 'hopmangve', 'binh_tra', 'may_quat', 'wifi_nhac', 'may_tinh_tien',
+  'dieu_hoa', 'wc_lavabo', 'hut_mui'];
+
+function demoShop(tier: number, spotId: string, label: string) {
+  const g = ctx.g, S = ctx.stall;
+  const sp = SPOTS.find((s2) => s2.id === spotId);
+  if (!sp) { toast('Không tìm thấy mặt bằng này ngoài phố.', 'warn'); return; }
+  // 1) bậc quán + đồ nghề + tiện nghi (gắn thẳng, không trừ tiền)
+  g.stall.tier = tier; g.gear[TIERS[tier].id] = 100;
+  for (const id of DEMO_GEAR) g.gear[id] = 100;
+  g.stall.cond = 100; g.stall.dirt = 0; g.st.hygiene = Math.max(g.st.hygiene, 90);
+  // 2) thực đơn: mở mọi món đã đủ đồ nghề, bật đúng số ô của bậc, giá để đúng giá tham chiếu
+  for (const r of RECIPE_LIST) if (R.missingTools(g, r).length === 0) g.rec[r.id].known = true;
+  const pool = RECIPE_LIST.filter((r) => R.canSell(g, r)).sort((a, b) => a.ref - b.ref);
+  const on = pool.slice(0, TIERS[tier].menu);
+  for (const r of RECIPE_LIST) g.rec[r.id].on = false;
+  for (const r of on) { const rs = g.rec[r.id]; rs.on = true; rs.price = r.ref; }
+  // 3) đặt quầy ở chỗ bán (miễn phí chỗ hôm nay), bày sẵn khay + nguyên liệu đủ nấu thêm vài mẻ
+  const s = g.stall;
+  s.where = 'placed'; s.spot = sp.id; s.x = sp.x; s.z = sp.z; s.yaw = sp.yaw; s.open = false; s.paidDay = g.day;
+  delete g.flags.sapNo;
+  const at = g.day * 1440 + g.min;
+  s.ready = on.slice(0, Math.min(6, on.length)).map((r) => ({ rid: r.id, n: 6, q: 0.9, at, cost: R.recipeCost(g, r).total }));
+  s.store = [];
+  for (const r of on) for (const [id, q] of Object.entries(r.ings)) {
+    const ing = INGS[id];
+    addStack(s.store, { id, n: Math.max(1, Math.ceil(q * 4)), fresh: 88, q: 0.9, cost: ing ? ing.price : 0 });
+  }
+  S.rebuild(); S.refresh();
+  const opened = S.open();
+  tpSpot(sp.id, sp.name);
+  // Nói rõ mấy thứ người thử cần biết: đang mấy giờ (khách thưa hay đông), phí chỗ ngày mai, và quán đã mở chưa.
+  const hh = Math.floor(g.min / 60), mm = Math.floor(g.min % 60);
+  toast(`Dựng hộ ${label} — ${sp.name}: ${on.length} món trên thực đơn, ${s.ready.length} khay bày sẵn (`
+    + `${s.ready.reduce((a, r) => a + r.n, 0)} phần), nguyên liệu vài mẻ. `
+    + (opened ? `Quán ĐANG MỞ BÁN và bạn đang đứng ngay quầy. Bây giờ ${String(hh).padStart(2, '0')}:${String(Math.floor(mm / 5) * 5).padStart(2, '0')}`
+      + ` — đông nhất 11–12h trưa và 18h.` : 'Chưa mở bán được, xem lại thực đơn.')
+    + (sp.fee ? ` Ngày mai nhớ đóng ${money(sp.fee)} phí chỗ, không thì quán đóng cửa.` : ''),
+    'good', 'shop', true);
 }
 
 export function getDevSections(): DevSection[] {
@@ -343,6 +434,15 @@ export function getDevSections(): DevSection[] {
           const wx = s.x - 3.12 * c + 2.15 * sn, wz = s.z + 3.12 * sn + 2.15 * c;
           tpTo(wx + 0.9 * c, wz - 0.9 * sn, s.yaw + Math.PI * 0.5, 'Đứng cạnh bồn rửa tay — bấm E hoặc nút tương tác!');
         } },
+      ],
+    },
+    {
+      title: 'Dựng quán thật để thử (dựng hộ: gắn đồ + bày món, KHÔNG cộng tiền, không đổi giờ)',
+      items: [
+        { id: 'dx_sap', label: '① Sạp cố định (bậc 3) — 10 món, Cổng Chợ', sub: 'Dựng sạp ở Cổng Chợ, bày 6 khay, nguyên liệu vài mẻ, mở bán ngay — để so với quán lớn', run: () => demoShop(3, 'cho', 'Sạp cố định') },
+        { id: 'dx_quanan', label: '② Quán ăn nhỏ (bậc 4) — 16 món, 4 ghế ngồi', sub: 'Mặt bằng Phố Văn Phòng: khách ngồi ăn tại chỗ, hàng chờ 9 — thử món gọi thêm sau khi ăn', run: () => demoShop(4, 'matbang_tb', 'Quán ăn nhỏ') },
+        { id: 'dx_nhahang', label: '③ Nhà hàng bình dân (bậc 6) — 26 món, 8 ghế, 16 khách chờ', sub: 'Mặt bằng Khu Căn Hộ + đủ tiện nghi: kiểm trần sức hút 300 %, hàng chờ 16, khách đoàn 3–4 người và đặt bàn', run: () => demoShop(6, 'matbang_dc', 'Nhà hàng bình dân') },
+        { id: 'dx_chuoi', label: '④ Chuỗi cửa hàng (bậc 7) — 30 món, 18 khách chờ', sub: 'Mặt bằng Phố Văn Phòng: thực đơn 30 ô, hàng chờ 18 — chỗ để thấy đa dạng món và trần sức hút mới có tác dụng', run: () => demoShop(7, 'matbang_tb', 'Chuỗi cửa hàng') },
       ],
     },
   ];

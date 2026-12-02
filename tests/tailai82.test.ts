@@ -16,10 +16,11 @@ import pkg from '../package.json?raw';
 import prune from '../tools/prune-docs.mjs?raw';
 
 describe('tự chữa khi tệp game không tải được', () => {
-  it('có hàm tự chữa, chỉ chạy MỘT lần nhờ dấu trong sessionStorage', () => {
+  it('có hàm tự chữa, chỉ chạy MỘT lần trong 60 giây (lượt 87: mốc thời gian, không chỉ một ô “đã thử”)', () => {
     expect(html).toContain('function autoHeal()');
-    expect(html).toContain("sessionStorage.getItem('boot-heal')");
-    expect(html).toContain("sessionStorage.setItem('boot-heal', '1')");
+    expect(html).toContain("getItem('boot-heal-at')");
+    expect(html).toContain("setItem('boot-heal-at'");
+    expect(html).toMatch(/HEAL_GAP = 60000/);
     // mở lại với ?v= để né cả đệm HTML
     expect(html).toContain("'?v='");
   });
@@ -35,7 +36,7 @@ describe('tự chữa khi tệp game không tải được', () => {
 
   it('vào được game thì xoá dấu tự chữa, để lần cập nhật sau còn tự chữa được', () => {
     const ok = html.slice(html.indexOf('ok: function ()'), html.indexOf('ok: function ()') + 300);
-    expect(ok).toContain("sessionStorage.removeItem('boot-heal')");
+    expect(ok).toContain("removeItem('boot-heal-at')");
   });
 
   it('báo lỗi rồi thì đồng hồ 15 giây thôi, không cướp lời báo bằng câu khác', () => {

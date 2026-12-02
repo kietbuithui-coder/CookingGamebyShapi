@@ -51,6 +51,37 @@ describe('index.html tự cứu được khi tệp game không tải được', 
   });
 });
 
+// Lượt 87 — người chơi báo “game chớp tắt liên tục” ngay ở màn hình chính trong khung xem trước.
+// Cờ chống lặp cũ chỉ là một ô sessionStorage: khung xem trước chặn sessionStorage thì mất cờ, còn khi
+// trang được mở lại bằng địa chỉ khác thì mỗi lượt lại thấy “chưa có cờ” ⇒ tự chữa tiếp ⇒ nhấp nháy.
+describe('tự chữa khi tải không thành vòng lặp nhấp nháy (lượt 87)', () => {
+  it('nhớ MỐC THỜI GIAN tự chữa chứ không chỉ một ô “đã thử hay chưa”', () => {
+    expect(html).toContain('HEAL_GAP');
+    expect(html).toContain("getItem('boot-heal-at')");
+    expect(html).toContain("setItem('boot-heal-at'");
+    expect(html).not.toMatch(/sessionStorage\.getItem\('boot-heal'\)/);
+  });
+
+  it('chỉ tự mở lại một lần trong 60 giây, quá hạn thì đứng ở bảng báo lỗi', () => {
+    expect(html).toMatch(/HEAL_GAP = 60000/);
+    expect(html).toMatch(/m\.now - m\.last < HEAL_GAP\) return false/);
+  });
+
+  it('sessionStorage bị chặn vẫn nhớ được mốc (nhờ window.name)', () => {
+    expect(html).toContain('window.name');
+    expect(html).toMatch(/boot-heal:/);
+  });
+
+  it('lúc mở lại có lời báo “Đang mở lại game…”, không để màn hình như tự tắt', () => {
+    expect(html).toContain('Đang mở lại game');
+    expect(html).toMatch(/Đang mở lại game[\s\S]{0,120}fade|Đang mở lại game/);
+  });
+
+  it('lên hình được thì xoá mốc để lần hỏng sau vẫn được tự cứu', () => {
+    expect(html).toMatch(/removeItem\('boot-heal-at'\)/);
+  });
+});
+
 describe('service worker không còn ghim điện thoại vào bản cũ', () => {
   it('phiên bản bộ nhớ đệm đã tăng (v1 → v2)', () => {
     expect(sw).toContain("'ganhhang-v2'");

@@ -178,6 +178,16 @@ export function recipeCost(g: Game, r: RecipeDef): { ing: number; pack: number; 
   return { ing, pack: r.pack, fuel, total: ing + r.pack + fuel };
 }
 export const marginOf = (price: number, cost: number) => (price > 0 ? (price - cost) / price : 0);
+/**
+ * Cân nặng một phần ăn (kg) — đúng bằng số nguyên liệu phải mang theo, vì kho quầy tính bằng kg.
+ * Lượt 85: đem con số này ra cho người chơi thấy, vì chọn món nhẹ mà lãi là mẹo lớn nhất của quầy nhỏ.
+ */
+export const recipeKg = (r: RecipeDef) => Object.entries(r.ings).reduce((s, [id, q]) => s + q * (INGS[id]?.kg ?? 0), 0);
+/** Lãi trên mỗi kg nguyên liệu phải chở — thước đo thật của quầy 14 kg (bậc 1). */
+export const profitPerKg = (r: RecipeDef, price: number, cost: number) => {
+  const kg = recipeKg(r);
+  return kg > 0.02 ? (price - cost) / kg : 0;
+};
 // ───────────────────────── Việc làm thêm ─────────────────────────
 /** Tiền công một ca chạy bàn (60 phút): theo uy tín và tinh thần lúc nhận việc. */
 export const cafeWage = (rep: number, mood: number) => round1k(38000 + Math.max(0, rep) * 120 + Math.max(0, mood - 50) * 120);
@@ -423,7 +433,12 @@ export function mods(g: Game, d: District): Mods {
   return m;
 }
 export const menuOf = (g: Game): RecipeDef[] => RECIPE_LIST.filter((r) => g.rec[r.id].on && canSell(g, r));
-/** Độ hấp dẫn của quầy (0.2–2.2): bảng hiệu, ô dù, loa, tủ kính, máy lạnh, đèn, vệ sinh, tình trạng. */
+/**
+ * Trần sức hút của quầy. Lượt 85: nâng 2,35 → 3,0 vì bậc 6–7 đã chạm trần chỉ với 3–4 món tiện nghi,
+ * khiến tủ kính 1,15 triệu, quạt 1,85 triệu, máy lạnh 9,5 triệu… mua về không kéo thêm khách nào.
+ */
+export const APPEAL_MAX = 3;
+/** Độ hấp dẫn của quầy (0,1–3,0): bảng hiệu, ô dù, loa, tủ kính, máy lạnh, đèn, vệ sinh, tình trạng. */
 export function stallAppeal(g: Game): number {
   let a = tier(g).visible;
   if (has(g, 'bien')) a *= 1.15;
@@ -431,14 +446,29 @@ export function stallAppeal(g: Game): number {
   if (has(g, 'ghe')) a *= 1.1;
   if (has(g, 'loa')) a *= 1.12;
   if (has(g, 'tu_kinh')) a *= 1.12;
-  if (has(g, 'mayep') && wx(g).hot > 0.2) a *= 1.1;
+  // Lượt 85: sửa dấu — dữ liệu thời tiết dùng `hot` ÂM cho trời nóng (nắng gắt = −1), nên máy ép
+  // trước đây chỉ được cộng điểm những hôm mưa rét, trái hẳn câu mô tả “hút khách trời nắng”.
+  if (has(g, 'mayep') && wx(g).hot < -0.2) a *= 1.1;
   if (has(g, 'dieu_hoa') && isRestaurant(g)) a *= 1.18;
   if (isNight(g)) a *= isRestaurant(g) ? (has(g, 'den') ? 1.0 : 0.72) : (has(g, 'den') ? 0.95 : 0.3);
   if (wx(g).rain > 0.3) a *= isRestaurant(g) ? 1.0 : (has(g, 'odu') ? 0.95 : 0.45);
   a *= 0.6 + 0.4 * clamp(g.stall.cond / 70);
   a *= 1 - clamp(g.stall.dirt / 100) * 0.35;
   if (g.st.hygiene < 30) a *= 0.55 + g.st.hygiene / 66;
-  return clamp(a, 0.1, 2.35);
+  return clamp(a, 0.1, APPEAL_MAX);
+}
+/**
+ * Mua món tiện nghi mà sức hút đã chạm trần thì nói thẳng ngay trên bảng bán, để người chơi không
+ * bỏ 9,5 triệu mua máy lạnh rồi tưởng game lỗi vì khách không đông thêm.
+ */
+export function gearTrafficNote(g: Game, id: string): string {
+  const d = GEAR[id];
+  if (!d || d.kind !== 'comfort' || has(g, id)) return '';
+  const now = stallAppeal(g);
+  const after = stallAppeal({ ...g, gear: { ...g.gear, [id]: 100 } } as Game);
+  if (after <= now + 1e-9) return ' · quầy đã chạm trần hấp dẫn — món này không kéo thêm khách';
+  if (after < now * 1.005) return ' · gần chạm trần hấp dẫn — chỉ còn tác dụng phụ';
+  return '';
 }
 /** Số khách tìm đến quầy mỗi giờ game. */
 export function arrivalRate(g: Game): number {
@@ -447,7 +477,11 @@ export function arrivalRate(g: Game): number {
   const menu = menuOf(g).filter((r) => available(g, r)); if (!menu.length) return 0;
   const m = mods(g, sp.district), w = wx(g);
   const priceAppeal = menu.reduce((a, r) => a + clamp(Math.pow(r.ref / g.rec[r.id].price, 1.3), 0.25, 1.6), 0) / menu.length;
-  const variety = 0.8 + Math.min(menu.length, 6) * 0.07;
+  // Lượt 85: trước đây thang đa dạng kẹp ở 6 món nên 20 ô menu của nhà hàng và 30 ô của chuỗi chẳng
+  // đáng một đồng. Giờ thang chạy tới 12 món (mạnh) rồi +1,5%/món tới 30 (nhẹ) — mức cũ của 6 món giữ nguyên.
+  const variety = 0.8 + Math.min(menu.length, 6) * 0.07
+    + Math.max(0, Math.min(menu.length, 12) - 6) * 0.03
+    + Math.max(0, Math.min(menu.length, 30) - 12) * 0.015;
   let rate = 4.6 * sp.traffic * hourCurve(hourOf(g), sp.district) * w.cust * m.traffic * stallAppeal(g) * (0.75 + g.rep / 50) * priceAppeal * variety;   // quầy mới vẫn có khách đều; uy tín 100 đông gấp ~3,7 lần
   if (m.rival) rate *= 0.68;
   // Lượt 72 (con dao hai lưỡi): theo băng thì khách sợ, bớt ghé quán. Đây là con số quan trọng nhất của “mặt
@@ -469,7 +503,15 @@ export function fairPrice(g: Game, r: RecipeDef, p: Persona, d: District): numbe
   const m = mods(g, d);
   // Quầy mới (uy tín 0) bán đúng giá thị trường thì phần lớn khách bình dân vẫn mua (công nhân ~80%, học sinh ~60%); uy tín càng cao càng nâng giá được.
   const repMul = 1.1 + g.rep / 250 + clamp(g.rec[r.id].best - 0.6, 0, 0.4) * 0.25;
-  return r.ref * p.arch.wtp * repMul * m.budget * p.noise * (m.rival ? 0.9 : 1) * (0.9 + DISTRICT[d].wealth * 0.1);
+  // Lượt 85: giá "hợp lý" đổi theo buổi và thời tiết, nên định giá mới có đất chơi.
+  //   • Món đúng buổi (cơm trưa, cháo khuya…) khách chịu trả thêm tới ~9%, trái buổi bị ép ~9%.
+  //   • Trời nóng: ly nước mát được giá +10%, món nóng bị ép −6%. Trời mưa: khách ngại đi xa, chịu giá quán gần +5%.
+  const w = wx(g), slot = mealSlot(hourOf(g));
+  const slotMul = 1 + (r.meal[slot] - 0.5) * 0.18;
+  const heatMul = w.hot < -0.2 ? (r.hot < 0 ? 1.1 : 0.94) : 1;
+  const rainMul = w.rain > 0.3 ? 1.05 : 1;
+  return r.ref * p.arch.wtp * repMul * m.budget * p.noise * (m.rival ? 0.9 : 1)
+    * (0.9 + DISTRICT[d].wealth * 0.1) * slotMul * heatMul * rainMul;
 }
 /** Khách đứng trước bảng giá và quyết định. Trả về đơn hàng hoặc lý do bỏ đi. */
 export function decide(g: Game, p: Persona, fem: boolean, R: RNG = rnd): { order?: Order; leave?: string; why?: 'price' | 'none' | 'dirty' } {
@@ -1194,7 +1236,7 @@ export function helperPatience(g: Game): number {
   if (has(g, 'binh_tra')) m += 0.12;
   if (has(g, 'wifi_nhac')) m += 0.2;
   if (has(g, 'dieu_hoa') && isRestaurant(g)) m += 0.22;
-  else if (has(g, 'may_quat') && wx(g).hot > 0.2) m += 0.22;
+  else if (has(g, 'may_quat') && wx(g).hot < -0.2) m += 0.22;   // quạt chỉ đáng tiền hôm nắng (hot âm)
   return m;
 }
 

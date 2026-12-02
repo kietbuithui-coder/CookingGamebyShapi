@@ -1511,7 +1511,9 @@ export class StallSys {
       const crowdSlow = 1 / (1 + Math.max(0, this.customers.length - 3) * 0.35);
       const perSec = (arrivalRate(g) * MIN_PER_SEC) / 60 * (this.rowdy > 0 ? 0.3 : 1) * (away ? 0 : 1) * crowdSlow;
       this.acc += perSec * dt * rnd.range(0.4, 1.6);
-      const naturalCap = seatCount(g) > 0 ? Math.min(stallQueueCap(g), seatCount(g) + 2) : Math.min(stallQueueCap(g), 7);
+      // Lượt 85: quán có ghế thì hàng chờ dùng ĐÚNG số khách của bậc (khách đứng chờ ngoài được) — trước
+      // đây kẹp ở ghế + 2 nên `queue` 16 của nhà hàng và 18 của chuỗi chưa bao giờ dùng tới.
+      const naturalCap = seatCount(g) > 0 ? stallQueueCap(g) : Math.min(stallQueueCap(g), 7);
       if (this.acc >= 1 && this.customers.length < naturalCap && ctx.mode !== 'sleep') {
         this.acc = 0;
         // khách quen ghé đúng giờ của họ

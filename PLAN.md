@@ -2336,3 +2336,115 @@ vẫn > 132.000₫, thưởng cảnh < công ca đó và ≤ 45 %, tay nghề ho
 ③ so một ca băng với một ca chạy bàn. Probe `steps/bang84.mjs`: bấm ① ra *“Canh gác kho hàng: 25.000₫/45p ·
 Bốc hàng từ xe tải: 42.000₫/60p · Chở hàng đi giao: 68.000₫/75p · Giữ hàng qua đêm: 52.000₫/120p · Đi thu nợ
 thuê: 84.000₫/90p”*, không còn giá cũ nào.
+
+## Sửa lần 20 (Lượt 85) — soát cân bằng cả game
+
+Người chơi xin “check full game”. Tôi dựng hai bộ đo tạm (`temp` harness dùng `R.decide`/`arrivalRate`
+thay vì phải chơi tay), đo 61 món · 7 bậc · 8 archetype khách rồi báo cáo; người chơi chọn **P0 ①②③ + P1 + P2**.
+
+### Đã sửa
+
+- `sim/rules.ts` › `arrivalRate`: thang đa dạng 3 nấc — `0,8 + min(n,6)·0,07 + max(0,min(n,12)−6)·0,03 +
+  max(0,min(n,30)−12)·0,015`. Mức 6 món **giữ nguyên** 1,22; 12 món 1,40; 20 món 1,52; 30 món 1,67.
+- `sim/rules.ts` › `APPEAL_MAX = 3` (trần cũ 2,35) + `gearTrafficNote(g, id)`: mua món tiện nghi mà sức hút
+  không tăng thì ghi thẳng trên bảng bán (“quầy đã chạm trần hấp dẫn”). Tiệm Ba Tài hiện luôn
+  “Sức hút quầy hiện tại X % trên trần 300 %”; sổ quầy ghi `Độ thu hút … (trần 300 %)`.
+- `data/gear.ts`: nhà hàng bình dân 145.000.000 → **85.000.000**, mở chuỗi 320.000.000 → **180.000.000**.
+- `game/stall.ts` › `naturalCap`: quán có ghế dùng **đúng `queue` của bậc** (9/12/16/18) thay vì kẹp
+  `ghế + 2` (10) — hai con số 16 và 18 của bậc 6–7 lần đầu có tác dụng.
+- `data/recipes.ts`: **25 món** lãi mỏng được nâng giá bán để **không món nào lãi dưới 45 %** (bánh bèo
+  20.000 · bánh bèo chiên 21.000 · gỏi xoai 28.000 · bánh cuốn 24.000 · nước mía 4.000 · xôi đậu 22.000 ·
+  phở bò 46.000 · bánh mì thịt 25.000 · cơm sườn 45.000 · mì xào bò 41.000 · hamburger 58.000 …), giá đều
+  tròn 1.000₫ như cũ.
+- `data/recipes.ts`: 4 món “cân nặng ảo” nặng lên thực tế — ốc luộc 70 g → **210 g**, phá lấu 92 g → **180 g**,
+  xíu mại 108 g → **178 g**, canh chua cá 127 g → **200 g** (tăng lượng nguyên liệu chính, không thêm mặt hàng).
+- `data/recipes.ts`: giá học món **×2** (40.000–520.000₫; cả bộ 5,4 → **10,77 triệu**).
+- `sim/rules.ts` › `fairPrice`: nhân thêm hệ số **buổi** (món đúng buổi +9 %, trái buổi −9 %), **trời nóng**
+  (ly nước mát +10 %, món nóng −6 %) và **trời mưa** (+5 %) ⇒ định giá có đất chơi.
+- `ui/panels.ts`: tab Thực đơn ghi thêm **“~X/kg”** dưới mỗi món (`R.profitPerKg`) — quầy bậc 1 chỉ chở 14 kg.
+- `sim/rules.ts` + `sim/phone.ts`: sửa **dấu của `hot`** (dữ liệu dùng số ÂM cho trời nóng) — máy ép và quạt
+  trước đây chỉ được cộng điểm những hôm mưa rét, trái hẳn câu mô tả; lời nhắn 1080 cũng nói ngược.
+
+### Số đo trước → sau
+
+| Phép đo | Trước | Sau |
+|---|---|---|
+| Biên lãi 61 món | 32 %–74 % (22 món dưới 45 %) | **45 %–72 %**, không món nào dưới 45 % |
+| Chênh lãi/kg | **53,7 lần** | **12,9 lần** |
+| Khách/giờ ở bậc 7 (3 / 6 / 12 / 30 món) | 41,8 / 50,5 / 50,5 / 50,5 | 53,4 / 64,5 / 74,0 / 88,2 |
+| Trần sức hút | 235 % (tủ kính 1,15 triệu vô dụng từ bậc 3, máy lạnh 9,5 triệu từ bậc 6) | **300 %** |
+| Ngày hoàn vốn bậc 6 / bậc 7 | ~37 / ~74 ngày | **~20 / ~39 ngày** |
+| Học cả 61 món | 5,4 triệu | **10,77 triệu** |
+| Thực đơn rẻ vs đắt (lãi/ngày, bậc 3) | 1,57 vs 3,82 triệu (2,43×) | 2,32 vs 3,98 triệu (1,71×) |
+| Mẹo chọn món theo kg ở bậc 1 | 935k vs 655k lãi/ngày | mẹo không còn ăn (675k vs 756k) |
+
+**Test:** `tests/canbang85.test.ts` 12 bài (đa dạng 6→30 món, trần 300 % + ghi chú mua hớ, giá bậc 6–7,
+không món nào dưới 45 %, 4 món nặng lên, chênh lãi/kg < 15 lần, học món ×2, hàng chờ 16/18 dùng thật, giá
+hợp lý đổi theo buổi/trời nóng, dấu thời tiết) · `tests/changelog.test.ts` chuyển sang Lượt 85 và bản 75 rơi
+ra (danh sách vẫn 8 bản) · `tsc` sạch · `npm test` **985/985 (87 tệp)**.
+
+**Menu ẩn:** nhóm “Vừa thay đổi — Lượt 85” có 3 mục: ① trần sức hút 300 % ở tiệm Ba Tài, ② bày nhiều món
+mới đông (số khách/giờ theo số món), ③ 25 món đã lên giá + học món đắt gấp đôi.
+
+### Thêm theo yêu cầu tiếp (cùng lượt) — menu ẩn dựng quán thật để thử
+
+Người chơi: *“muốn các nút menu ẩn mở được nhà hàng thật và chạy quán thật để biết mà test”*. Thêm **nhóm thứ ba**
+trong menu ẩn: `Dựng quán thật để thử (dựng hộ: gắn đồ + bày món, KHÔNG cộng tiền, không đổi giờ)` với 4 mục
+`demoShop(tier, spot, nhãn)`:
+
+| Mục | Bậc | Chỗ | Thực đơn | Hàng chờ |
+|---|---|---|---|---|
+| `dx_sap` | 3 — Sạp cố định | Cổng Chợ | 10 món | 7 |
+| `dx_quanan` | 4 — Quán ăn nhỏ | Mặt bằng Phố Văn Phòng | 16 món | 9 |
+| `dx_nhahang` | 6 — Nhà hàng bình dân | Mặt bằng Khu Căn Hộ | 26 món | 16 (+2 kệ hộp) |
+| `dx_chuoi` | 7 — Chuỗi cửa hàng | Mặt bằng Phố Văn Phòng | 30 món | 18 (+2 kệ hộp) |
+
+Mỗi lần bấm: gắn bậc + đủ đồ nghề/tiện nghi, mở mọi món đã đủ đồ, bật đúng số ô menu của bậc với giá = giá
+tham chiếu, đặt quầy ở chỗ bán (miễn phí chỗ **hôm nay**), bày 6 khay × 6 phần, đổ nguyên liệu đủ nấu thêm vài
+mẻ, `rebuild()` + `open()`, rồi đưa người chơi đứng ngay quầy. Toast nói rõ giờ trong game, món/khay đang bày và
+phí chỗ phải đóng ngày mai.
+
+**Không** đụng `g.min`, **không** cộng `g.cash` (test canh hai điều này trong `tests/devpoints.test.ts`).
+Probe `steps/quanthat86.mjs`: menu ẩn hiện 3 nhóm, bấm ③ ra *bậc 6 · đang mở · 26 món · 6 khay/36 phần ·
+39 loại nguyên liệu · sức hút 3,0 · hàng chờ tối đa 18*, và sau ~9 giây chơi thật đã có khách ghé
+(ảnh `out/quanthat86-nha-hang.png.png`).
+
+## Sửa lần 22 — “game chớp tắt liên tục” (lượt 87)
+
+Người chơi báo: *“có lỗi gì đó rồi game chớp tắt liên tục”*. Hỏi lại thì: hiện tượng là **game tự khởi động lại từ đầu**, xảy ra **ngay ở màn hình chính, chưa bấm gì**, khi mở bằng **khung xem trước trong Arena** — và bây giờ đã ổn.
+
+### Đo trước khi sửa (bản build + Playwright)
+
+Năm đường đi của một lượt chơi đều sạch, nên lỗi không nằm trong mô phỏng:
+
+| Kịch bản | Kết quả |
+|---|---|
+| 12 giây trong nhà hàng bậc 6 vừa dựng, đếm `#fade` bật/tắt + đổi `mode` | `fadeFlips: 0`, `modeFlips: 0`, `errors: none` |
+| Chuỗi bậc 7 (30 món, hàng chờ 18) chạy 60 giây | khách tối đa 1 (6 h sáng vắng), 0 toạ độ NaN, `errors: none` |
+| Dựng ③ → ④ → ① liên tiếp | cảnh 50, quầy 7 suốt ba lần — không chồng mesh |
+| Dựng nhà hàng → lưu → tải lại trang | boot lên bình thường, `lỗiHiện: false` |
+| Ngủ 8 tiếng (tốc độ 48×) sau khi dựng quán | thức dậy đúng: `mode=play`, `speed=0,75`, `fade` tắt |
+
+⇒ Nghi phạm còn lại là **phần tự-chữa khi tải trang** trong `index.html`.
+
+### Nguyên nhân
+
+Cờ chống lặp cũ chỉ là một ô `sessionStorage` (“đã thử tự chữa hay chưa”). Khung xem trước / trình duyệt chặn `sessionStorage` thì cờ mất; trang được mở lại bằng địa chỉ khác (`?v=…`) mà ô nhớ không dùng được thì **mỗi lượt tải lại đều thấy “chưa thử” ⇒ lại tự xoá đệm + mở lại** ⇒ màn hình nhấp nháy như bị bật tắt, không bao giờ tới được bảng báo lỗi.
+
+### Bản sửa
+
+- Nhớ **MỐC THỜI GIAN** của lần tự chữa gần nhất (`boot-heal-at`) thay vì chỉ một ô “đã thử”.
+- `sessionStorage` bị chặn thì ghi mốc vào `window.name` (sống qua `location.replace` trong cùng tab).
+- Chỉ tự mở lại **một lần trong 60 giây** (`HEAL_GAP`); quá mức đó thì **đứng yên** ở bảng “Chưa mở được game” để người chơi bấm *Thử lại* / *Sửa lỗi tải*.
+- Lúc mở lại có dòng “Đang mở lại game…” (không còn giống game tự tắt), và lên hình được thì **xoá mốc** để lần hỏng sau vẫn được cứu một lần.
+
+### Kiểm chứng
+
+`tools/probe/heal.mjs` (chặn tệp JS rồi đếm số lượt tải):
+
+| Ca | Kết quả |
+|---|---|
+| Hỏng vĩnh viễn (chặn mọi lần) | **2 lượt tải** (tải đầu + 1 lần tự chữa), dừng ở bảng lỗi, chữ: “Game đã thử tự mở lại một lần mà vẫn chưa được…” — không lặp |
+| Hỏng tạm thời (chặn lần đầu) | **2 lượt tải**, `__gameReady: true` — tự chữa xong vào được game |
+
+Thêm 5 test canh `index.html` (`tests/boot47.test.ts`: mốc thời gian, `HEAL_GAP = 60000`, `window.name`, lời báo “Đang mở lại game…”, xoá mốc khi lên hình).
