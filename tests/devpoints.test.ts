@@ -9,7 +9,8 @@ describe('menu Test & Dịch chuyển ẩn trong Cài đặt', () => {
     const sections = getDevSections();
     // Lượt 69: người chơi yêu cầu menu có MỘT mục “vừa thay đổi” để người làm game bấm là thử được ngay.
     // Nhóm đó tự dựng từ `latestSteps()` và chỉ giữ mục của CHANGELOG[0] ⇒ sang lượt sau nó tự đổi/gọn lại.
-    expect(sections.length).toBe(2);
+    // Lượt 86: người chơi xin thêm nhóm “Dựng quán thật để thử” ⇒ menu có 3 nhóm.
+    expect(sections.length).toBe(3);
     expect(sections[0].title).toContain('Vừa thay đổi');
     expect(sections[0].title).toContain(CHANGELOG[0].v);
     expect(sections[0].items.length).toBeGreaterThanOrEqual(3);
@@ -37,6 +38,25 @@ describe('menu Test & Dịch chuyển ẩn trong Cài đặt', () => {
     }
     // Dòng mô tả bản dựng vẫn còn (để biết đang chơi bản nào).
     expect(DEV_BUILD_TAG.length).toBeGreaterThan(10);
+  });
+
+  it('nhóm “Dựng quán thật để thử” dựng được 4 bậc quán thật (lượt 86)', () => {
+    const sections = getDevSections();
+    const st = sections[2];
+    expect(st.title).toContain('Dựng quán thật');
+    const ids = st.items.map((i) => i.id);
+    expect(ids).toEqual(['dx_sap', 'dx_quanan', 'dx_nhahang', 'dx_chuoi']);
+    for (const item of st.items) {
+      expect(typeof item.run).toBe('function');
+      expect(item.label.length).toBeGreaterThan(8);
+      expect(item.sub.length).toBeGreaterThan(20);
+    }
+    // Mục dựng quán KHÔNG được đụng đồng hồ và không được cộng tiền vào ví (luật từ lượt 68/69).
+    const block = readFileSync('src/game/devPoints.ts', 'utf8');
+    const fn = block.slice(block.indexOf('function demoShop'), block.indexOf('export function getDevSections'));
+    expect(fn.length).toBeGreaterThan(400);
+    expect(fn).not.toMatch(/g\.min\s*=/);
+    expect(fn).not.toMatch(/g\.cash\s*=/);
   });
 
   it('nhóm “Vừa thay đổi” tự dọn: chỉ giữ mục của CHANGELOG[0], sang bản sau là mục cũ rơi ra', () => {

@@ -2385,3 +2385,26 @@ ra (danh sách vẫn 8 bản) · `tsc` sạch · `npm test` **985/985 (87 tệp)
 
 **Menu ẩn:** nhóm “Vừa thay đổi — Lượt 85” có 3 mục: ① trần sức hút 300 % ở tiệm Ba Tài, ② bày nhiều món
 mới đông (số khách/giờ theo số món), ③ 25 món đã lên giá + học món đắt gấp đôi.
+
+### Thêm theo yêu cầu tiếp (cùng lượt) — menu ẩn dựng quán thật để thử
+
+Người chơi: *“muốn các nút menu ẩn mở được nhà hàng thật và chạy quán thật để biết mà test”*. Thêm **nhóm thứ ba**
+trong menu ẩn: `Dựng quán thật để thử (dựng hộ: gắn đồ + bày món, KHÔNG cộng tiền, không đổi giờ)` với 4 mục
+`demoShop(tier, spot, nhãn)`:
+
+| Mục | Bậc | Chỗ | Thực đơn | Hàng chờ |
+|---|---|---|---|---|
+| `dx_sap` | 3 — Sạp cố định | Cổng Chợ | 10 món | 7 |
+| `dx_quanan` | 4 — Quán ăn nhỏ | Mặt bằng Phố Văn Phòng | 16 món | 9 |
+| `dx_nhahang` | 6 — Nhà hàng bình dân | Mặt bằng Khu Căn Hộ | 26 món | 16 (+2 kệ hộp) |
+| `dx_chuoi` | 7 — Chuỗi cửa hàng | Mặt bằng Phố Văn Phòng | 30 món | 18 (+2 kệ hộp) |
+
+Mỗi lần bấm: gắn bậc + đủ đồ nghề/tiện nghi, mở mọi món đã đủ đồ, bật đúng số ô menu của bậc với giá = giá
+tham chiếu, đặt quầy ở chỗ bán (miễn phí chỗ **hôm nay**), bày 6 khay × 6 phần, đổ nguyên liệu đủ nấu thêm vài
+mẻ, `rebuild()` + `open()`, rồi đưa người chơi đứng ngay quầy. Toast nói rõ giờ trong game, món/khay đang bày và
+phí chỗ phải đóng ngày mai.
+
+**Không** đụng `g.min`, **không** cộng `g.cash` (test canh hai điều này trong `tests/devpoints.test.ts`).
+Probe `steps/quanthat86.mjs`: menu ẩn hiện 3 nhóm, bấm ③ ra *bậc 6 · đang mở · 26 món · 6 khay/36 phần ·
+39 loại nguyên liệu · sức hút 3,0 · hàng chờ tối đa 18*, và sau ~9 giây chơi thật đã có khách ghé
+(ảnh `out/quanthat86-nha-hang.png.png`).
