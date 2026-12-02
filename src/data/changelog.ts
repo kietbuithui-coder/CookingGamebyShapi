@@ -13,6 +13,34 @@ export interface LogEntry {
 
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 92',
+    tag: 'Người đi chợ biết mua gas/than khi bếp sắp tắt, bếp trưởng chi nhánh nấu trước rồi mới bê hàng, và có chỗ đặt “mỗi ngày mua đủ bao nhiêu phần”',
+    items: [
+      'ĐI CHỢ KHÔNG QUÊN GAS/THAN NỮA: trước đây danh sách mua chỉ gồm nguyên liệu nằm trong công thức, nên bình gas cạn là bếp tắt giữa bữa mà người đi chợ vẫn thản nhiên tha về một giỏ rau. Nay loại nhiên liệu bếp đang đốt luôn nằm trong danh sách tự soạn, chuyến “mua đủ” tự thêm 3 bình/bao khi sắp hết, và công tắc tự đi chợ cũng chạy khi lý do duy nhất là sắp hết lửa. Bảng Giao đi chợ hiện thêm dòng “Bình gas trong kho: …” kèm nút giao chuyến chỉ mua nhiên liệu.',
+      'MỖI NGÀY MUA BAO NHIÊU — TỰ ĐẶT: bảng Giao đi chợ có mục “Đủ cho … phần mỗi món đang bán”, bấm − / + để chọn từ 1 tới 24 phần (mặc định 6). Con số này là thứ máy dùng khi bấm “Mua đủ” và khi tự đi chợ, nên quán đông thì nâng lên, món bán chậm thì hạ xuống cho khỏi ứ. Mức đã đặt nằm trong bản lưu, mở lại máy vẫn còn.',
+      'BẾP TRƯỞNG CHI NHÁNH NẤU TRƯỚC, BÊ SAU: trước đây khay chi nhánh vơi là bếp bưng món sẵn từ quầy chính sang trước, chỉ khi quầy chính cũng trống mới chịu nấu — đứng tên đầu bếp mà cả ngày đi bưng khay. Nay khay dưới một mẻ là tự nấu mẻ mới, nấu xong mới bê hàng sẵn lấp thêm, và hễ thiếu nguyên liệu (hoặc sắp hết gas/than) thì xin người đi chợ mua đúng mức bạn đặt. Việc mua bán này chỉ xảy ra ở phạm vi chi nhánh, quầy chính vẫn do bạn tự lo.',
+    ],
+  },
+  {
+    v: 'Lượt 91',
+    tag: 'Sửa cảnh nhân viên đi tới quán mà đứng ngoài mãi không vào được, và ghim món đang bán lên đầu thực đơn cho khỏi phải lăn chuột tìm',
+    items: [
+      'NHÂN VIÊN VÀO QUÁN ĐƯỢC RỒI: người ghé xin việc, người vào ca phải đứng sau quầy, nhưng đường đi thẳng từ vỉa hè lại đâm vào thân quầy — họ bị đẩy ra liên tục, đứng ngoài mãi rồi bị “đi lạc” sang chỗ khác (nhìn như biến mất). Nay họ vòng qua đầu quầy như người thật, còn kẹt quá ba nhịp là được dẫn thẳng tới chỗ hẹn để việc hẹn chạy tiếp.',
+      'KHÔNG CÒN CẢNH CHỜ VÔ VỌNG: người xin việc đứng chờ quá 45 giây mà không vào được quầy thì đi, quán hẹn người khác ghé sau — trước đây họ treo lại khiến quán không bao giờ nhận thêm người xin việc nữa.',
+      'GHIM MÓN ĐANG BÁN LÊN ĐẦU THỰC ĐƠN: bảng Quầy › Thực đơn giờ xếp món đang bật bán lên trước, món chưa bật theo sau (trong mỗi nhóm vẫn giữ thứ tự cũ). Học tới 60 món rồi vẫn tìm được món đang bán trong một cái liếc mắt, chỉnh giá không phải lăn chuột.',
+    ],
+  },
+  {
+    v: 'Lượt 90',
+    tag: 'Có nút bật “tự đi chợ” (khỏi phải giao tay mỗi lần kho cạn) và thuê được đầu bếp riêng cho từng chi nhánh — tự bê món nấu sẵn sang, khay cạn thì tự nấu mẻ mới',
+    items: [
+      'NÚT “TỰ ĐI CHỢ” TRONG BẢNG GIAO VIỆC: bật lên thì hễ món đang bán còn nấu được ≤ 1 phần mà có người rảnh là người đó tự xách giỏ đi mua đúng chuyến “đủ nguyên liệu cho 6 món đang bán”. Có chặn ví cho khỏi tiêu hoang: một chuyến không quá 400.000₫, và chỉ tự đi khi trong ví còn gấp ba lần tiền chuyến. Tắt công tắc là quay lại cách cũ, tự tay giao từng chuyến.',
+      'ĐẦU BẾP CHI NHÁNH: sổ chi nhánh có thêm mục thuê đầu bếp cho từng điểm (120.000₫/ngày, trả trước một ngày như thuê người trông coi). Đầu bếp giữ khay chi nhánh ở mức 10 phần: thấy khay vơi là bê món đã nấu sẵn từ quầy chính sang; quầy chính cũng không còn món sẵn thì tự nấu một mẻ 4 phần từ nguyên liệu trong kho quầy chính rồi bê sang. Ba chi nhánh không còn là ba lần chạy tay mỗi ngày.',
+      'NẤU TỰ ĐỘNG THÌ VỤNG HƠN TỰ TAY: món do đầu bếp nấu có điểm chất lượng tối đa 86 % (tự canh lửa thì được 100 %), và vẫn tốn nguyên liệu, tốn gas/than y như mình nấu — không phải món chùa. Đầu bếp cũng chỉ nấu món đã bật bán và đủ dụng cụ, không tự bày món lạ.',
+      'LƯƠNG ĐẦU BẾP TÍNH VÀO SỔ CHI NHÁNH: mỗi ngày trừ đúng một ngày lương, ghi vào cột lương của sổ. Ví không đủ trả thì đầu bếp nghỉ, chi nhánh vẫn bán tiếp bằng hàng còn trên khay chứ không sập quán.',
+    ],
+  },
+  {
     v: 'Lượt 89',
     tag: 'Bậc 7 mở được ba chi nhánh, có bảng thành tích, chủ nợ gọi được từ điện thoại, đặt bàn không còn nhận trùng giờ, và đi chợ biết trời mưa / tự soạn danh sách',
     items: [
@@ -73,55 +101,6 @@ export const CHANGELOG: LogEntry[] = [
       'CÔNG AN ẬP VÀO GIỮA VÁN, XỬ CẢ HAI BÊN: đánh nhau giữa đường thì còi hụ nổi lên ngay trong lúc đang đánh (một chú áo xanh đi tới thật), cảnh dừng lại và KHÔNG ai thắng — tiền rơi bị tịch thu, bạn bị phạt tại chỗ 25.000₫ + 500₫ mỗi điểm bị để ý, mấy đứa kia cũng bị giữ lại. Càng bị để ý, càng đông người, càng về khuya thì càng dễ bị ập (5 % → 50 %).',
       'Được xử tại chỗ thì hồ sơ cũng nguôi: mức bị để ý hạ 25 điểm sau vụ công an can thiệp — bị bắt đúng lúc đánh nhau, không phải bị bắt oan lúc đang ngủ.',
       'Menu ẩn có mục mới: thử cây đèn ban đêm, xem mức bị để ý đang bao nhiêu, và gọi ngay một ván đánh để thử ba nút ĐẤM / ĐỠ / LÙI.',
-    ],
-  },
-  {
-    v: 'Lượt 80',
-    tag: 'Chạy đỡ mất sức hơn 20% và CLB bida có ván bida thật: bàn 8 feet, sáu lỗ, ngắm hướng rồi giữ nút lấy lực',
-    items: [
-      'Thanh năng lượng khi CHẠY tụt chậm hơn 20%: từ 0,1 xuống 0,08 mỗi giây, thanh đầy chạy liền được 12,5 giây (trước 10 giây). Người đang thương hay hết pin vẫn đuối nhanh hơn, chỉ là nhẹ hơn trước.',
-      'BIDA giờ là một ván thật chứ không phải bấm nút cho có: bàn 8 feet (2,92 m × 1,56 m) có SÁU lỗ, bi cái trắng và ba bi màu đặt đúng chỗ.',
-      'Cách đánh: hai nút ◀ ▶ xoay hướng cơ — XOAY ĐƯỢC TRỌN VÒNG 360° (trước chỉ ±54°) — GIỮ nút ĐÁNH cho lực dâng rồi NHẢ đúng lúc. Bi lăn có ma sát, đập băng nảy lại, bi đụng bi truyền lực theo pháp tuyến — nên đánh một bi có thể đẩy bi khác vào lỗ như bida thật.',
-      'SÁU lượt một ván (trước ba) và luật ăn thua: vào CẢ 3 bi thì ăn cược, vào 2 bi là HOÀ — chú Chín trả lại tiền bàn — còn 1 bi trở xuống thì thua, mất 15.000₫ tiền bàn. Bi cái rơi lỗ là mất lượt đó và bi cái về chỗ cũ; vào hết ba bi thì ván dừng sớm.',
-      'Ván đấu dựng ngay quanh bàn thật trong CLB (neo `bida_ban` ở tâm bàn đầu tiên), người chơi đứng đầu bàn cầm cơ — không còn cảnh ván bida chạy ở chỗ khác trong quán.',
-      'Bàn bida nay được VẼ trên một khung 2D phủ giữa màn hình (đúng khuôn bàn cờ của Ông Tư): thấy trọn sáu lỗ, ba bi màu, bi cái, đường ngắm nét đứt và cây cơ lùi ra theo lực. Không còn dựa vào góc nhìn 3D nên không thể bị quầy hay tường che như hai bản trước.',
-      'Đường ngắm có vòng “bi ma” chỉ đúng chỗ bi cái sẽ chạm (bi khác hay băng), canh lực dễ hơn hẳn.',
-      'Mã lưu giờ NGẮN: mã chỉ gửi phần KHÁC mặc định (bảng 61 công thức, sổ sách… trùng mặc định thì không gửi) và làm tròn số lẻ — ván mới tinh còn ~60 ký tự, ván giữa game cỡ 600 thay vì gần 2.000 như trước. Mã đời đầu vẫn nạp được.',
-      'MÃ LƯU CHUYỂN MÁY: Cài đặt → “Xuất / nhập mã lưu” tạo một chuỗi chữ (ví dụ GHDP1z.H4sIAAA…a1b2c3d4) để chép sang máy khác — bấm “Sao chép mã”, gửi sang máy kia, dán vào ô rồi “Nạp mã” là chơi tiếp đúng chỗ cũ. Mã tự nén (~5 KB JSON còn vài trăm ký tự), có 8 ký tự kiểm tra nên chép thiếu một chữ là báo ngay chứ không nạp bản hỏng.',
-      'Lưu game giờ NHÌN THẤY: mỗi lần lưu có chữ “Đã lưu” nháy lên, màn hình chính ghi “Chơi tiếp — Ngày N, mấy giờ”, Cài đặt có mục “Bản lưu trên máy này” in mốc lưu + nút Lưu ngay, và Ctrl/⌘+S để lưu tức thì. Trình duyệt chặn lưu (chế độ ẩn danh) thì game nói thẳng chứ không im lặng.',
-      'HẾT CẢNH “VÀO LINK MÀ KHÔNG TẢI ĐƯỢC” SAU MỖI LẦN CẬP NHẬT: máy còn giữ trang cũ trong bộ nhớ đệm thì giờ game TỰ xoá đệm và mở lại một lần (không lặp vô tận) — chỉ khi vẫn hỏng mới hiện bảng báo lỗi. Bản web cũng giữ lại vài tệp của bản trước, để lúc đang cập nhật dở thì trang trong đệm vẫn mở được thay vì trắng trang.',
-      'HẾT CẢNH MỘT KHÁCH TRẢ TIỀN NHIỀU ĐƠN: trước đây giao món xong thì đơn của khách chỉ được xoá lúc khách quay lưng đi (1,5 giây sau), thành ra bấm liền mấy cái vào cùng một khách là mỗi cú bấm lại tính tiền, lại cộng uy tín, lại trừ hàng trong quầy — một khách “mua” ba đơn. Nay đơn đóng dấu đã giao ngay khi bưng ra: bấm thêm thì không tính gì nữa, lời mời “Giao …” cũng biến mất. Nhân viên phục vụ cũng đi chung chốt này nên không bán trùng.',
-      'Soát lần cuối trên trình duyệt thật: mở bảng nào thì hàng nút nổi góc phải tự cất đi, không còn đè lên đầu bảng che mất nút ✕ đóng bảng; còn chưa lưu lần nào thì Cài đặt nói rõ “bấm Lưu ngay hoặc chờ vài giây” thay vì câu dễ tưởng game không lưu được.',
-      'Menu ẩn dễ mở lại: bấm 8 lần vào CẢ vùng tiêu đề “Cài đặt” (bấm trúng bánh răng cũng tính, trước đây chỉ tính mấy chữ), có tiếng “tách” và báo còn mấy lần bấm; bấm nhanh trên điện thoại không còn bị chạm-đúp-phóng-to nuốt mất cú bấm.',
-      'Hết cảnh “bấm nút Bỏ dở ở ca phụ hồ là có tiền”: công giờ chỉ trả khi làm XONG ca — bỏ dở thì không mất ca trong ngày, không mất sức, và không có đồng nào. Sửa luôn cho ca nước mía, ca chạy bàn, ca bốc cá ở cảng và buổi bưng trà đá (trước đây cũng trả tiền ngay lúc nhận ca).',
-      'ĂN BUFFET giờ là mini-game thật: đứng trước băng chuyền GẮP 12 đĩa (giữ nút cho kim dâng, nhả đúng lúc) — dài hơn hẳn các ca làm việc ba lượt. Gắp càng nhiều đĩa càng no, điểm vui tới +44 (trước +14), lại sức tới +24 (trước +6) và có thêm chút nước. Tính tiền cuối bữa: bỏ dở giữa chừng không mất đồng nào.',
-      'Bi cái mạnh hơn 85%: cú hết tay bây giờ ~7,2 m/s nên lăn xa thêm đúng 85% — vượt được cả chiều dài bàn 2,92 m rồi nảy băng. Vật lý chia nhỏ bước khi bi chạy nhanh nên không xuyên qua bi khác.',
-      'Cây cơ không còn dính vào banh: bi lăn là cất cơ đi (đánh xong rút cơ), lúc ngắm thì đầu cơ lùi hẳn ra khỏi mặt bi và lùi thêm khi giữ lực.',
-      'Kim lực chạy chậm một nửa (2,2 giây mỗi chiều thay vì 1,1) nên canh tay dễ hơn nhiều.',
-      '“Ngồi uống nước, coi người ta chơi” giờ mở hẳn MỘT VÁN COI: chú Chín tự canh cơ sáu lượt, mình ngồi ghế xem rồi mới tính tiền nước — trước đây bấm xong chỉ thấy trừ tiền.',
-      'Bấm “Bỏ ra” giữa ván thì được trả lại tiền bàn (ván coi thì trả lại tiền nước); nếu ván không mở được vì lỗi gì đó cũng hoàn tiền và báo rõ, không im lặng mất tiền.',
-    ],
-  },
-  {
-    v: 'Lượt 79',
-    tag: 'Bốn quán ốc, kho lạnh, đồ cũ và bida rời khỏi dãy hàng dưới gầm cầu — mỗi quán về thay một căn nhà cũ trên mặt tiền phố',
-    items: [
-      'QUÁN ỐC CÔ BẢY dọn về một căn nhà mặt tiền Xóm Lao Động (cạnh đường ra gầm cầu): cửa cuốn, biển xanh, quầy ba nồi ốc sát mặt tiền và sáu bàn nhựa đỏ phía trong — khách ăn ốc ngồi thật.',
-      'KHO LẠNH BÌNH MINH về toà kho cũ ở khu Kho Bãi: mặt tiền rộng gần 10 m, quầy cân cá sát cửa, hai buồng lạnh inox phía sau, thùng xốp và đá cây dọc lối đi.',
-      'SẠP ĐỒ CŨ ANH TƯ về một căn nhà ở Khu Dân Cư gần vựa ve chai: quầy bày tivi, quạt, radio cũ, hai dãy giá treo đồ hai bên và chiếc xe đạp cũ dựng phía sau.',
-      'CLB BIDA HẠNG NHẤT về căn nhà rộng nhất dãy mặt tiền Phố Trung Tâm: quầy tính giờ ngay cửa, hai bàn bida nỉ xanh có đèn thả trần và kệ gậy dọc vách.',
-      'Bốn căn nhà cũ ở bốn chỗ đó đã bị xoá hẳn để lấy đất dựng quán — không còn dãy hàng ngang dưới gầm cầu nữa; chỉ BUFFET BĂNG CHUYỀN 99K ở lại gầm cầu như cũ.',
-      'Menu ẩn có thêm bốn mục đi nhanh tới từng quán mới, cả bốn đều đứng ngoài hè nhìn vô chứ không thả bạn vào giữa đống bàn ghế.',
-    ],
-  },
-  {
-    v: 'Lượt 78',
-    tag: 'Băng đảng khó lên bậc gấp ba, băng đối diện lấy 30% tiền ngân hàng đúng một lần, và tin xấu của băng giờ có đứa đàn em đi tới tận chỗ bạn',
-    items: [
-      'Đường thăng cấp trong băng dài gấp BA lần: Thằng lính cần 120 uy tín (trước 40), Giữ hàng 360, Thu nợ 780, Cánh tay phải 1.380, Đại ca 2.160. Công việc vẫn trả uy tín y như cũ, nên lên bậc giờ là chuyện của nhiều ngày cày thật.',
-      'BĂNG ĐỐI DIỆN LẤY TIỀN: đang ở trong một băng thì có một lần băng bên kia tới lấy đúng 30% tiền bạn gửi ngân hàng. Chuyện này xảy ra MỘT LẦN trong cả ván, có thông báo rõ số tiền mất; tiền mặt trong túi thì không bị mó.',
-      'Tin xấu của băng không còn là hộp thoại từ trên trời: mỗi lần bị hỏi thăm đều có một đứa đàn em ăn mặc kiểu giang hồ đi bộ từ trong hẻm tới đứng trước mặt bạn rồi mới mở chuyện.',
-      'Bậc trong băng của bản lưu cũ bị tính sai ở bản trước, nên lần vào game này bạn được đưa về Đàn em mới (bậc 1) và có thông báo nói rõ lý do — uy tín giữ nguyên, chỉ mất bậc.',
     ],
   },
 ];

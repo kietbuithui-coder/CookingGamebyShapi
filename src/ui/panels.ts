@@ -198,6 +198,34 @@ export function openPanel(ui: UI, name: string) {
     const tb = t.closest('[data-tab]') as HTMLElement | null; if (tb) { tab = tb.dataset.tab!; sfx('ui'); render(); return; }
     const a = t.closest('[data-a]') as HTMLElement | null; if (a && !a.classList.contains('off')) { const f = acts[a.dataset.a!]; if (f) { f(+(a.dataset.i ?? 0), a); if (ui.modalName === name) render(); } }
   };
+  // Lượt 90 — SỬA LỖI: các nút của SỔ CHI NHÁNH (thuê/cho nghỉ người trông coi, thuê đầu bếp,
+  // chuyển món sang/về, đóng–mở, trả mặt bằng) từng được đăng ký BÊN TRONG nhánh `stall` nên
+  // khi mở bảng “Chi nhánh” thì bấm không có gì xảy ra (tra `acts[...]` ra undefined, im lặng).
+  // Khai báo ở đây — trước mọi `if (name === …)` — để bảng nào có nút cũng bấm được.
+  // Lượt 88: mỗi nút mang `data-i` = chi nhánh thứ mấy (0, 1, 2) — trước đây chỉ có một chi nhánh nên không cần.
+  const bi = (e?: HTMLElement) => +(e?.dataset.i ?? 0);
+  acts.hireKeeper = (_i, e) => { const i = bi(e), c = R.keeperCandidate(g); if (!R.hireKeeper(g, c, i)) { toast(`Không đủ ${money(c.wage)} trả ngày lương đầu cho ${c.name}.`, 'bad', 'cash'); return; } sfx('coin'); toast(`Đã thuê ${c.name} trông coi chi nhánh ${i + 1} (${money(c.wage)}/ngày).`, 'good', 'heart'); };
+  acts.fireKeeper = (_i, e) => { const old = R.fireKeeper(g, bi(e)); if (old) toast(`Đã cho ${old.name} nghỉ — chi nhánh tạm đóng cửa.`, 'info', 'heart'); };
+  // Lượt 90: thuê / cho nghỉ đầu bếp chi nhánh (tự tiếp hàng + tự nấu khi khay cạn).
+  acts.hireChef = (_i, e) => { const i = bi(e), c = R.chefCandidate(g, i); if (!R.hireChef(g, c, i)) { toast(`Không đủ ${money(c.wage)} trả ngày lương đầu cho ${c.name}.`, 'bad', 'cash'); return; } sfx('coin'); toast(`Đã thuê ${c.name} làm đầu bếp chi nhánh ${i + 1} (${money(c.wage)}/ngày) — khay cạn là tự tiếp hàng.`, 'good', 'heart'); };
+  acts.fireChef = (_i, e) => { const old = R.fireChef(g, bi(e)); if (old) toast(`Đã cho đầu bếp ${old.name} nghỉ — chi nhánh chỉ còn bán hàng có sẵn.`, 'info', 'heart'); };
+  acts.toBranch = (_i, e) => { const rid = e.dataset.k!, n = +(e.dataset.n ?? 1); const k = R.moveToBranch(g, rid, n, bi(e)); if (!k) { toast('Chi nhánh hết khay trống hoặc chỉ để được 6 món — lấy bớt về trước.', 'warn'); return; } sfx('pick'); toast(`Chuyển ${k} phần ${RECIPES[rid].short.toLowerCase()} sang chi nhánh.`, 'info', 'shop'); };
+  acts.fromBranch = (_i, e) => { const rid = e.dataset.k!, n = +(e.dataset.n ?? 1); const k = R.moveFromBranch(g, rid, n, bi(e)); if (!k) { toast('Khay quầy chính đầy rồi.', 'warn'); return; } sfx('pick'); toast(`Mang ${k} phần ${RECIPES[rid].short.toLowerCase()} về quầy.`, 'info', 'shop'); };
+  acts.toggleBranch = (_i, e) => { const b = g.branches[bi(e)]; if (!b) return; b.open = !b.open; sfx('ui'); toast(b.open ? 'Chi nhánh mở bán lại.' : 'Đã tạm đóng chi nhánh (vẫn phải đóng tiền thuê).', 'info', 'shop'); };
+  // Lượt 90 — SỬA LỖI: nút “Gọi chủ nợ” nằm trong bảng Nợ & khách quen (bảng riêng), nhưng hàm xử lý
+  // lại được đăng ký trong bảng Quầy ⇒ trước đây bấm không có gì xảy ra. Chuyển lên cấp ngoài cùng.
+  acts.callLender = (_i: number, el: HTMLElement) => { const k = el.dataset.k; if (k) ctx.acts.phoneLender(k); };
+  // Lượt 90 — SỬA LỖI: nút “Nhận thêm khách đặt bàn” trong bảng Quầy chưa từng có hàm xử lý (nút chết).
+  // Giờ nó nhận MỘT LẦN mọi đơn đang chờ (khác công tắc “bếp trưởng tự duyệt” là nhận suốt).
+  acts.findBook = () => {
+    const pend = g.bookings.filter((b) => b.status === 'pending');
+    if (!pend.length) { toast('Chưa có ai xin đặt bàn — khách gọi tới mới có đơn trong sổ.', 'info', 'star'); return; }
+    let n = 0;
+    for (const b of pend) if (R.acceptBooking(g, b.id)) n++;
+    if (n) sfx('coin');
+    toast(n ? `Đã nhận ${n} bàn đặt trước.` : 'Không nhận thêm được — trùng giờ, hết ghế hoặc quá cỡ bàn.', n ? 'good' : 'warn', 'star');
+  };
+  acts.closeBranch = (_i, e) => { const i = bi(e), b = g.branches[i]; if (!b) return; if (b.ready.length && !confirm('Trả mặt bằng sẽ bỏ hết món sẵn ở chi nhánh. Chắc chắn?')) return; R.closeBranch(g, i); toast('Đã trả mặt bằng chi nhánh.', 'info'); };
   const stackList = (list: Stack[], btns: (s: Stack, i: number) => string, empty: string) => list.length ? `<div class="list">${list.map((s, i) => { const d = INGS[s.id]; return `<div class="item"><div class="grow"><b>${d.name} <span class="muted">× ${qty(s.n)} ${d.unit}</span></b><small>${(s.n * d.kg).toFixed(2).replace('.', ',')} kg · vốn ${money(s.cost)}/${d.unit} ${d.cold ? '· cần lạnh' : ''}</small></div>${fresh(s)}${btns(s, i)}</div>`; }).join('')}</div>` : `<p class="muted">${empty}</p>`;
 
   function build() {
@@ -286,30 +314,20 @@ export function openPanel(ui: UI, name: string) {
         else toast(why || 'Không nhận được bàn này.', 'warn', 'star');
       };
       acts.rejBook = (_i, e) => { R.rejectBooking(g, +e.dataset.k!); sfx('ui'); toast('Đã huỷ / từ chối đặt bàn.', 'info'); };
-      // Lượt 88: mỗi nút mang `data-i` = chi nhánh thứ mấy (0, 1, 2) — trước đây chỉ có một chi nhánh nên không cần.
-      const bi = (e?: HTMLElement) => +(e?.dataset.i ?? 0);
-      acts.hireKeeper = (_i, e) => { const i = bi(e), c = R.keeperCandidate(g); if (!R.hireKeeper(g, c, i)) { toast(`Không đủ ${money(c.wage)} trả ngày lương đầu cho ${c.name}.`, 'bad', 'cash'); return; } sfx('coin'); toast(`Đã thuê ${c.name} trông coi chi nhánh ${i + 1} (${money(c.wage)}/ngày).`, 'good', 'heart'); };
-      acts.fireKeeper = (_i, e) => { const old = R.fireKeeper(g, bi(e)); if (old) toast(`Đã cho ${old.name} nghỉ — chi nhánh tạm đóng cửa.`, 'info', 'heart'); };
-      acts.toBranch = (_i, e) => { const rid = e.dataset.k!, n = +(e.dataset.n ?? 1); const k = R.moveToBranch(g, rid, n, bi(e)); if (!k) { toast('Chi nhánh hết khay trống hoặc chỉ để được 6 món — lấy bớt về trước.', 'warn'); return; } sfx('pick'); toast(`Chuyển ${k} phần ${RECIPES[rid].short.toLowerCase()} sang chi nhánh.`, 'info', 'shop'); };
-      acts.fromBranch = (_i, e) => { const rid = e.dataset.k!, n = +(e.dataset.n ?? 1); const k = R.moveFromBranch(g, rid, n, bi(e)); if (!k) { toast('Khay quầy chính đầy rồi.', 'warn'); return; } sfx('pick'); toast(`Mang ${k} phần ${RECIPES[rid].short.toLowerCase()} về quầy.`, 'info', 'shop'); };
-      // Lượt 88: gọi chủ nợ từ bảng “Nợ & khách quen” — cùng một đường với danh bạ điện thoại.
-      acts.callLender = (_i: number, el: HTMLElement) => { const k = el.dataset.k; if (k) ctx.acts.phoneLender(k); };
       // Lượt 88: chọn cỡ bàn tối đa nhận đặt trước (0 = mọi cỡ).
       acts.partyCap = (_i: number, el: HTMLElement) => {
         const v = R.setPartyCap(g, +(el.dataset.k ?? 0));
         sfx('ui');
         toast(v ? `Từ giờ chỉ nhận bàn tối đa ${v} người — bàn to hơn bếp để bạn quyết.` : 'Nhận mọi cỡ bàn đặt trước.', 'info', 'star');
       };
-      acts.toggleBranch = (_i, e) => { const b = g.branches[bi(e)]; if (!b) return; b.open = !b.open; sfx('ui'); toast(b.open ? 'Chi nhánh mở bán lại.' : 'Đã tạm đóng chi nhánh (vẫn phải đóng tiền thuê).', 'info', 'shop'); };
-      acts.closeBranch = (_i, e) => { const i = bi(e), b = g.branches[i]; if (!b) return; if (b.ready.length && !confirm('Trả mặt bằng sẽ bỏ hết món sẵn ở chi nhánh. Chắc chắn?')) return; R.closeBranch(g, i); toast('Đã trả mặt bằng chi nhánh.', 'info'); };
-      acts.findBook = () => { const b = R.createBooking(g); if (!b) { toast('Lịch đặt bàn đã kín (tối đa 4 bàn).', 'warn'); return; } sfx('order'); toast(`Có khách mới đặt bàn: ${b.name} (${b.size} người).`, 'good', 'star'); };
       let body = '';
       if (tab === 'menu') {
-        const known = RECIPE_LIST.filter((r) => g.rec[r.id].known);
+        // Lượt 91: món ĐANG BẬT bán được ghim lên đầu danh sách (60 món đã học thì lăn tìm rất mệt).
+        const known = R.menuForPanel(g);
         // Thiếu nguyên liệu cho món đang bật: nói thẳng thiếu gì, còn bao nhiêu, chợ nào bán, hết bao nhiêu tiền.
         const shorts = R.stockShortages(g).filter((x) => x.dishes.some((d) => known.some((r) => r.short === d && g.rec[r.id].on)));
         const shortBox = shorts.length ? `<div class="shortage"><b>${ic('box')} Thiếu nguyên liệu cho món đang bán</b>${shorts.slice(0, 6).map((x) => `<div class="srow"><span>${esc(x.name)} <span class="muted">còn ${qty(x.left)} ${esc(x.unit)}</span></span><b>cần thêm ${qty(x.need)} ${esc(x.unit)}</b><small>${x.shop ? `bán ở ${esc(x.shop)} · ${money(x.cost)}` : 'không chợ nào bán'}${x.dishes.length ? ` · cho ${esc(x.dishes.slice(0, 2).join(', '))}` : ''}</small></div>`).join('')}${shorts.length > 6 ? `<div class="srow"><span class="muted">… và ${shorts.length - 6} thứ nữa (xem tab Kho quầy)</span></div>` : ''}</div>` : '';
-        body = shortBox + `<p class="muted">Bật món muốn bán (tối đa ${T.menu} món), chỉnh giá theo giá vốn. Giá cao quá khách bỏ đi; chất lượng và uy tín càng cao thì khách càng chịu trả. Uy tín hiện tại ${Math.round(g.rep)}.</p><div class="list">` + known.map((r) => {
+        body = shortBox + `<p class="muted">Món <b>đang bật bán</b> được ghim lên đầu danh sách. Bật món muốn bán (tối đa ${T.menu} món), chỉnh giá theo giá vốn. Giá cao quá khách bỏ đi; chất lượng và uy tín càng cao thì khách càng chịu trả. Uy tín hiện tại ${Math.round(g.rep)}.</p><div class="list">` + known.map((r) => {
           const rs = g.rec[r.id], c = R.recipeCost(g, r), mg = R.marginOf(rs.price, c.total), miss = R.missingTools(g, r), rd = R.readyCount(g, r.id), pr = s.preps.filter((p) => p.rid === r.id).reduce((a, p) => a + p.n, 0), can = R.finishPossible(g, r), pp = R.prepPossible(g, r);
           // Lượt 85: lãi trên mỗi kg nguyên liệu — quầy nhỏ chỉ chở được 14 kg nên đây mới là con số quyết định.
           const perKg = Math.round(R.profitPerKg(r, rs.price, c.total) / 500) * 500;
@@ -440,9 +458,10 @@ export function openPanel(ui: UI, name: string) {
       void target;
       const pickDish = (ui.modalArg?.dish ? String(ui.modalArg.dish) : '');
       const menu = R.menuOf(g);
+      // Lượt 92: dùng đúng mức mua người chơi đặt (`buyFor` phần mỗi món) và thêm gas/than khi sắp hết.
       const plan: [string, number][] = pickDish && RECIPES[pickDish]
-        ? R.errandPlanFor(g, RECIPES[pickDish], 2)
-        : R.errandPlanForAll(g, menu.slice(0, 6));
+        ? R.errandPlanFor(g, RECIPES[pickDish], Math.max(2, R.buyFor(g)))
+        : R.errandPlanDaily(g);
       const quote = R.errandQuote(g, plan);
       const names = new Map<string, string>();
       for (const l of quote.lines) names.set(l.shop, SHOPS[l.shop]?.name ?? l.shop);
@@ -469,16 +488,53 @@ export function openPanel(ui: UI, name: string) {
         <div style="display:flex;gap:.4em;flex-wrap:wrap">${pickables.map((id) => `<button class="btn small" data-a="erAdd" data-k="${id}">+ ${INGS[id].name}</button>`).join('') || '<span class="muted">Giờ này chợ không bán gì cho công thức đã biết.</span>'}</div>
         ${erCustom.length ? `<div class="list" style="margin-top:.4em">${erCustom.map(([id, n]) => `<div class="item"><div class="grow"><b>${INGS[id].name}</b><small>${n} ${INGS[id].unit}</small></div><button class="btn small" data-a="erSub" data-k="${id}">−</button></div>`).join('')}</div>
           <div class="kv sum"><span>Tự soạn (${cQuote.lines.length} loại)</span><b class="${g.cash < cQuote.total ? 'neg' : 'pos'}">${money(cQuote.total)}</b></div>` : ''}`;
+      // Lượt 90 — nút bật “tự đi chợ”: hễ kho sắp hết mà có người rảnh là tự giao chuyến.
+      const autoOn = R.autoErrandOn(g), autoCan = R.canAutoErrand(g);
+      const autoBlock = `<div class="item"><div class="grow"><b>Tự đi chợ khi kho sắp hết</b><small>${autoOn
+        ? `Đang bật: món đang bán còn nấu được ≤ 1 phần, hoặc bình gas/than sắp cạn, là người rảnh tự xách giỏ đi (một chuyến không quá ${money(R.AUTO_ERRAND_BUDGET)}, và chỉ khi ví còn gấp ba lần tiền chuyến). Mua theo mức ${R.buyFor(g)} phần ở dưới.`
+        : autoCan ? 'Đang tắt. Bật lên thì khỏi phải mở bảng này mỗi lần kho cạn.' : 'Chưa có ai rảnh để đi chợ — thuê người phụ quầy hoặc bếp trước đã.'}</small></div><button class="btn small${autoOn ? ' green' : ''}${autoCan ? '' : ' off'}" data-a="autoErrand">${autoOn ? 'Đang bật — bấm để tắt' : 'Bật tự đi chợ'}</button></div>`;
+      // Lượt 92 — “mỗi ngày mua bao nhiêu” + nhắc chuyện gas/than.
+      const buy = R.buyFor(g);
+      const fuel = R.fuelItem(g), fuelUnits = fuel ? R.fuelUnits(g) : 0, fuelL = fuel ? R.fuelLow(g) : false;
+      const fuelShop = R.fuelShopNow(g);
+      const buyBlock = `<h4>Mỗi ngày mua bao nhiêu</h4>
+        <div class="item"><div class="grow"><b>Đủ cho <span class="pos">${buy}</span> phần mỗi món đang bán</b><small>Máy mua theo con số này khi tự đi chợ hoặc khi bấm “Mua đủ”. Món đắt bán chậm thì hạ xuống cho khỏi ế; quán đông thì nâng lên.</small></div>
+          <div class="price"><button class="btn small" data-a="erBuyFor" data-d="-2">−</button><button class="btn small" data-a="erBuyFor" data-d="2">+</button></div></div>
+        ${fuel ? `<div class="item"><div class="grow"><b>${fuel === 'gas' ? 'Bình gas' : 'Bao than'} trong kho: ${fuelUnits}</b><small>${fuelL
+          ? (fuelShop ? `Sắp hết — chuyến tới sẽ mua thêm 3 ${fuel === 'gas' ? 'bình' : 'bao'} ở ${SHOPS[fuelShop.id]?.name ?? 'tạp hoá'}.` : 'Sắp hết mà giờ này tạp hoá đóng cửa — chờ mở cửa rồi giao chuyến.')
+          : 'Còn đủ đốt. Hết là bếp tự tắt giữa bữa nên để ý chỗ này.'}</small></div>${fuelL
+          ? (fuelShop ? `<button class="btn small yellow" data-a="erFuel">Giao mua 3 ${fuel === 'gas' ? 'bình gas' : 'bao than'}</button>` : '<span class="tag bad">sắp hết</span>')
+          : '<span class="tag good">đủ</span>'}</div>` : ''}`;
       const body = `<p class="muted">Người làm tự đi các sạp ở cổng chợ lúc cửa hàng đang mở, trả tiền mặt của bạn, rồi mang hàng về chất lên kho quầy. Đi và về mất khoảng nửa giờ tuỳ quãng đường. Họ trả giá giùm bạn — về tới nơi có khi bớt được vài chục nghìn (bếp trưởng quen chợ nhất).</p>
-        ${weatherLine}${customBlock}
+        ${autoBlock}${buyBlock}${weatherLine}${customBlock}
         <h4>Giao cho ai</h4><div style="display:flex;gap:.4em;flex-wrap:wrap">${rows}</div>
-        <h4>Mua gì</h4><div style="display:flex;gap:.4em;flex-wrap:wrap"><button class="btn small${pickDish ? '' : ' yellow'}" data-a="erDish" data-k="">Đủ nguyên liệu 6 món đang bán</button>${menu.map((r) => `<button class="btn small${pickDish === r.id ? ' yellow' : ''}" data-a="erDish" data-k="${r.id}">${RECIPES[r.id].short}</button>`).join('')}</div>
+        <h4>Mua gì</h4><div style="display:flex;gap:.4em;flex-wrap:wrap"><button class="btn small${pickDish ? '' : ' yellow'}" data-a="erDish" data-k="">Mua đủ ${buy} phần × 6 món đang bán</button>${menu.map((r) => `<button class="btn small${pickDish === r.id ? ' yellow' : ''}" data-a="erDish" data-k="${r.id}">${RECIPES[r.id].short}</button>`).join('')}</div>
         <h4>Tạm tính (${quote.lines.length} loại)</h4>${lines}
         ${quote.missing.length ? `<p class="warn">Giờ này không đâu bán: ${quote.missing.join(', ')}.</p>` : ''}
         <div class="kv sum"><span>Tổng tiền trả trước</span><b class="${g.cash < quote.total ? 'neg' : 'pos'}">${money(quote.total)}</b></div>
         ${(g.errands.length ? `<h4>Đang đi chợ</h4><div class="list">${g.errands.map((e) => `<div class="item"><div class="grow"><b>${e.who}</b><small>${e.back ? 'đang về' : 'đang ở chợ'} · còn ${Math.max(0, e.legs - e.t)} phút · ${e.lines.length} loại</small></div><button class="btn small" data-a="erCancel" data-n="${e.slot}">Huỷ</button></div>`).join('')}</div>` : '')}`;
       acts.erCancel = (i, e) => { const sl = +(e.dataset.n ?? 0) as 0 | 1 | 2 | 3; R.cancelErrand(g, sl); toast('Đã huỷ chuyến, hoàn 85% tiền.', 'info', 'cash'); };
+      acts.autoErrand = () => {
+        const on = !R.autoErrandOn(g);
+        if (!R.setAutoErrand(g, on)) { toast('Chưa có ai rảnh để đi chợ — thuê người phụ quầy hoặc bếp trước đã.', 'warn', 'heart'); return; }
+        sfx('ui');
+        toast(on ? 'Đã bật tự đi chợ: kho sắp hết là người rảnh tự đi mua (có chặn ví).' : 'Đã tắt tự đi chợ — từ giờ bạn tự giao chuyến như trước.', 'info', 'bag');
+      };
       // Lượt 89 — tự soạn danh sách: bấm “+ món” để thêm, “−” để bớt, rồi giao đúng danh sách đó.
+      // Lượt 92 — đổi mức mua trong ngày (mỗi lần ±2 phần, kẹp 1–24).
+      acts.erBuyFor = (_i, e) => { const v = R.setBuyFor(g, R.buyFor(g) + (+(e.dataset.d ?? 0))); sfx('ui'); toast(`Từ giờ mỗi ngày mua đủ ${v} phần mỗi món đang bán.`, 'info', 'bag'); };
+      // Lượt 92 — chuyến chỉ mua gas/than, cho lúc bếp sắp tắt mà nguyên liệu vẫn còn.
+      acts.erFuel = () => {
+        const f = R.fuelItem(g);
+        if (!f) { toast('Quán chưa có bếp ga hay bếp than nào để đốt.', 'warn', 'fire'); return; }
+        if (!R.fuelShopNow(g)) { toast('Giờ này tạp hoá đóng cửa — đợi mở cửa rồi giao chuyến mua nhiên liệu.', 'warn', 'clock'); return; }
+        const q = R.errandQuote(g, [[f, 3]]);
+        const er = R.startErrand(g, sel, q.lines, q.total);
+        if (!er) { toast(g.cash < q.total ? `Không đủ tiền — cần ${money(q.total)}.` : 'Không giao được chuyến này.', 'warn', 'cash'); return; }
+        sfx('coin');
+        toast(`${er.who} đi mua ${f === 'gas' ? 'gas' : 'than'}: ${money(er.total)}, về sau ${er.legs} phút.`, 'good', 'fire');
+        ui.closePanel();
+      };
       acts.erAdd = (_i, e) => { const id = e.dataset.k!; const c = erCustom.find((x) => x[0] === id); if (c) c[1] += 1; else erCustom.push([id, 1]); sfx('pick'); };
       acts.erSub = (_i, e) => { const id = e.dataset.k!; const i2 = erCustom.findIndex((x) => x[0] === id); if (i2 >= 0) { erCustom[i2][1] -= 1; if (erCustom[i2][1] <= 0) erCustom.splice(i2, 1); } sfx('ui'); };
       acts.erSendCustom = () => {
@@ -529,6 +585,7 @@ export function openPanel(ui: UI, name: string) {
     } else if (name === 'branch') {
       if (!g.branches.length) { draw(`${ic('shop')} Chi nhánh`, [], '<p class="muted">Chưa mở chi nhánh nào. Cần bậc 7 (Chuỗi cửa hàng) rồi ghé tiệm Đồ Nghề Ba Tài.</p>'); return; }
       const cand = R.keeperCandidate(g);
+      const chef = R.chefCandidate(g);
       // Lượt 88: một thẻ cho MỖI chi nhánh (bậc 7 mở được tới 3). Nút nào cũng mang `data-i` để
       // sửa đúng chi nhánh — trước đây chỉ có một cái nên nút không cần chỉ số.
       const cards = g.branches.map((b, i) => {
@@ -546,6 +603,9 @@ export function openPanel(ui: UI, name: string) {
           <h4>Người trông coi</h4>
           ${b.keeper ? `<div class="item"><div class="grow"><b>${b.keeper.name}</b><small>Tự bán món sẵn theo giá bạn đặt · lương ${money(b.keeper.wage)}/ngày</small></div><button class="btn small" data-a="fireKeeper" data-i="${i}">Cho nghỉ</button></div>`
             : `<div class="item"><div class="grow"><b>${cand.name}</b><small>${cand.ask.replace('{ac}', g.ac)}</small></div><button class="btn small green${g.cash < cand.wage ? ' off' : ''}" data-a="hireKeeper" data-i="${i}">Thuê — ${money(cand.wage)}/ngày</button></div>`}
+          <h4>Đầu bếp chi nhánh</h4>
+          ${b.chef ? `<div class="item"><div class="grow"><b>${b.chef.name}</b><small>Tự bê món nấu sẵn từ quầy chính sang, khay dưới ${R.CHEF_BATCH} phần thì tự nấu mẻ mới · lương ${money(b.chef.wage)}/ngày</small></div><button class="btn small" data-a="fireChef" data-i="${i}">Cho nghỉ</button></div>`
+            : `<div class="item"><div class="grow"><b>${chef.name}</b><small>${chef.ask.replace('{ac}', g.ac)} · tự tiếp hàng cho khay dưới ${R.BRANCH_CHEF_FULL} phần</small></div><button class="btn small green${g.cash < chef.wage ? ' off' : ''}" data-a="hireChef" data-i="${i}">Thuê — ${money(chef.wage)}/ngày</button></div>`}
           <div style="display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em">
             <button class="btn small" data-a="toggleBranch" data-i="${i}">${b.open ? 'Tạm đóng chi nhánh' : 'Mở lại chi nhánh'}</button>
             <button class="btn small" data-a="closeBranch" data-i="${i}">Trả mặt bằng</button>

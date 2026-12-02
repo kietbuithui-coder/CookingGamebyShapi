@@ -32,6 +32,8 @@ export interface ActiveEvent { id: string; until: number; data?: any; }
 export interface Stall {
   tier: number; where: 'none' | 'home' | 'carried' | 'placed'; spot: string | null; x: number; z: number; yaw: number;
   cond: number; open: boolean; store: Stack[]; preps: Prep[]; ready: Ready[]; fuel: number; fuelKind: string; paidDay: number; dirt: number;
+  /** Lượt 92 — mỗi ngày mua đủ cho bao nhiêu phần của MỖI món đang bán (người chơi chỉnh trong bảng Giao đi chợ). */
+  buyFor: number;
 }
 /** Người phụ việc ở quầy: chỉ nhận sau khi quán đã có doanh thu và bán được vài ngày (xem helperGate). */
 /** Ca làm của người phụ quầy. */
@@ -51,6 +53,12 @@ export interface Branch {
   rent: number;
   /** Người trông coi (null = chưa thuê, chi nhánh đóng cửa). */
   keeper: Helper | null;
+  /**
+   * LƯỢT 90 — ĐẦU BẾP CHI NHÁNH (null = chưa thuê). Người này tự tiếp hàng: lấy món đã nấu sẵn ở quầy
+   * chính bê sang khay chi nhánh, thiếu nữa thì tự nấu mẻ mới từ kho quầy chính (nấu vụng hơn người chơi).
+   * Bản lưu cũ không có trường này ⇒ `null` (chi nhánh vẫn phải tự tay chuyển món như trước).
+   */
+  chef: Helper | null;
   /** Món sẵn đã chuyển sang chi nhánh (bán hết thì thôi, người trông coi không tự nấu). */
   ready: Ready[];
   /** Sổ riêng của chi nhánh: doanh thu, tiền boa, số phần, khách, phí, lương, hao hụt. */
@@ -196,7 +204,7 @@ export function newLedger(day: number): LedgerDay {
   return { day, revenue: 0, tips: 0, side: 0, cogs: 0, fees: 0, rent: 0, gear: 0, loss: 0, interest: 0, food: 0, other: 0, sold: 0, customers: 0, lost: 0, stars: 0, rated: 0 };
 }
 export function emptyStall(): Stall {
-  return { tier: 0, where: 'none', spot: null, x: 0, z: 0, yaw: 0, cond: 100, open: false, store: [], preps: [], ready: [], fuel: 0, fuelKind: '', paidDay: -1, dirt: 0 };
+  return { tier: 0, where: 'none', spot: null, x: 0, z: 0, yaw: 0, cond: 100, open: false, store: [], preps: [], ready: [], fuel: 0, fuelKind: '', paidDay: -1, dirt: 0, buyFor: 6 };
 }
 
 
@@ -289,10 +297,15 @@ export function cleanBranch(raw: any): Branch | null {
   const keeper: Helper | null = keeperRaw && typeof keeperRaw.name === 'string' && typeof keeperRaw.wage === 'number'
     ? { name: keeperRaw.name, fem: !!keeperRaw.fem, face: safe(keeperRaw.face, 0, 15), hairStyle: safe(keeperRaw.hairStyle, 0, 7), shirt: safe(keeperRaw.shirt), pants: safe(keeperRaw.pants), hair: safe(keeperRaw.hair), skin: safe(keeperRaw.skin), wage: Math.max(1000, keeperRaw.wage), since: safe(keeperRaw.since), paid: safe(keeperRaw.paid), hired: true }
     : null;
+  // lượt 90: đầu bếp chi nhánh (bản lưu cũ không có ⇒ null).
+  const chefRaw = raw.chef;
+  const chef: Helper | null = chefRaw && typeof chefRaw.name === 'string' && typeof chefRaw.wage === 'number'
+    ? { name: chefRaw.name, fem: !!chefRaw.fem, face: safe(chefRaw.face, 0, 15), hairStyle: safe(chefRaw.hairStyle, 0, 7), shirt: safe(chefRaw.shirt), pants: safe(chefRaw.pants), hair: safe(chefRaw.hair), skin: safe(chefRaw.skin), wage: Math.max(1000, chefRaw.wage), since: safe(chefRaw.since), paid: safe(chefRaw.paid), hired: true }
+    : null;
   const ready: Ready[] = Array.isArray(raw.ready) ? raw.ready.filter((r: any) => r && typeof r.rid === 'string' && r.n > 0).map((r: any) => ({ rid: r.rid, n: safe(r.n), q: safe(r.q, 0, 1), at: safe(r.at), cost: safe(r.cost) })) : [];
   const led = raw.led ?? {}, tot = raw.tot ?? {};
   return {
-    spot: raw.spot, since: safe(raw.since), rent: safe(raw.rent), keeper, ready,
+    spot: raw.spot, since: safe(raw.since), rent: safe(raw.rent), keeper, chef, ready,
     led: { revenue: safe(led.revenue), tips: safe(led.tips), sold: safe(led.sold), customers: safe(led.customers), lost: safe(led.lost), fees: safe(led.fees), wage: safe(led.wage), loss: safe(led.loss) },
     tot: { revenue: safe(tot.revenue), tips: safe(tot.tips), sold: safe(tot.sold), days: safe(tot.days) },
     hist: Array.isArray(raw.hist) ? raw.hist.filter((h: any) => h && typeof h.day === 'number').slice(-8).map((h: any) => ({ day: h.day, revenue: safe(h.revenue), tips: safe(h.tips), sold: safe(h.sold), lost: safe(h.lost) })) : [],

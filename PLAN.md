@@ -2544,3 +2544,163 @@ sổ, trả mặt bằng cái giữa thì chỉ số dồn đúng, tab Thành t�
 
 Chơi thử dài xem ba chi nhánh có làm game quá dễ kiếm tiền không (cần người chơi thật), và FPS khi đứng
 giữa ba quầy cùng lúc trên máy yếu.
+
+## Lượt 90 — nút “tự đi chợ” + một đầu bếp riêng cho từng chi nhánh
+
+Người chơi: *“sau đó hãy thêm tính nút bật tự đi chợ nếu chưa có”* và *“thêm một đầu bếp tự sự chế/mua đồ ở
+các chi nhánh”* — hiểu là **để máy tự lo việc ở chi nhánh**, hai mảnh: mua nguyên liệu và nấu/tiếp hàng.
+
+### ① `setAutoErrand` / `autoErrandTick` (rules.ts)
+
+- Công tắc chỉ là một số trong `flags.autoErrand` (1/0) ⇒ vào bản lưu, không cần đổi `state.ts`.
+- `advance` gọi `autoErrandTick` **mỗi 15 phút** (`flags.autoErrandT` giữ mốc thời gian 15 phút gần nhất) chứ
+  không mỗi khung hình: chuyến đi chợ dài hàng chục phút, gọi liên tục là bắn hàng trăm `startErrand`.
+- Chỉ tự giao khi: có người rảnh (`canErrand`), kho thật sự sắp hết (`lowStockCount > 0`), không có chuyến
+  đang chạy, chuyến ≤ `AUTO_ERRAND_BUDGET = 400.000₫`, và **ví còn ≥ 3 × tiền chuyến** — máy không được tiêu
+  tới đồng cuối rồi để người chơi hết tiền đóng thuê. `canAutoErrand` lo phần “có người rảnh”, UI dùng lại
+  chính hàm đó để nút hiện đúng trạng thái.
+
+### ② Đầu bếp chi nhánh (`Branch.chef: Helper | null`)
+
+- Song song `keeper`: `chefCandidate/3` (lấy từ `SOUS_POOL`, tránh trùng tên giữa các chi nhánh),
+  `hireChef` trả trước một ngày lương (`CHEF_WAGE = 120.000₫` theo `wage` của người đó), `fireChef`,
+  `chefCanCook` = món đang bán + đủ dụng cụ + đủ nguyên liệu cho cả mẻ + còn nhiên liệu.
+- `branchChefTick(g)` chạy trong `advance`, mỗi chi nhánh tự nghỉ **10 phút** (`flags.chefNext{i}`):
+  khay dưới `BRANCH_CHEF_FULL = 10` thì bê món đã nấu sẵn từ khay quầy chính sang (không tốn gì);
+  vẫn dưới `CHEF_BATCH = 4` thì tự nấu một mẻ 4 phần từ **kho quầy chính** (trừ nguyên liệu + 1 đơn vị
+  nhiên liệu y như nấu tay), chất lượng trần `CHEF_Q_MAX = 0,86` vì “nấu hộ thì vụng hơn tự tay”, rồi bê
+  thẳng sang khay chi nhánh. Lương trừ trong `branchNewDay`; ví không đủ thì đầu bếp nghỉ, chi nhánh vẫn bán.
+- Vì sao nấu ở bếp chính: chi nhánh chỉ có mặt bằng + khay, không có bếp/kho. Đầu bếp **đi lấy nguyên liệu
+  và bê hàng** — đúng nghĩa “tự sắm đồ, tự nấu, tự tiếp hàng”, chỉ khác là món ra lò ở nơi có bếp.
+
+### ③ Lỗi nút chết phát hiện khi chạy probe (quan trọng)
+
+Probe bấm thật vào nút “Thuê” trong sổ chi nhánh và **không có gì xảy ra**. Truy ra: các `acts` của sổ chi
+nhánh (`hireKeeper`, `fireKeeper`, `hireChef`, `fireChef`, `toBranch`, `fromBranch`, `toggleBranch`,
+`closeBranch`) được đăng ký **bên trong nhánh `if (name === 'stall')`** của bảng khác; bảng “Chi nhánh”
+tra `acts[...]` ra `undefined` nên bỏ qua im lặng. Cùng bệnh: “Gọi chủ nợ” trong bảng Nợ ở bảng Quầy. Nút
+“Nhận thêm khách đặt bàn” thì **chưa từng có** hàm xử lý.
+
+- Chuyển các `acts` đó lên cấp ngoài cùng (trước mọi `if (name === …)`), kèm ghi chú vì sao.
+- `acts.findBook` mới: nhận **một lần** mọi đơn đang chờ (khác công tắc “bếp trưởng tự duyệt” là nhận suốt),
+  báo rõ nhận được mấy bàn hoặc vì sao không nhận được.
+- `tests/panelacts90.test.ts` đọc thẳng `src/ui/panels.ts`: mọi `data-a` trong mỗi bảng phải có hàm xử lý mà
+  bảng đó **nhìn thấy** (khai ở cấp ngoài cùng, trong object literal `acts`, trong chính bảng đó, hoặc xử lý
+  riêng trong trình bắt sự kiện). Đã thử cố tình đẩy `hireChef` vào lại trong bảng `stall` ⇒ test báo đúng
+  `branch:hireChef`.
+
+### Kiểm chứng
+
+`npm test` **1065/1065 (93 tệp)** · `tsc` sạch · `npm run build` sạch · probe `tools/probe/steps/dauchep90.mjs`
+(`errors: none`, 8 bước): bấm nút Thuê đầu bếp trong sổ (trả 95.000₫, tên hiện ngay), đầu bếp bê **10 phần**
+từ quầy chính sang khay chi nhánh, quầy hết món thì tự nấu **4 phần bắp nướng chất lượng 0,86 = trần**, bật
+công tắc tự đi chợ (nút đổi thành “Đang bật — bấm để tắt”), tua 20 phút thì tự sinh chuyến của “Bé Tí”
+(11 mặt hàng, 119.099₫), tua tiếp thì hàng về kho và **không bị trừ tiền lần hai**.
+
+### Chưa kiểm được ở môi trường này
+
+Chơi thử dài xem đầu bếp chi nhánh có làm bậc 7 quá nhàn (một lần bấm là ba chi nhánh tự chạy) không — cần
+người chơi thật; và FPS khi ba đầu bếp cùng bê hàng một lúc.
+
+## Lượt 91 — nhân viên đi tới quán mà không vào được + ghim món đang bán lên đầu thực đơn
+
+Hai việc, đúng câu người chơi hỏi: *“check ảnh sửa lỗi nhân viên bị kẹt không vào quán được”* và
+*“ghim những món đang bật để nấu lên đầu để đỡ kéo xuống”*.
+
+### ① Nhân viên kẹt ngoài quán
+
+Khi được hỏi rõ, người chơi chọn đúng ca: **“nhân viên đi tới quán nhưng không vào được, đứng ngoài mãi
+hoặc biến mất”**.
+
+Dò ra hai lỗi cộng dồn trong `src/game/npc.ts` + `src/game/stall.ts`:
+
+- **Đường vào sau quầy không có lối vòng.** Bậc 1–4 chỉ có thân quầy. Người ghé xin việc / người vào ca có
+  điểm làm việc **sau** quầy (`helperSpot()`), nhưng `goto()` nối đường đi thẳng từ vỉa hè vào — đoạn cuối
+  cắt xuyên thân quầy. `resolveNpcWalls()` đẩy họ ra mỗi khung hình, thành ra đứng dậm chân trước quầy.
+  Nay `unstuck()` xử lý cả bậc 1–4: nếu đích ở phía sau mà đang đứng phía trước (hoặc ngược lại), chèn hai
+  điểm **vòng qua đầu quầy** (`localPos(side, lz)` → `localPos(side, z0 - 0,75)`), đúng như người thật đi
+  vòng qua quầy. Kẹt lọt trong thân quầy cũng được lùi ra đầu quầy rồi đi tiếp.
+- **Bị “đi lạc” rồi mất hút.** Bộ tự-cứu cũ: kẹt 2 nhịp là `n.pi++` hoặc **đổi sang lộ trình ngẫu nhiên**
+  (`route(destFor(...))`) — với người đang có hẹn (`onArrive`) thì hàm hẹn **không bao giờ chạy**: hộp thoại
+  xin việc không hiện, `offerNpc` treo lại, người thì đi đâu mất. Nay ai có `onArrive` mà kẹt **3 nhịp**
+  thì `forceArrive()`: đặt sát điểm hẹn (nếu chỗ đó đi được) rồi **gọi hàm hẹn** — việc hẹn chạy tiếp thay
+  vì treo. Đồng thời `offerHelper` có đồng hồ: người xin việc đi/chờ quá **45 giây** thì đi, quán hẹn
+  người khác sau (trước đây `offerNpc` treo khiến quán không bao giờ nhận thêm người xin việc).
+- Thêm `StallSys.testWalkIn()` + mục menu ẩn **“Thử nhân viên đi vào quán”** để nhìn bằng mắt.
+
+Đo bằng probe `tools/probe/steps/nhanvien91.mjs` (sạp bậc 2 ở cổng công viên, người đứng trước quầy nhận
+điểm hẹn sau quầy): trước khi sửa, người đó kẹt ở 2,03 m và không bao giờ tới; sau khi sửa **tới nơi sau
+13,8 giây** (đi vòng qua đầu quầy). Ca thứ hai — đứng lọt giữa thân quầy — tới nơi sau **10,6 giây**.
+
+### ② Ghim món đang bán lên đầu thực đơn
+
+`menuForPanel(g)` (sim) trả món đã học, **món đang bật bán lên trước**, món chưa bật theo sau, trong mỗi
+nhóm giữ nguyên thứ tự cũ (không nhảy loạn khi vẽ lại). `panels.ts` dùng hàm này cho tab Thực đơn và ghi
+một dòng hướng dẫn. Có 60 món đã học nên trước đây món đang bán dễ chìm giữa danh sách.
+
+### Kiểm chứng
+
+`npm test` **1070/1070 (94 tệp)** · `tsc` sạch · `npm run build` + `build:pages` sạch ·
+probe `steps/nhanvien91.mjs` `errors: none`: người đi vào quầy tới nơi (13,8 s; ca kẹt trong quầy 10,6 s),
+thực đơn bảng Quầy xếp “Trà đá”, “Cơm tấm sườn nướng” (hai món đang bật) lên đầu, tổng 10 dòng.
+
+### Chưa kiểm được ở môi trường này
+
+Chưa gặp lại đúng cảnh trong ảnh của người chơi (người trông coi chi nhánh đứng trong quán bậc 6/7) — mới
+đo được đường đi vào quầy bậc 1–4 và ca kẹt trong thân quầy. Cần người chơi xác nhận lại trên ván thật.
+
+## Lượt 92 — người đi chợ biết mua gas/than · bếp trưởng chi nhánh nấu trước · đặt mức mua mỗi ngày
+
+Ba câu người chơi dặn trong cùng một lượt: *“npc chưa biết mua gas/than vn.v”*, *“bếp trưởng nên ưu tiên
+chế biến đồ ăn và mua nguyên liệu (ở các chi nhánh thôi)”*, và *“setting được nhà hàng mua bao nhiêu thứ
+một ngày để bán”*.
+
+### ① Người đi chợ không bao giờ mua gas/than — vì danh sách mua không có nhiên liệu
+
+Gốc lỗi nằm ở `errandPickable`: danh sách chỉ lấy **nguyên liệu nằm trong công thức đã học**, mà gas/than
+không phải nguyên liệu của món nào — chúng chỉ được `useFuel` đốt. Hệ quả: bình gas cạn là `chefCook` trả
+0 trong im lặng (bếp tắt giữa bữa), còn người được giao đi chợ vẫn thản nhiên mua rau.
+
+Nay (khối **LƯỢT 92** trong `src/sim/rules.ts`):
+
+- `fuelItem(g)` / `fuelUnits(g)` / `fuelLeft(g)` / `fuelLow(g)` — biết bếp đang đốt gas hay than (theo
+  `stove`), đếm bình/bao trong kho, và coi là “sắp hết” khi **kho không còn bình nào và bình đang đốt dưới
+  30 điểm lửa**. Số dư của loại nhiên liệu KHÁC không tính: `useFuel` xoá sạch số dư khi đổi loại, nên
+  `burning()` xét đúng `stall.fuelKind` — không thì vừa đổi bếp xong bảng đi chợ tưởng còn đầy gas mà bếp
+  đã tắt.
+- `errandPickable` luôn có nhiên liệu của bếp đang dùng; `errandPlanDaily` cộng thêm **3 bình/bao** khi
+  sắp hết; `fuelShopNow(g)` trả về sạp tạp hoá đang mở (hoặc `null` để UI nói rõ “giờ này tạp hoá đóng cửa”).
+- `autoErrandTick` chạy cả khi lý do duy nhất là sắp hết lửa (`lowStockCount` = 0 mà `fuelLow` = true).
+- Bảng Giao đi chợ có thêm dòng “Bình gas trong kho: … / sắp hết”, nút **Giao mua 3 bình gas/bao than**.
+
+### ② “Mỗi ngày mua bao nhiêu” thành một con số đặt được
+
+`Stall.buyFor` (1–24, mặc định 6) là số phần của **mỗi món đang bán** mà quán mua đủ trong ngày.
+`errandPlanDaily(g, portions = buyFor(g))` dùng đúng con số đó cho cả nút “Mua đủ … phần × 6 món đang bán”,
+chuyến tự soạn lẫn công tắc tự đi chợ; `autoErrandTick` hạ dần số phần khi chuyến vượt trần 400.000₫ chứ
+không bỏ luôn chuyến. Bảng đi chợ có hàng nút − / + (mỗi lần ±2). Giá trị được kẹp khi đọc (`buyFor`), nên
+bản lưu cũ (chưa có trường này) tự nhận mặc định 6, bản lưu hỏng (`NaN`) cũng vậy.
+
+### ③ Bếp trưởng chi nhánh: nấu trước, bê sau — và chỉ mua trong phạm vi chi nhánh
+
+`branchChefTick` cũ bê món sẵn từ quầy chính trước, chỉ khi quầy chính trống mới chịu nấu: đứng tên đầu
+bếp mà cả ngày bưng khay. Nay đảo thứ tự:
+
+1. khay chi nhánh dưới `CHEF_BATCH` (4 phần) ⇒ **tự nấu mẻ mới** (chọn món đắt lời trước, tối đa 2 món/nhịp);
+2. vẫn thiếu ⇒ bê hàng đã nấu sẵn ở quầy chính sang lấp (không tốn nguyên liệu);
+3. không nấu được vì thiếu nguyên liệu **hoặc sắp hết gas/than** mà chủ quán đã bật “tự đi chợ” ⇒ xin một
+   chuyến đúng mức `buyFor` (hàm trả thêm `shopped` để test/probe đọc được).
+
+Việc mua bán này chỉ chạy trong vòng chi nhánh (bếp của chi nhánh xin chuyến cho kho quầy chính, đúng như
+người chơi dặn “ở các chi nhánh thôi”); bếp không tự tiêu tiền khi công tắc tự đi chợ đang tắt.
+
+### Kiểm chứng
+
+`npm test` **1082/1082 (95 tệp)** · `tsc` sạch · `npm run build` + `build:pages` sạch · probe
+`steps/mua92.mjs` `errors: none`.
+
+### Chưa kiểm được ở môi trường này
+
+Chưa chơi đủ dài để thấy cảnh “bình gas cạn giữa ca cao điểm rồi người đi chợ về kịp” trên ván thật; mới
+đo bằng bài kiểm thử và probe dựng cảnh. Con số mặc định 6 phần/món là ước lượng — cần người chơi chơi thử
+một hai ngày để biết nên hạ hay nâng.

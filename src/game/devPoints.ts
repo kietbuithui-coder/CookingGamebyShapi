@@ -247,6 +247,98 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 92', id: 'mx_mua_gas_than', tone: 'green',
+      label: '① Người đi chợ biết mua gas/than + đặt mức mua mỗi ngày',
+      sub: 'Rút cạn bình gas rồi mở bảng Giao đi chợ: danh sách mua tự có gas, có dòng cảnh báo và nút “Giao mua 3 bình”; mục “Đủ cho … phần mỗi món đang bán” chỉnh bằng − / +',
+      run: () => {
+        const g = ctx.g;
+        const it = R.fuelItem(g);
+        if (!it) { toast('Quán chưa có bếp ga hay bếp than — mua bếp trước đã.', 'warn', 'fire', true); return; }
+        g.stall.fuel = 5; g.stall.fuelKind = it;      // sắp cạn: đúng cảnh mà trước đây người đi chợ làm ngơ
+        ctx.ui.panel('errand');
+        toast(`Bình ${it === 'gas' ? 'gas' : 'than'} sắp cạn — bảng đi chợ đã nhắc mua, và mức mua đang là ${R.buyFor(g)} phần mỗi món.`, 'info', 'bag', true);
+      },
+    },
+    {
+      since: 'Lượt 92', id: 'mx_bep_truong_nau_truoc', tone: 'yellow',
+      label: '② Bếp trưởng chi nhánh: nấu trước, bê hàng sau',
+      sub: 'Dựng sẵn chuỗi + chi nhánh có đầu bếp, dọn trống khay chi nhánh rồi bấm: bếp tự nấu mẻ mới (không đứng chờ hàng từ quầy chính như trước)',
+      run: () => {
+        setupChain();
+        const g = ctx.g;
+        if (!g.branches.length) R.openBranch(g, 'cho');
+        const i = 0;
+        if (!g.branches[i]) { toast('Chưa mở được chi nhánh để thử.', 'warn'); return; }
+        if (!g.branches[i].chef) R.hireChef(g, R.chefCandidate(g, i), i);
+        g.branches[i].open = true;
+        g.branches[i].ready = [];
+        g.flags[`chefNext${i}`] = 0;
+        const r = R.branchChefTick(g);
+        ctx.stall.refresh();
+        ctx.ui.panel('branch');
+        toast(`Bếp trưởng tự nấu ${r.cooked} phần, bê thêm ${r.moved} phần cho đủ khay.`, 'good', 'heart', true);
+      },
+    },
+    {
+      since: 'Lượt 91', id: 'mx_thucdon_ghim', tone: 'green',
+      label: '① Món đang bán đã ghim lên đầu thực đơn',
+      sub: 'Học + bật sẵn ba món rồi mở Quầy › Thực đơn: ba món đó nằm ngay đầu danh sách, khỏi lăn chuột tìm',
+      run: () => {
+        const g = ctx.g;
+        const pick = ['tra_da', 'bap_nuong', 'com_suon'];
+        for (const id of pick) { if (!g.rec[id]) continue; g.rec[id].known = true; g.rec[id].on = true; }
+        ctx.ui.panel('stall'); ctx.ui.reopenPanel?.('stall');
+        toast('Ba món đang bật đã nằm đầu danh sách — món chưa bật nằm bên dưới.', 'info', 'book');
+      },
+    },
+    {
+      since: 'Lượt 91', id: 'mx_nhanvien_vao_quan', tone: 'yellow',
+      label: '② Thử nhân viên đi vào quán (lỗi kẹt ở cửa)',
+      sub: 'Dựng một người đứng ngoài đường rồi cho đi vào chỗ làm sau quầy — họ tự vòng qua đầu quầy, kẹt quá lâu thì được dẫn vào',
+      run: () => {
+        const g = ctx.g;
+        if (g.stall.where !== 'placed') { toast('Phải đặt quầy ở chỗ bán trước đã.', 'warn', 'shop'); return; }
+        const n = ctx.stall.testWalkIn();
+        if (!n) { toast('Chưa có chỗ trống để dựng người thử — thử lại sau vài giây.', 'warn'); return; }
+        toast('Đang thử: một người đi từ vỉa hè vòng vào chỗ làm sau quầy.', 'info', 'heart', true);
+      },
+    },
+    {
+      since: 'Lượt 90', id: 'mx_tu_di_cho', tone: 'green',
+      label: '① Bật/tắt “tự đi chợ” trong bảng giao việc',
+      sub: 'Kho sắp hết + có người rảnh là tự giao chuyến (một chuyến ≤ 400.000₫, chỉ khi ví còn gấp ba lần tiền chuyến). Bấm để bật rồi mở bảng Giao đi chợ xem công tắc.',
+      run: () => {
+        const g = ctx.g;
+        if (!R.canAutoErrand(g)) { ctx.ui.panel('errand'); toast('Chưa có ai rảnh để đi chợ — thuê phụ quầy hoặc bếp trước đã.', 'warn', 'bag', true); return; }
+        const on = !R.autoErrandOn(g);
+        R.setAutoErrand(g, on);
+        ctx.ui.panel('errand');
+        toast(on ? 'Đã bật tự đi chợ — kho sắp hết là người rảnh tự đi mua.' : 'Đã tắt tự đi chợ.', 'info', 'bag', true);
+      },
+    },
+    {
+      since: 'Lượt 90', id: 'mx_dau_bep_cn', tone: 'yellow',
+      label: '② Đầu bếp chi nhánh: tự tiếp hàng + tự nấu mẻ mới',
+      sub: 'Dựng sẵn chuỗi + chi nhánh có người trông coi + đầu bếp, bày 12 phần sẵn ở quầy chính rồi bấm để xem đầu bếp bê hàng sang và nấu thêm khi khay cạn',
+      run: () => {
+        setupChain();
+        const g = ctx.g;
+        if (!g.branches.length) R.openBranch(g, 'cho');
+        const i = 0;
+        if (!g.branches[i]?.keeper) R.hireKeeper(g, R.keeperCandidate(g), i);
+        if (!g.branches[i]?.chef) R.hireChef(g, R.chefCandidate(g, i), i);
+        g.flags[`chefNext${i}`] = 0;
+        const b = g.branches[i];
+        if (b && b.ready.reduce((a, r) => a + r.n, 0) < R.BRANCH_CHEF_FULL) {
+          g.stall.ready.push({ rid: 'tra_da', n: 12, q: 0.92, cost: 3000, at: g.min });
+        }
+        const r = R.branchChefTick(g);
+        ctx.stall.refresh();
+        ctx.ui.panel('branch');
+        toast(`Đầu bếp ${b?.chef?.name ?? '?'} vừa bê ${r.moved} phần sang chi nhánh, tự nấu thêm ${r.cooked} phần.`, 'good', 'heart', true);
+      },
+    },
+    {
       since: 'Lượt 89', id: 'mx_ba_chi_nhanh', tone: 'green',
       label: '① Bậc 7 mở được ba chi nhánh — dựng sẵn cả ba để thử',
       sub: 'Lên chuỗi cửa hàng, thuê chợ + phố văn phòng + công viên, mỗi chỗ một người trông, rồi mở Sổ chi nhánh xem ba thẻ và app Quản lý cửa hàng trên điện thoại',

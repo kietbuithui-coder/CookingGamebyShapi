@@ -45,6 +45,7 @@ Gỡ lỗi trong trình duyệt: mở URL kèm `?debug` → có `window.__game` 
 | Điện thoại: màn hình, app, danh bạ, pin | `src/ui/phoneUI.ts` · `src/sim/phone.ts` · `src/data/phone.ts` |
 | HUD, toast, lớp mờ, bảng chung | `src/ui/ui.ts` |
 | Nội dung từng bảng (sổ quầy, túi, bản đồ, cài đặt, nhật ký) | `src/ui/panels.ts` |
+| Nút trong bảng & hàm xử lý (`acts`) | `src/ui/panels.ts` — **mọi `data-a` phải có `acts` mà bảng đó NHÌN THẤY**: khai cấp ngoài cùng hoặc trong chính bảng đó. Khai trong bảng khác là nút chết, bấm không báo lỗi gì (từng xảy ra ở sổ chi nhánh, lượt 90) |
 | Màu sắc, cỡ chữ, bố cục | `src/ui/style.css` · `src/ui/fonts.css` |
 | Nấu ăn & mini-game nấu / bánh tráng trộn | `src/cook/cook.ts` · `src/cook/games.ts` · `src/cook/tron.ts` |
 | **Dữ liệu**: món (`recipes`), nguyên liệu (`ingredients`), đồ nghề + 7 bậc (`gear`), người (`people`), chỗ & giờ (`landmarks`, `hours`), xe (`cars`), ngoại hình (`looks`), tiện ích (`fun`), cửa hàng (`shops`) | `src/data/*.ts` |
@@ -58,7 +59,7 @@ Gỡ lỗi trong trình duyệt: mở URL kèm `?debug` → có `window.__game` 
 | Màn hình chờ + tự chữa khi tải hỏng | `index.html` |
 | Bản phát hành GitHub Pages | `docs/` — **sinh ra bởi `npm run build:pages`, không sửa tay** |
 
-Kiểm thử: `tests/*.test.ts` (đặt tên theo lượt: `canbang85`, `boot47`, `tailai82`…). Chạy một tệp: `npx vitest run tests/<tên>.test.ts`.
+Kiểm thử: `tests/*.test.ts` (đặt tên theo lượt: `canbang85`, `boot47`, `tailai82`, `panelacts90`…). Chạy một tệp: `npx vitest run tests/<tên>.test.ts`.
 Thử giao diện: `tools/probe/play.mjs` + kịch bản trong `tools/probe/steps/` (xem `tools/probe/README.md`).
 
 ---
