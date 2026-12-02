@@ -247,6 +247,39 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 89', id: 'mx_ba_chi_nhanh', tone: 'green',
+      label: '① Bậc 7 mở được ba chi nhánh — dựng sẵn cả ba để thử',
+      sub: 'Lên chuỗi cửa hàng, thuê chợ + phố văn phòng + công viên, mỗi chỗ một người trông, rồi mở Sổ chi nhánh xem ba thẻ và app Quản lý cửa hàng trên điện thoại',
+      run: () => {
+        setupChain();
+        const g = ctx.g;
+        for (const spot of ['cho', 'vp', 'cv']) {
+          if (g.branches.some((b) => b.spot === spot)) continue;
+          if (!R.openBranch(g, spot)) { toast(`Không mở được chi nhánh ở ${spot}: ${R.branchGate(g, g.stall.spot ?? '', false).why}`, 'warn'); continue; }
+          R.hireKeeper(g, R.keeperCandidate(g), g.branches.length - 1);
+          g.stall.ready.push({ rid: 'tra_da', n: 6, q: 0.9, cost: 3000, at: g.min });
+          R.moveToBranch(g, 'tra_da', 6, g.branches.length - 1);
+        }
+        ctx.stall.refresh();
+        toast(`Đang có ${g.branches.length}/${R.BRANCH_MAX} chi nhánh: ${g.branches.map((b) => b.spot).join(', ')}. Mở Sổ chi nhánh để xem từng thẻ.`, 'good', 'shop', true);
+      },
+    },
+    {
+      since: 'Lượt 89', id: 'mx_thanh_tich', tone: 'yellow',
+      label: '② Sổ tay có tab Thành tích — mở ra xem còn cách mốc nào bao xa',
+      sub: '15 mốc của cả chặng đường; mốc vừa đạt chỉ báo một lần, và bản lưu cũ mở lên tự mở lại phần đã đạt',
+      run: () => { ctx.ui.panel('book'); toast('Bấm tab “Thành tích” — mỗi mốc ghi rõ tiến độ, vd “4 món / 30 món”.', 'info', 'book', true); },
+    },
+    {
+      since: 'Lượt 89', id: 'mx_di_cho_mua', tone: 'green',
+      label: '③ Đi chợ: mưa/kẹt xe làm chuyến lâu, có tự soạn danh sách và mặc cả hộ',
+      sub: 'Đứng ở quầy mở Giao đi chợ — bảng nói trước “đường mưa, lâu hơn 25 %”; mục “Tự soạn danh sách” cho bấm từng món; về tới nơi có khi bớt được vài chục nghìn',
+      run: () => {
+        const d = R.errandDelay(ctx.g);
+        toast(d.mul > 1 ? `Đường đi: ${d.why} — chuyến lâu hơn ${Math.round((d.mul - 1) * 100)} %.` : 'Đường thông, chuyến đi chợ bình thường.', 'info', 'bag', true);
+      },
+    },
+    {
       since: 'Lượt 87', id: 'mx_het_chop_tat', tone: 'green',
       label: '① Hết cảnh game tự tắt rồi bật lại liên tục',
       sub: 'Sửa đúng lỗi người chơi gặp ở màn hình chính: lần tải hỏng giờ chỉ tự mở lại MỘT lần trong 60 giây rồi đứng yên ở bảng “Chưa mở được game” (nút Thử lại / Sửa lỗi tải) — không còn nhấp nháy. Bấm để nghe lại cách kiểm tra.',

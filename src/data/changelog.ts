@@ -13,6 +13,17 @@ export interface LogEntry {
 
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 89',
+    tag: 'Bậc 7 mở được ba chi nhánh, có bảng thành tích, chủ nợ gọi được từ điện thoại, đặt bàn không còn nhận trùng giờ, và đi chợ biết trời mưa / tự soạn danh sách',
+    items: [
+      'MỞ ĐƯỢC BA CHI NHÁNH Ở BẬC 7 (trước chỉ một cái): chợ, phố văn phòng, cổng công viên — mỗi chỗ một quầy, một người trông coi riêng, một sổ doanh thu riêng. Sổ chi nhánh giờ xếp từng thẻ, nút Thuê / Cho nghỉ / Tạm đóng / Trả mặt bằng ăn đúng chi nhánh bạn bấm. App Quản lý cửa hàng trên điện thoại cũng liệt kê đủ từng điểm và bật/tắt riêng từng cái. Đóng cái ở giữa thì hai cái còn lại tự dồn số thứ tự, hàng trên khay vẫn nguyên chỗ.',
+      'CÓ BẢNG THÀNH TÍCH: Sổ tay thêm tab “Thành tích” — 15 mốc của cả chặng đường (khách đầu tiên, 100 và 1.000 khách, doanh thu 1 triệu và 10 triệu, từng bậc quán, 30 món, 5 khách quen, dứt nợ, có điện thoại, 10 và 30 ngày, tay nghề 10). Mốc nào vừa đạt thì hiện một dòng báo, và chỉ báo MỘT lần; thanh tiến độ ghi rõ “4 món / 30 món” để biết còn bao xa. Thành tích đã đạt không mất khi tải lại, và bản lưu cũ mở lên tự mở lại phần đã đạt.',
+      'CHỦ NỢ TỰ VÀO DANH BẠ ĐIỆN THOẠI: đang nợ ngân hàng hay băng đảng thì số của họ nằm trong danh bạ, bấm gọi là hỏi thẳng “còn nợ bao nhiêu, hạn ngày nào”, xin khất thêm (ngân hàng 3 % tiền nợ, băng đảng 8 %, mỗi khoản khất tối đa 3 lần, băng chỉ lùi 3 ngày). Bảng “Nợ & khách quen” trong Sổ tay cũng có nút Gọi cho từng chủ nợ. Trả hết thì số tự rời khỏi danh bạ.',
+      'ĐẶT BÀN KHÔNG CÒN NHẬN BỪA: quán đông mà bấm nhận thêm bàn là hết ghế, khách tới không có chỗ rồi trừ uy tín — giờ bàn trùng giờ hoặc quá sức chứa bị chặn kèm câu giải thích (“Trùng giờ 12:15: khung đó đã giữ 6/8 ghế”). Có thêm mục “Chỉ nhận bàn tối đa 2 / 4 / 6 người” cho quán nhỏ; để “mọi cỡ” thì chơi như cũ.',
+      'ĐI CHỢ THẬT HƠN: mưa, ngập, cấm đường hay giờ tan tầm đều làm chuyến lâu hơn và bảng giao việc nói trước “lâu hơn khoảng 25 %”. Người đi chợ trả giá giùm — về tới nơi có khi bớt được vài chục nghìn (bếp trưởng quen chợ nhất, phụ quầy mới gần như không bớt). Và có mục “Tự soạn danh sách”: bấm từng món cần mua thay vì chỉ chọn theo món ăn.',
+    ],
+  },
+  {
     v: 'Lượt 87',
     tag: 'Hết cảnh game tự tắt rồi bật lại: lần tải hỏng chỉ tự mở lại một lần trong 60 giây, sau đó đứng yên ở bảng báo lỗi để bạn bấm “Thử lại”',
     items: [
@@ -111,21 +122,6 @@ export const CHANGELOG: LogEntry[] = [
       'BĂNG ĐỐI DIỆN LẤY TIỀN: đang ở trong một băng thì có một lần băng bên kia tới lấy đúng 30% tiền bạn gửi ngân hàng. Chuyện này xảy ra MỘT LẦN trong cả ván, có thông báo rõ số tiền mất; tiền mặt trong túi thì không bị mó.',
       'Tin xấu của băng không còn là hộp thoại từ trên trời: mỗi lần bị hỏi thăm đều có một đứa đàn em ăn mặc kiểu giang hồ đi bộ từ trong hẻm tới đứng trước mặt bạn rồi mới mở chuyện.',
       'Bậc trong băng của bản lưu cũ bị tính sai ở bản trước, nên lần vào game này bạn được đưa về Đàn em mới (bậc 1) và có thông báo nói rõ lý do — uy tín giữ nguyên, chỉ mất bậc.',
-    ],
-  },
-  {
-    v: 'Lượt 77',
-    tag: 'Mini-game thật cho mọi việc làm thêm, Bà Năm Lửa có việc hằng ngày, và khu chợ đêm gầm cầu với năm chỗ mới (buffet ăn thoả thích)',
-    items: [
-      'Bốc cá ở bến cảng giờ là ca canh tay thật: sáu khay cá, GIỮ nút cho kim dâng rồi NHẢ đúng vùng vàng mới đặt khay gọn. Đặt khéo thì anh Sáu Lực thưởng thêm, làm rơi cá thì bị trừ tiền hàng.',
-      'Chạy bàn quán cà phê cũng vậy: sáu bàn, bưng khéo thì khách boa thêm, làm đổ thì chủ trừ tiền ly tách — không còn chuyện bấm một cái là ra tiền boa ngẫu nhiên.',
-      'Ca phụ hồ ở công trường chỉ còn MỘT nút GIỮ/NHẢ, xe tự đẩy ra công trình, và ba xe là ba công đoạn khác nhau: xúc đất, trộn hồ, khuân gạch — mỗi công đoạn kim chạy một kiểu.',
-      'Vác bao gạo ở sạp Bà Hai: đặt bao xuống nhẹ tay thì bà thưởng thêm; giao hàng tới cửa nhà: trao gói gọn gàng thì được boa. Giá một bao vẫn dao động 5.000–8.000₫ như đã chốt.',
-      'Việc băng đảng (canh kho, bốc hàng, chở hàng, giữ hàng, thu nợ) không còn là câu thoại “làm xong nhận 44 nghìn”. Mỗi việc một mini-game canh tay riêng, làm khéo thì đại ca thưởng thêm tới một phần tư công, làm hỏng thì bị công an để ý.',
-      'Bà Năm Lửa có NHIỆM VỤ HẰNG NGÀY: mỗi sáng bà giao một việc nhỏ (vác sáu bao, bốc một ca cá, chạy bàn, phụ hồ, ép mía, giao ba đơn, nhặt năm vỏ chai), làm đủ thì vô nhận công — bà trả thêm tiền và cộng uy tín.',
-      'KHU CHỢ ĐÊM GẦM CẦU ngay cạnh lều của bạn có năm chỗ tương tác được: BUFFET BĂNG CHUYỀN 99K (rộng, đông, có góc học công thức rẻ hơn ngoài tiệm và ca phụ bếp), quán ốc cô Bảy, kho lạnh Bình Minh (hải sản và đá giá sỉ, thu mua cá), sạp đồ cũ anh Tư (bán ve chai giá cao, mua đồ cũ hên xui) và CLB bida Hạng Nhất (chơi ăn thua nhỏ).',
-      'Mỗi chỗ trong khu chợ đêm đều có việc làm thêm riêng bằng mini-game canh tay, có bảng hiệu, đèn, bàn ghế và một người bán đứng sau quầy — không phải cái bảng chữ trơ trọi.',
-      'Nút trong khung mini-game giờ báo cả lúc NHẢ tay: bấm giữ bằng chuột, bằng ngón tay hay bằng phím cách đều canh kim rồi buông được, chứ không chỉ có chiều bấm xuống.',
     ],
   },
 ];

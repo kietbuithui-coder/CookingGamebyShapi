@@ -139,18 +139,20 @@ Quy ước cột **“Sửa ở”**: `tệp:dòng` của lần rà gần nhất
 | Hình trong mini-game | `src/cook/games.ts` (từng lớp `*Game`) | toạ độ là **toạ độ cục bộ của camera của mini-game**, không phải toạ độ thế giới |
 | Độ dài một ca làm | `src/cook/games.ts` + hằng số trong `sim/rules.ts` | `tests/feedback.test.ts` canh ca phụ hồ phải 60–120 s thực |
 
-## 6. Menu ẩn (bấm 8 lần “Cài đặt”, PIN `438291`)
+## 6. Menu ẩn (bấm 8 lần “Cài đặt”, PIN `777123`)
 
 | Muốn đổi | Sửa ở |
 |---|---|
 | Mục “Vừa thay đổi” (nhóm đầu) | `src/game/devPoints.ts` → `latestSteps()`, mỗi mục khai `since: 'Lượt NN'` |
 | Mục đi nhanh tới địa điểm (nhóm hai) | `src/game/devPoints.ts` → `getDevSections()`, hàm `di(id, anchor, …)` |
+| Nhóm “Dựng quán thật để thử” (nhóm ba, bậc 3/4/6/7) | `src/game/devPoints.ts` → `demoShop(tier, spotId, label)` + các mục `dx_*` |
 | Đổi mã PIN | `DEV_PIN` cùng tệp + câu trong `README.md` (test canh theo hằng số) |
 | Số lần bấm “Cài đặt” | `DEV_TAPS` cùng tệp |
 
 **Luật của menu ẩn** (test canh, đừng phá): mục nào có `anchor` thì neo phải có thật trong `src/world` và **không
 mục nào trùng neo**; `latestSteps()` không được gán `g.min` (đi nhanh không đổi giờ trong ngày); nhóm đầu phải có
-≥ 3 mục `mx_*`; mục mới chỉ sống đúng một lượt rồi tự rơi ra khi sang bản mới.
+≥ 1 mục `mx_*` (lượt 87 chỉ có một mục vì là lượt sửa lỗi tải trang); nhóm dựng quán `dx_*` **không** được đụng
+`g.min` lẫn `g.cash`; mục mới chỉ sống đúng một lượt rồi tự rơi ra khi sang bản mới.
 
 ## 7. Giao diện & bàn phím
 

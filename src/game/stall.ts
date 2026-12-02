@@ -26,7 +26,9 @@ export interface Station { x: number; y: number; z: number; yaw: number; cam: TH
 export class StallSys {
   group = new THREE.Group(); body: THREE.Mesh | null = null; stock: THREE.Mesh | null = null; tools = new THREE.Group(); sign: THREE.Mesh | null = null;
   /** Quầy chi nhánh (bậc 7) dựng ở chỗ bán thứ hai — chỉ để nhìn thấy và chạm vào mở sổ. */
-  branchGroup = new THREE.Group(); private branchBody: THREE.Mesh | null = null; private branchSign: THREE.Mesh | null = null; private branchKey = '';
+  branchGroup = new THREE.Group();
+  /** Mỗi chi nhánh một nhóm 3D riêng (lượt 88: nhiều chi nhánh) + khoá dựng lại + phần tử con. */
+  private branchGroups: { group: THREE.Group; key: string; body: THREE.Mesh | null; sign: THREE.Mesh | null }[] = [];
   /** LƯỢT 83: đèn sạc là ĐÈN THẬT — mỗi cái đèn dựng ra kèm một nguồn sáng ấm + quầng sáng nhỏ,
    *  ban đêm bật, ban ngày tắt. Trước đây chỉ có mẩu hình đèn bằng gỗ, không phát sáng gì cả nên người
    *  chơi mua đèn xong vẫn thấy quầy tối om (“mua đèn cho quán mà chưa sáng”). */
@@ -41,8 +43,16 @@ export class StallSys {
     2: { mode: 'idle', holdT: 0, wipeCd: 14, yaw: 0 },
   };
   /** Nhân viên phụ bếp (bậc 6) đứng phòng bếp riêng + đặt bàn trước + khách đoàn. */
-  /** Người trông coi chi nhánh (bậc 7) — đứng bán ở quầy thứ hai. */
-  keeper: Npc | null = null; private keeperRetry = 0;
+  /**
+   * Người trông coi chi nhánh (bậc 7). LƯỢT 88: bậc 7 mở được TỚI 3 chi nhánh nên giữ một mảng, mỗi
+   * phần tử ứng với `g.branches[i]`. `keeper` (getter) trả người đầu tiên cho các chỗ cũ còn đọc
+   * (`boss.slot === 3`, câu báo cáo) — nhờ vậy không phải sửa hết mọi chỗ.
+   */
+  keepers: (Npc | null)[] = [];
+  /** Chỗ bán của từng người trông coi — đóng/mở chi nhánh làm chỉ số đổi, phải biết ai đứng đâu. */
+  private keeperSpots: string[] = [];
+  private keeperRetry = 0;
+  get keeper(): Npc | null { for (const k of this.keepers) if (k && k.state !== 'gone') return k; return null; }
   sous: Npc | null = null; sous2: Npc | null = null; private sousT = 18; private sous2T = 22; private sousWorkAnim = 0; private sous2WorkAnim = 0; private sousRetry = 0; private sous2Retry = 0;
   private sousPhase: Record<1 | 2, { idx: number; moveCd: number }> = { 1: { idx: 0, moveCd: 7 }, 2: { idx: 0, moveCd: 9 } };
   private bookT = 45; private expireT = 12; private groupSeq = 1;
@@ -1171,16 +1181,32 @@ export class StallSys {
   /** Người làm đang đi chợ: ẩn NPC khỏi quầy (họ đi bộ ở con đường khác), hiện lại khi về. */
   private errandHide(slot: 0 | 1 | 2 | 3): boolean { return ctx.g.errands.some((e) => e.slot === slot); }
   private updateKeeper(dt: number) {
-    const g = ctx.g, b = g.branch, N = ctx.npcs, k = b?.keeper;
-    const want = !!k && !!b && b.open && !this.errandHide(3);
+    const g = ctx.g;
+    // Lượt 88: mỗi chi nhánh có người trông riêng. Chi nhánh đầu là chỗ gắn với chuyến đi chợ của
+    // người trông coi (slot 3), nên chỉ chi nhánh đó ẩn người khi họ đi chợ.
+    for (let i = 0; i < g.branches.length; i++) this.updateKeeperAt(i, dt);
+    // Chi nhánh đã đóng hẳn: dọn người trông còn sót ở chỉ số cũ.
+    for (let i = g.branches.length; i < this.keepers.length; i++) this.dropKeeper(i);
+  }
+  /** Bỏ người trông ở ô `i` (đi về hoặc biến mất). */
+  private dropKeeper(i: number) {
+    const cur = this.keepers[i];
+    this.keepers[i] = null;
+    this.keeperSpots[i] = '';
+    if (cur && cur.state !== 'gone') { cur.rig.hold(null); ctx.npcs.leave(cur); }
+  }
+  private updateKeeperAt(i: number, dt: number) {
+    const g = ctx.g, b = g.branches[i], N = ctx.npcs, k = b?.keeper;
+    const hide = i === 0 && this.errandHide(3);
+    const want = !!k && !!b && b.open && !hide;
     const sp = b ? SPOTS.find((x) => x.id === b.spot) : undefined;
-    if (this.keeper && (!want || this.keeper.state === 'gone' || !sp)) {
-      const cur = this.keeper; this.keeper = null;
-      if (cur.state !== 'gone') { cur.rig.hold(null); N.leave(cur); }
+    const cur = this.keepers[i] ?? null;
+    if (cur && (!want || cur.state === 'gone' || !sp || this.keeperSpots[i] !== b?.spot)) {
+      this.dropKeeper(i);
       return;
     }
     if (!want || !sp || !k) return;
-    if (!this.keeper) {
+    if (!this.keepers[i]) {
       this.keeperRetry -= dt; if (this.keeperRetry > 0) return; this.keeperRetry = 3;
       const c = Math.cos(sp.yaw), sn = Math.sin(sp.yaw);
       // Đứng SAU quầy (phía trong, lz = -1.25) và quay mặt ra phía khách — không đứng lọt thỏm trong quầy.
@@ -1191,11 +1217,11 @@ export class StallSys {
       n.rig.hold(null); n.path = []; n.pi = 0; n.vel = 0; n.onArrive = undefined;
       n.state = 'actor'; n.pose = 'serve'; n.timer = 1e9; n.plan = []; n.base = EXPR.normal; n.greetT = 9999;
       n.x = x; n.z = z; n.y = groundY(x, z); n.yaw = sp.yaw; n.rig.root.position.set(x, n.y, z); n.rig.root.rotation.y = n.yaw;
-      this.keeper = n;
+      this.keepers[i] = n; this.keeperSpots[i] = b!.spot;
       this.sayLine(n, rnd.pick([`Dạ quầy ${sp.name} mở rồi ${g.ac} ơi.`, 'Dạ con trông quầy đây.']), 3, EXPR.smile);
       return;
     }
-    const n = this.keeper;
+    const n = this.keepers[i]!;
     n.state = 'actor'; n.timer = 1e9; n.pose = b!.ready.length ? 'serve' : 'idle'; n.base = EXPR.smile;
     if (dist2(n.x, n.z, sp.x, sp.z) > 9) {
       const c = Math.cos(sp.yaw), sn = Math.sin(sp.yaw);
@@ -1589,15 +1615,30 @@ export class StallSys {
    * và giỏ món sẵn. Chỉ hiện khi đã có chi nhánh; ẩn khi người chơi đứng quá xa (> 90 m) cho nhẹ máy.
    */
   private rebuildBranch() {
-    const g = ctx.g, b = g.branch;
-    const key = b ? [b.spot, b.keeper ? 1 : 0, b.open ? 1 : 0, b.ready.length].join('|') : '';
-    const sp = b ? SPOTS.find((x) => x.id === b.spot) : undefined;
-    const show = !!b && !!sp && dist2(sp.x, sp.z, ctx.player.x, ctx.player.z) < 90 * 90;
-    this.branchGroup.visible = show;
-    if (!b || !sp || key === this.branchKey) return;
-    this.branchKey = key;
-    if (this.branchBody) { this.branchGroup.remove(this.branchBody); this.branchBody.geometry.dispose(); this.branchBody = null; }
-    if (this.branchSign) { this.branchGroup.remove(this.branchSign); this.branchSign.geometry.dispose(); this.branchSign = null; }
+    const g = ctx.g;
+    // Lượt 88: dựng TỪNG chi nhánh. Mỗi cái một nhóm riêng, tự ẩn khi người chơi ở xa (> 90 m).
+    for (let i = 0; i < g.branches.length; i++) this.rebuildBranchAt(i);
+    for (let i = g.branches.length; i < this.branchGroups.length; i++) this.branchGroups[i].group.visible = false;
+    this.branchGroup.visible = this.branchGroups.some((x) => x.group.visible);
+  }
+  private rebuildBranchAt(i: number) {
+    const g = ctx.g, b = g.branches[i];
+    if (!b) return;
+    const key = [b.spot, b.keeper ? 1 : 0, b.open ? 1 : 0, b.ready.length].join('|');
+    let slot = this.branchGroups[i];
+    if (!slot) {
+      const group = new THREE.Group();
+      this.branchGroup.add(group);
+      slot = { group, key: '', body: null, sign: null };
+      this.branchGroups[i] = slot;
+    }
+    const sp = SPOTS.find((x) => x.id === b.spot);
+    const show = !!sp && dist2(sp.x, sp.z, ctx.player.x, ctx.player.z) < 90 * 90;
+    slot.group.visible = show;
+    if (!sp || key === slot.key) return;
+    slot.key = key;
+    if (slot.body) { slot.group.remove(slot.body); slot.body.geometry.dispose(); slot.body = null; }
+    if (slot.sign) { slot.group.remove(slot.sign); slot.sign.geometry.dispose(); slot.sign = null; }
     const m = new MB();
     // quầy gỗ nhỏ 1,9 m + mái tôn xanh + hai cột sắt
     m.box(0, 0, 0.1, 1.9, 0.86, 0.8, 0x8a6a4a, 0xd9c8a8, 0.1);
@@ -1605,41 +1646,54 @@ export class StallSys {
     m.box(0, 0.86, 0.1, 2.0, 0.035, 0.88, 0xe9e2d0, 0xf3efe6, 0, true);
     for (const sx of [-0.88, 0.88]) for (const sz of [-0.28, 0.48]) m.box(sx, 0.86, sz, 0.05, 1.4, 0.05, 0x8a8f96);
     // mái hiên sọc xanh–trắng cho ra dáng quán ăn vỉa hè
-    for (let i = 0; i < 8; i++) m.box(-1.05 + i * 0.3 + 0.15, 2.3, 0.1, 0.3, 0.06, 1.3, i % 2 ? 0xf3f0e8 : 0x2f6fb5, 0xf3f0e8, 0, true);
+    for (let k = 0; k < 8; k++) m.box(-1.05 + k * 0.3 + 0.15, 2.3, 0.1, 0.3, 0.06, 1.3, k % 2 ? 0xf3f0e8 : 0x2f6fb5, 0xf3f0e8, 0, true);
     m.box(0, 2.06, 0.72, 2.3, 0.22, 0.02, 0xf5c531, 0xf5c531, 0, true);
     // giỏ món sẵn: mỗi món một khay nhỏ, xếp dần trên mặt quầy
-    const n = Math.min(6, g.branch!.ready.length);
-    for (let i = 0; i < n; i++) {
-      const x = -0.66 + i * 0.27;
+    const n = Math.min(6, b.ready.length);
+    for (let k = 0; k < n; k++) {
+      const x = -0.66 + k * 0.27;
       m.box(x, 0.885, 0.16, 0.22, 0.035, 0.2, 0xe0e0d8, 0xffffff);
-      m.box(x, 0.915, 0.16, 0.16, 0.05, 0.14, i % 2 ? 0xd9a441 : 0xc0562f);
+      m.box(x, 0.915, 0.16, 0.16, 0.05, 0.14, k % 2 ? 0xd9a441 : 0xc0562f);
     }
     // thùng đá nhỏ + ghế người trông coi
     m.box(-1.16, 0, -0.1, 0.5, 0.5, 0.5, 0xdfe7ea, 0xf3f7f8);
-    if (g.branch!.keeper) { plasticStool(m, 0.2, 0, -1.02, 0x2f8fd5, 0.2); }
+    if (b.keeper) { plasticStool(m, 0.2, 0, -1.02, 0x2f8fd5, 0.2); }
     const body = new THREE.Mesh(m.build(), MAT.lit);
-    this.branchBody = body; this.branchGroup.add(body);
+    slot.body = body; slot.group.add(body);
     // bảng hiệu đỏ treo trên mái
-    const uv = this.signAtlas.draw(g.branch!.keeper ? 'CHI NHÁNH · ĐANG BÁN' : 'CHI NHÁNH · ĐÓNG', 1.9 / 0.6, { bg: '#c9302c', fg: '#fff7e0', font: 'display', sub: SPOTS.find((x) => x.id === g.branch!.spot)?.name, subFg: '#ffd24d' }, 96);
+    const uv = this.signAtlas.draw(b.keeper ? 'CHI NHÁNH · ĐANG BÁN' : 'CHI NHÁNH · ĐÓNG', 1.9 / 0.6, { bg: '#c9302c', fg: '#fff7e0', font: 'display', sub: sp.name, subFg: '#ffd24d' }, 96);
     const sg = new THREE.PlaneGeometry(1.9, 0.6);
     sg.setAttribute('uv', new THREE.Float32BufferAttribute([uv.u0, uv.v1, uv.u1, uv.v1, uv.u0, uv.v0, uv.u1, uv.v0], 2));
     const sign = new THREE.Mesh(sg, this.signMat); sign.position.set(0, 2.62, 0.72);
-    this.branchSign = sign; this.branchGroup.add(sign);
-    this.branchGroup.position.set(sp.x, groundY(sp.x, sp.z), sp.z);
-    this.branchGroup.rotation.y = sp.yaw;
+    slot.sign = sign; slot.group.add(sign);
+    slot.group.position.set(sp.x, groundY(sp.x, sp.z), sp.z);
+    slot.group.rotation.y = sp.yaw;
   }
-  /** Chỗ người chơi chạm vào để mở sổ chi nhánh (toạ độ + bán kính), null khi chưa có chi nhánh. */
-  branchAnchor(): { x: number; z: number; y: number } | null {
-    const b = ctx.g.branch; if (!b) return null;
-    const sp = SPOTS.find((x) => x.id === b.spot); if (!sp) return null;
-    return { x: sp.x, z: sp.z, y: groundY(sp.x, sp.z) + 0.95 };
+  /** Mọi chỗ chạm được để mở sổ chi nhánh: `{ i, x, z, y }`, mỗi chi nhánh một chỗ. */
+  branchAnchors(): { i: number; x: number; z: number; y: number }[] {
+    const out: { i: number; x: number; z: number; y: number }[] = [];
+    ctx.g.branches.forEach((b, i) => {
+      const sp = SPOTS.find((x) => x.id === b.spot);
+      if (sp) out.push({ i, x: sp.x, z: sp.z, y: groundY(sp.x, sp.z) + 0.95 });
+    });
+    return out;
+  }
+  /** Chỗ chạm gần người chơi nhất (giữ tên cũ cho mã đang gọi) — null khi chưa có chi nhánh. */
+  branchAnchor(): { i: number; x: number; z: number; y: number } | null {
+    let best: { i: number; x: number; z: number; y: number } | null = null;
+    let bestD = Infinity;
+    for (const a of this.branchAnchors()) {
+      const d = dist2(a.x, a.z, ctx.player.x, ctx.player.z);
+      if (d < bestD) { bestD = d; best = a; }
+    }
+    return best;
   }
 
   /** Nạp lại sau khi tải save. */
   reset() { for (const n of this.customers.slice()) this.dismiss(n, false); this.builtKey = ''; this.stockKey = ''; this.busy = null; this.actorId = ''; this.rowdy = 0; this.helper = null; this.helper2 = null;
-    if (this.keeper && this.keeper.state !== 'gone') ctx.npcs.leave(this.keeper);
-    this.keeper = null; this.keeperRetry = 0; this.helperTask = { 1: { mode: 'idle', holdT: 0, wipeCd: 8, yaw: 0 }, 2: { mode: 'idle', holdT: 0, wipeCd: 14, yaw: 0 } }; this.sous = null; this.sous2 = null; this.sousPhase = { 1: { idx: 0, moveCd: 7 }, 2: { idx: 0, moveCd: 9 } }; this.offerNpc = null; this.offerT = 45; this.sousT = 18; this.sous2T = 22; this.bookT = 45; ctx.city.roadblock.visible = eventOn(ctx.g, 'cam_duong'); NAV_BLOCK.clear(); setRoadblock(false); if (eventOn(ctx.g, 'cam_duong')) this.onEvent('cam_duong', true); }
-  refresh() { this.builtKey = ''; this.stockKey = ''; this.branchKey = ''; }
+    for (const k of this.keepers) if (k && k.state !== 'gone') ctx.npcs.leave(k);
+    this.keepers = []; this.keeperSpots = []; this.keeperRetry = 0; this.helperTask = { 1: { mode: 'idle', holdT: 0, wipeCd: 8, yaw: 0 }, 2: { mode: 'idle', holdT: 0, wipeCd: 14, yaw: 0 } }; this.sous = null; this.sous2 = null; this.sousPhase = { 1: { idx: 0, moveCd: 7 }, 2: { idx: 0, moveCd: 9 } }; this.offerNpc = null; this.offerT = 45; this.sousT = 18; this.sous2T = 22; this.bookT = 45; ctx.city.roadblock.visible = eventOn(ctx.g, 'cam_duong'); NAV_BLOCK.clear(); setRoadblock(false); if (eventOn(ctx.g, 'cam_duong')) this.onEvent('cam_duong', true); }
+  refresh() { this.builtKey = ''; this.stockKey = ''; for (const s of this.branchGroups) s.key = ''; }
 }
 export function stallHint(g: Game, stowed = false): string {
   const s = g.stall; if (s.tier === 0) return 'Chưa có quầy';

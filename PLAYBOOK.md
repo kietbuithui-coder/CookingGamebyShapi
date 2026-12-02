@@ -6,6 +6,9 @@
 
 ---
 
+> **Mới vào repo? Đọc [`AGENTS.md`](AGENTS.md) trước** — một trang: lệnh chạy, bản đồ “sửa cái này ở tệp nào”,
+> 11 luật không được phá, quy trình một lượt, và danh sách bẫy đã sập. Tài liệu dưới đây là bản đầy đủ.
+
 ## 0. Bảng nhanh (đọc 30 giây là làm được)
 
 | Việc | Lệnh / tệp |
