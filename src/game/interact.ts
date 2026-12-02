@@ -82,7 +82,7 @@ export class Interact {
     switch (c.kind) {
       case 'slot': {
         const sl = c.ref;
-        if (sl.shop === 'equip') { const d = GEAR_LIST[sl.idx]; return mk(`${d.name} — ${R.has(g, d.id) ? 'đã có' : money(d.price)}`, () => A.buyGear(d.id), d.desc); }
+        if (sl.shop === 'equip') { const d = GEAR_LIST[sl.idx]; return mk(`${d.name} — ${R.has(g, d.id) ? 'đã có' : money(d.price)}`, () => A.buyGear(d.id), d.desc + R.gearTrafficNote(g, d.id)); }
         const shop = SHOPS[sl.shop], id = shop.items[sl.idx], d = INGS[id]; if (!d) return null;
         if (!R.shopOpen(g, shop)) return mk(`${shop.name} — đã đóng cửa`, () => toast(`Mở cửa ${hhmm(shop.open[0] * 60)}–${hhmm(shop.open[1] * 60)}.`, 'info'));
         if (!R.shopHas(g, shop, id)) return mk(`${d.name} — hết hàng`, () => A.take(sl));

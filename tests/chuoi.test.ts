@@ -46,7 +46,7 @@ describe('dữ liệu bậc 7 — Chuỗi cửa hàng', () => {
   it('đồ nghề chuỗi đắt hơn nhà hàng bình dân và FUTURE_TIERS đã rỗng', () => {
     expect(GEAR.chuoi.kind).toBe('stall');
     expect(GEAR.chuoi.tier).toBe(7);
-    expect(GEAR.chuoi.price).toBe(320000000);
+    expect(GEAR.chuoi.price).toBe(180000000);
     expect(GEAR.chuoi.price).toBeGreaterThan(GEAR.nhahang.price);
   });
 

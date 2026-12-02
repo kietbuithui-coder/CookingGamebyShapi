@@ -2336,3 +2336,52 @@ vẫn > 132.000₫, thưởng cảnh < công ca đó và ≤ 45 %, tay nghề ho
 ③ so một ca băng với một ca chạy bàn. Probe `steps/bang84.mjs`: bấm ① ra *“Canh gác kho hàng: 25.000₫/45p ·
 Bốc hàng từ xe tải: 42.000₫/60p · Chở hàng đi giao: 68.000₫/75p · Giữ hàng qua đêm: 52.000₫/120p · Đi thu nợ
 thuê: 84.000₫/90p”*, không còn giá cũ nào.
+
+## Sửa lần 20 (Lượt 85) — soát cân bằng cả game
+
+Người chơi xin “check full game”. Tôi dựng hai bộ đo tạm (`temp` harness dùng `R.decide`/`arrivalRate`
+thay vì phải chơi tay), đo 61 món · 7 bậc · 8 archetype khách rồi báo cáo; người chơi chọn **P0 ①②③ + P1 + P2**.
+
+### Đã sửa
+
+- `sim/rules.ts` › `arrivalRate`: thang đa dạng 3 nấc — `0,8 + min(n,6)·0,07 + max(0,min(n,12)−6)·0,03 +
+  max(0,min(n,30)−12)·0,015`. Mức 6 món **giữ nguyên** 1,22; 12 món 1,40; 20 món 1,52; 30 món 1,67.
+- `sim/rules.ts` › `APPEAL_MAX = 3` (trần cũ 2,35) + `gearTrafficNote(g, id)`: mua món tiện nghi mà sức hút
+  không tăng thì ghi thẳng trên bảng bán (“quầy đã chạm trần hấp dẫn”). Tiệm Ba Tài hiện luôn
+  “Sức hút quầy hiện tại X % trên trần 300 %”; sổ quầy ghi `Độ thu hút … (trần 300 %)`.
+- `data/gear.ts`: nhà hàng bình dân 145.000.000 → **85.000.000**, mở chuỗi 320.000.000 → **180.000.000**.
+- `game/stall.ts` › `naturalCap`: quán có ghế dùng **đúng `queue` của bậc** (9/12/16/18) thay vì kẹp
+  `ghế + 2` (10) — hai con số 16 và 18 của bậc 6–7 lần đầu có tác dụng.
+- `data/recipes.ts`: **25 món** lãi mỏng được nâng giá bán để **không món nào lãi dưới 45 %** (bánh bèo
+  20.000 · bánh bèo chiên 21.000 · gỏi xoai 28.000 · bánh cuốn 24.000 · nước mía 4.000 · xôi đậu 22.000 ·
+  phở bò 46.000 · bánh mì thịt 25.000 · cơm sườn 45.000 · mì xào bò 41.000 · hamburger 58.000 …), giá đều
+  tròn 1.000₫ như cũ.
+- `data/recipes.ts`: 4 món “cân nặng ảo” nặng lên thực tế — ốc luộc 70 g → **210 g**, phá lấu 92 g → **180 g**,
+  xíu mại 108 g → **178 g**, canh chua cá 127 g → **200 g** (tăng lượng nguyên liệu chính, không thêm mặt hàng).
+- `data/recipes.ts`: giá học món **×2** (40.000–520.000₫; cả bộ 5,4 → **10,77 triệu**).
+- `sim/rules.ts` › `fairPrice`: nhân thêm hệ số **buổi** (món đúng buổi +9 %, trái buổi −9 %), **trời nóng**
+  (ly nước mát +10 %, món nóng −6 %) và **trời mưa** (+5 %) ⇒ định giá có đất chơi.
+- `ui/panels.ts`: tab Thực đơn ghi thêm **“~X/kg”** dưới mỗi món (`R.profitPerKg`) — quầy bậc 1 chỉ chở 14 kg.
+- `sim/rules.ts` + `sim/phone.ts`: sửa **dấu của `hot`** (dữ liệu dùng số ÂM cho trời nóng) — máy ép và quạt
+  trước đây chỉ được cộng điểm những hôm mưa rét, trái hẳn câu mô tả; lời nhắn 1080 cũng nói ngược.
+
+### Số đo trước → sau
+
+| Phép đo | Trước | Sau |
+|---|---|---|
+| Biên lãi 61 món | 32 %–74 % (22 món dưới 45 %) | **45 %–72 %**, không món nào dưới 45 % |
+| Chênh lãi/kg | **53,7 lần** | **12,9 lần** |
+| Khách/giờ ở bậc 7 (3 / 6 / 12 / 30 món) | 41,8 / 50,5 / 50,5 / 50,5 | 53,4 / 64,5 / 74,0 / 88,2 |
+| Trần sức hút | 235 % (tủ kính 1,15 triệu vô dụng từ bậc 3, máy lạnh 9,5 triệu từ bậc 6) | **300 %** |
+| Ngày hoàn vốn bậc 6 / bậc 7 | ~37 / ~74 ngày | **~20 / ~39 ngày** |
+| Học cả 61 món | 5,4 triệu | **10,77 triệu** |
+| Thực đơn rẻ vs đắt (lãi/ngày, bậc 3) | 1,57 vs 3,82 triệu (2,43×) | 2,32 vs 3,98 triệu (1,71×) |
+| Mẹo chọn món theo kg ở bậc 1 | 935k vs 655k lãi/ngày | mẹo không còn ăn (675k vs 756k) |
+
+**Test:** `tests/canbang85.test.ts` 12 bài (đa dạng 6→30 món, trần 300 % + ghi chú mua hớ, giá bậc 6–7,
+không món nào dưới 45 %, 4 món nặng lên, chênh lãi/kg < 15 lần, học món ×2, hàng chờ 16/18 dùng thật, giá
+hợp lý đổi theo buổi/trời nóng, dấu thời tiết) · `tests/changelog.test.ts` chuyển sang Lượt 85 và bản 75 rơi
+ra (danh sách vẫn 8 bản) · `tsc` sạch · `npm test` **985/985 (87 tệp)**.
+
+**Menu ẩn:** nhóm “Vừa thay đổi — Lượt 85” có 3 mục: ① trần sức hút 300 % ở tiệm Ba Tài, ② bày nhiều món
+mới đông (số khách/giờ theo số món), ③ 25 món đã lên giá + học món đắt gấp đôi.

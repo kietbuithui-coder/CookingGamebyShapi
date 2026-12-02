@@ -272,6 +272,33 @@ function latestSteps(): DevStep[] {
         toast(`Băng: ${money(giao.pay)}/${giao.mins} phút · lương thiện: 44.000₫/60 phút (chạy bàn). Băng vẫn hơn ~1,7 lần, mà bị bắt là phạt gấp ba chuyến.`, 'info', 'cash', true);
       },
     },
+    {
+      since: 'Lượt 85', id: 'mx_tran_suc_hut', anchor: 'v_equip', tone: 'yellow',
+      label: '① Trần sức hút lên 300 % — món nào mua mà không thêm khách thì tiệm nói thẳng',
+      sub: 'Bậc 6–7 trước đây chạm trần ở 235 % chỉ với ba bốn món, nên tủ kính 1,15 triệu / quạt 1,85 triệu / máy lạnh 9,5 triệu mua về không kéo thêm khách. Giờ trần 300 %, và mỗi món tiện nghi ghi kèm “quầy đã chạm trần hấp dẫn” khi mua cũng bằng không',
+      run: () => {
+        if (!standAt('v_equip', 1.9, 'Tiệm Đồ Nghề Ba Tài — ngó mấy món tiện nghi, chú Ba Tài đã ghi rõ món nào không thêm khách.')) return toast('Không thấy tiệm Đồ Nghề Ba Tài.', 'warn');
+        toast(`Sổ quầy giờ ghi “Độ thu hút X % (trần 300 %)”. Trần cũ 235 % làm đồ tiện nghi đời cao vô dụng.`, 'info', 'star', true);
+      },
+    },
+    {
+      since: 'Lượt 85', id: 'mx_thuc_don_da_dang', anchor: 'v_equip', tone: 'green',
+      label: '② Bày nhiều món mới đông khách: 6 món ~64 khách/giờ, 30 món ~88',
+      sub: 'Trước đây thang đa dạng kẹp ở 6 món nên 20 ô menu của nhà hàng và 30 ô của chuỗi chẳng đáng đồng nào — đo ở bậc 7: 3 món 53 khách/giờ, 6 món 64, 12 món 74, 30 món 88',
+      run: () => {
+        toast(`Bày 3 món ~53 khách/giờ · 6 món ~64 · 12 món ~74 · 30 món ~88 (bậc 7, uy tín 60, giờ trưa). Trước đây từ 6 món trở lên đứng yên ~50.`, 'info', 'shop', true);
+      },
+    },
+    {
+      since: 'Lượt 85', id: 'mx_gia_ban_moi', anchor: 'v_equip', tone: 'red',
+      label: '③ 25 món lãi mỏng đã lên giá — không còn món nào lãi dưới 45 %',
+      sub: 'Bánh bèo 20.000₫ · bánh bèo chiên 21.000₫ · gỏi xoai 28.000₫ · bánh cuốn 24.000₫ · nước mía 4.000₫ · xôi đậu 22.000₫ · phở bò 46.000₫ · bánh mì thịt 25.000₫ — và tab Thực đơn giờ ghi thêm “~X/kg” (quầy bậc 1 chỉ chở 14 kg)',
+      run: () => {
+        const ids = ['banh_beo', 'goi_xoai', 'nuoc_mia', 'xoi_dau', 'pho_bo', 'banh_mi_thit'];
+        const rows = ids.map((id) => `${RECIPES[id].short} ${money(RECIPES[id].ref)}`).join(' · ');
+        toast(`Giá bán mới — ${rows}. Học món cũng đắt gấp đôi: 40.000–520.000₫.`, 'info', 'cash', true);
+      },
+    },
   ];
   return all.filter((x) => x.since === v);
 }
