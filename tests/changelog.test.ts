@@ -21,10 +21,15 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     const top = CHANGELOG[0];
     // Lượt 92: người chơi dặn người đi chợ phải biết mua gas/than, bếp trưởng ưu tiên nấu, và cần chỗ
     // đặt “mỗi ngày mua bao nhiêu”.
-    expect(top.v).toBe('Lượt 92');
-    expect(top.items.some((t) => /gas\/than/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /phần mỗi món đang bán/i.test(t))).toBe(true);
-    expect(top.items.some((t) => /nấu trước|nấu mẻ mới/i.test(t))).toBe(true);
+    // Lượt 93: người chơi dặn “đua vào 3h chiều”.
+    expect(top.v).toBe('Lượt 93');
+    expect(top.items.some((t) => /3 giờ chiều|15 giờ/i.test(t))).toBe(true);
+    expect(top.items.some((t) => /14 giờ 30|14h30/i.test(t))).toBe(true);
+    // Bản Lượt 92 vẫn còn nguyên nội dung.
+    const l92 = entry('Lượt 92');
+    expect(l92.items.some((t) => /gas\/than/i.test(t))).toBe(true);
+    expect(l92.items.some((t) => /phần mỗi món đang bán/i.test(t))).toBe(true);
+    expect(l92.items.some((t) => /nấu trước|nấu mẻ mới/i.test(t))).toBe(true);
     // Bản Lượt 91 vẫn còn nguyên nội dung (tra theo số bản, không theo vị trí).
     const l91 = entry('Lượt 91');
     expect(l91.items.some((t) => /vào quán|sau quầy|vòng qua đầu quầy/i.test(t))).toBe(true);
@@ -52,18 +57,15 @@ describe('nhật ký phát triển trong Cài đặt', () => {
     expect(l84.items.some((t) => /tiền công/i.test(t))).toBe(true);
     expect(l84.items.some((t) => /thưởng/i.test(t))).toBe(true);
     expect(l84.items.some((t) => /menu ẩn/i.test(t))).toBe(true);
-    // Bản Lượt 83 vẫn còn nguyên nội dung (đèn sạc, công an, ván đánh) — tra theo số bản.
-    const l83 = entry('Lượt 83');
-    expect(l83.items.some((t) => /đèn/i.test(t))).toBe(true);
-    expect(l83.items.some((t) => /công an/i.test(t))).toBe(true);
-    expect(l83.items.some((t) => /đánh nhau/i.test(t))).toBe(true);
+    // Lượt 93: thêm bản mới thì Lượt 83 rơi khỏi danh sách — không tra nội dung bản đó nữa, chỉ canh
+    // bản cũ nhất còn lại (dưới đây).
 
     // Các bản cũ vẫn còn nguyên nội dung quan trọng (tra theo số bản, không theo vị trí — thêm bản mới
     // không được làm gãy bài kiểm thử này nữa).
     // Lượt 92: thêm bản mới thì bản già nhất tự rơi ra (Lượt 80 rời danh sách), nên canh đúng bản cũ
     // nhất CÒN LẠI thay vì một số bản cố định — kẻo lượt nào cũng phải sửa bài kiểm thử này.
     const oldest = CHANGELOG[CHANGELOG.length - 1];
-    expect(oldest.v).toBe('Lượt 83');
+    expect(oldest.v).toBe('Lượt 84');
     expect(oldest.items.length).toBeGreaterThan(0);
     // Lượt 87: nhật ký chỉ giữ 8 bản gần nhất, nên bản Lượt 76 rơi ra khỏi danh sách — không tra nó nữa.
     // Điều còn phải canh là: bản đã bỏ dải thanh thì nhật ký không quảng cáo lại giao diện Android (dưới đây).

@@ -2704,3 +2704,39 @@ người chơi dặn “ở các chi nhánh thôi”); bếp không tự tiêu t
 Chưa chơi đủ dài để thấy cảnh “bình gas cạn giữa ca cao điểm rồi người đi chợ về kịp” trên ván thật; mới
 đo bằng bài kiểm thử và probe dựng cảnh. Con số mặc định 6 phần/món là ước lượng — cần người chơi chơi thử
 một hai ngày để biết nên hạ hay nâng.
+
+## Lượt 93 — đua xe đạp dời sang đúng 3 giờ chiều (+ soát lại chuyện lưu khi thoát game)
+
+Người chơi dặn: *“sửa nhỏ đua xe đạp thay bằng đua vào 3h chiều”*, kèm *“check game có lưu khi out game
+không, không sửa gì khác”*.
+
+### ① 3 giờ chiều, không phải 14h30
+
+`RACE_HOURS` trong `src/sim/race.ts` là `[14.5, 17.5]` — mở đăng ký từ 14 giờ 30, **sớm nửa tiếng so với
+lời thoại**: nhóm con Lan vẫn nói “chủ nhật ba giờ chiều tụi tao có mặt ở bàn đăng ký”, và tấm bảng ở
+công viên ghi “Chủ nhật 15h”. Nay hằng số là **`[15, 17.5]`**: đúng 15 giờ mới nhận tên, đóng 17 giờ 30 như
+cũ. Dòng mô tả chỗ đua trong menu ẩn sửa từ “14h30–18h” thành “15h–17h30”.
+
+### ② Soát chuyện lưu khi thoát game — không phải sửa
+
+Người chơi muốn biết chơi dở rồi tắt máy có mất không. Đọc mã `src/main.ts`: game lưu vào
+`localStorage` (khoá `ganhhang.save.v1` + mốc lưu `ganhhang.savemeta.v1`) theo bốn đường —
+(1) sau việc quan trọng **2 giây**, (2) chậm nhất **45 giây/lần**, (3) **`pagehide`** (đóng tab, tắt trình
+duyệt), (4) **`visibilitychange` khi ẩn tab** (điện thoại chuyển app, khoá máy). Nút “Về menu” trong Cài
+đặt cũng lưu trước khi thoát.
+
+Đo lại bằng probe `tools/probe/steps/luu93.mjs` trên game thật: mua đồ nghề (500.000 → 380.000) rồi **thoát
+ngay** — chưa kịp tự lưu 2 giây — bản lưu đã ghi đúng 380.000₫; tải lại trang, màn hình chính hiện
+“Chơi tiếp — Ngày 1, 15 giờ”, bấm vào thì tiền/ngày/giờ y nguyên (380.000₫, ngày 1, 15 giờ, 1 món đồ
+nghề). Đường “Về menu” cũng lưu đúng (321.000₫). Kết luận: **có lưu khi thoát**, không phải sửa gì.
+
+### Kiểm chứng
+
+`npm test` **1082/1082 (95 tệp)** · `tsc` sạch · `build` + `build:pages` sạch · probe `steps/luu93.mjs`
+`errors: none` (14h30 báo “Chưa tới giờ đăng ký”, 15h hiện “Đăng ký đua ba vòng”; thoát ngay vẫn lưu).
+
+### Chưa kiểm được ở môi trường này
+
+Chưa thử trên điện thoại thật (khoá máy / vuốt tắt app) — probe chỉ giả lập sự kiện `pagehide` và tải lại
+trang. Trình duyệt bị **kill đột ngột** (hết pin, hệ điều hành dọn bộ nhớ) thì mất tối đa 45 giây chơi gần
+nhất — đó là giới hạn của `localStorage`, không phải lỗi.

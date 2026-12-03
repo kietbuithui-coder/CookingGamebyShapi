@@ -10,10 +10,10 @@ chuỗi cửa hàng (chi nhánh thứ hai, người trông coi, sổ từng đi�
 
 ---
 
-## 0b. Rà lại ngày 2026-11-29 — sau lượt 92 (nhánh `arena/9f193f91-cookinggamebyshapi`)
+## 0b. Rà lại ngày 2026-11-29 — sau lượt 93 (nhánh `arena/9f193f91-cookinggamebyshapi`)
 
 Trạng thái đo được: **1082 bài kiểm thử / 95 tệp xanh**, `tsc` sạch, `build` sạch,
-probe `mua92.mjs` (mua gas/than, mức mua, bếp trưởng nấu trước) + `nhanvien91.mjs` (nhân viên vào quầy)
+probe `luu93.mjs` (đua 15h + lưu khi thoát) + `mua92.mjs` (mua gas/than, mức mua, bếp trưởng nấu trước)
 báo `errors: none`.
 
 ### Vừa xong sau lần rà trước (đừng làm lại)
@@ -25,6 +25,7 @@ báo `errors: none`.
 | 86 | Menu ẩn có nhóm **“Dựng quán thật để thử”**: dựng hộ bậc 3/4/6/7, bày 6 khay, mở bán ngay, không cộng tiền, không đổi giờ | `tests/devpoints.test.ts` |
 | 87 | Sửa “game chớp tắt liên tục”: vòng tự-chữa khi tải chỉ mở lại 1 lần/60 giây; Vite bỏ qua `dist/`, `docs/`, `out/`; khung xem trước dùng bản build tĩnh | `tests/boot47.test.ts`, `tests/tailai82.test.ts`, `tools/probe/heal.mjs` |
 | 88 | `AGENTS.md` + `tests/agents.test.ts` (tệp chỉ đường cho người sửa sau) | `tests/agents.test.ts` |
+| 93 | **Đua xe đạp dời sang 15h chủ nhật** (`RACE_HOURS = [15, 17.5]`, khớp lời thoại + bảng ở công viên) · **soát lưu khi thoát game**: `pagehide` + `visibilitychange` + tự lưu 2 s/45 s đều ghi đúng, probe `luu93.mjs` xác nhận — không phải sửa gì | `tests/street.test.ts`, probe `steps/luu93.mjs` |
 | 92 | **Người đi chợ mua được gas/than** (`fuelItem`/`fuelUnits`/`fuelLow`, `errandPlanDaily` cộng 3 bình khi sắp hết, công tắc tự đi chợ chạy cả khi chỉ thiếu lửa, nút “Giao mua 3 bình”) · **đặt mức mua mỗi ngày** (`Stall.buyFor` 1–24, mặc định 6, hàng nút − / + trong bảng đi chợ) · **bếp trưởng chi nhánh nấu trước rồi mới bê hàng, thiếu nguyên liệu/nhiên liệu thì xin chuyến đi chợ** | `tests/chat92.test.ts`, probe `steps/mua92.mjs` |
 | 91 | **Sửa “nhân viên đứng ngoài quán mãi”**: đường vòng qua đầu quầy ở bậc 1–4 (`unstuck`), kẹt 3 nhịp thì dẫn thẳng tới điểm hẹn (`forceArrive`, không còn bị “đi lạc” làm mất hàm hẹn), người xin việc chờ quá 45 s thì đi · **ghim món đang bật bán lên đầu thực đơn** (`menuForPanel`) | `tests/menu91.test.ts`, probe `steps/nhanvien91.mjs` |
 | 90 | **Tự đi chợ bằng một nút** (`setAutoErrand`/`autoErrandTick`, chặn ví 400k & gấp ba lần tiền chuyến) · **đầu bếp riêng cho từng chi nhánh** (`Branch.chef`, `hireChef`/`fireChef`, `branchChefTick`: bê món sẵn sang khay, khay cạn thì tự nấu mẻ 4 phần chất lượng trần 86 %, lương 1 ngày) · **sửa nút chết**: nút sổ chi nhánh (thuê/cho nghỉ, chuyển món, đóng–mở, trả mặt bằng) và “Gọi chủ nợ” từng đăng ký trong bảng khác nên bấm không ăn; nút “Nhận thêm khách đặt bàn” chưa từng có hàm | `tests/dauchep90.test.ts`, `tests/tudicho90.test.ts`, `tests/panelacts90.test.ts`, probe `steps/dauchep90.mjs` |

@@ -13,8 +13,12 @@ export const ENTRY_MINS = 5, RACE_MINS = 25;
 export const PRIZE = 40000, WIN_REP = 2.5, LOSE_REP = 0.5;
 export const WIN_MOOD = 14, LOSE_MOOD = 5;
 export const ENTRY_ENERGY = 12;
-/** Giờ mở đăng ký (chủ nhật). */
-export const RACE_HOURS = [14.5, 17.5] as const;
+/**
+ * Giờ mở đăng ký (chủ nhật): **15 giờ** — đúng câu người chơi dặn *“đua vào 3h chiều”*, và cũng khớp với
+ * lời nhóm con Lan nói (“chủ nhật ba giờ chiều tụi tao có mặt ở bàn đăng ký”) cùng tấm bảng ở công viên
+ * (“Chủ nhật 15h”). Trước đây hằng số này là 14h30 nên mở sớm nửa tiếng so với lời thoại.
+ */
+export const RACE_HOURS = [15, 17.5] as const;
 
 export interface Beat { lo: number; hi: number; }
 export interface RaceTick { beat: number; pos: number; scores: number[]; done: boolean; }
