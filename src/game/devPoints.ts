@@ -247,6 +247,16 @@ function latestSteps(): DevStep[] {
   const g = () => ctx.g;
   const all: DevStep[] = [
     {
+      since: 'Lượt 93', id: 'mx_dua_15h', tone: 'green',
+      label: '① Chỗ đua xe đạp — chủ nhật 15 giờ',
+      sub: 'Đưa tới bàn đăng ký ở cổng công viên rồi nói chuyện với nhóm con Lan: chủ nhật 15h–17h30 mới nhận tên, tới lúc 14h30 bảng sẽ báo “Chưa tới giờ đăng ký”',
+      // Cố ý KHÔNG chỉnh đồng hồ (luật từ lượt 68: menu chỉ để đi nhanh, không sửa luật chơi).
+      run: () => {
+        tpNear('v_dua', 'Chỗ đua xe đạp');
+        toast('Chỗ đua: chủ nhật 15h–17h30. Nói chuyện với con Lan để đăng ký.', 'info', 'clock', true);
+      },
+    },
+    {
       since: 'Lượt 92', id: 'mx_mua_gas_than', tone: 'green',
       label: '① Người đi chợ biết mua gas/than + đặt mức mua mỗi ngày',
       sub: 'Rút cạn bình gas rồi mở bảng Giao đi chợ: danh sách mua tự có gas, có dòng cảnh báo và nút “Giao mua 3 bình”; mục “Đủ cho … phần mỗi món đang bán” chỉnh bằng − / +',
@@ -539,7 +549,7 @@ export function getDevSections(): DevSection[] {
         di('tp_danh_co', 'v_danh_co', 'Bàn cờ Ông Tư', 'Ghế đánh cờ cạnh hồ công viên'),
         di('tp_danh_giay', 'v_danh_giay', 'Bé Bo đánh giày', 'Đánh giày 5.000₫ ở vỉa hè phố bến xe'),
         di('tp_rap', 'v_rap', 'Góc nhảy của Bin', 'Sàn các-tông dưới gầm cầu, cạnh tường vẽ'),
-        di('tp_dua', 'v_dua', 'Chỗ đua xe đạp', 'Ba tay đua tập ở công viên, 14h30–18h'),
+        di('tp_dua', 'v_dua', 'Chỗ đua xe đạp', 'Ba tay đua tập ở công viên, 15h–17h30'),
         di('tp_net', 'v_net', 'Quán net', 'Chơi game, lướt web, sạc nhờ'),
         di('tp_cafe', 'v_cafe', 'Quán cà phê', 'Uống cà phê, nghe tin trong xóm'),
         di('tp_scrap2', 'v_scrap2', 'Vựa ve chai Bà Chín', 'Khu Dân Cư — bán ve chai cho tiện, khỏi chạy về Xóm Lao Động'),

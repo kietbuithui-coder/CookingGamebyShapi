@@ -86,6 +86,9 @@ describe('đua xe đạp chủ nhật', () => {
     const g = fresh();
     expect(isRaceDay(g)).toBe(true);            // ngày đầu của ván là chủ nhật
     const [h0, h1] = RACE_HOURS;
+    // Lượt 93 — người chơi dặn “đua vào 3h chiều”: khung đăng ký phải mở đúng 15 giờ, không phải 14h30.
+    expect(h0).toBe(15);
+    expect(raceOpen(g, 14.5)).toBe(false);
     expect(raceOpen(g, h0)).toBe(true);
     expect(raceOpen(g, h1 - 0.1)).toBe(true);
     expect(raceOpen(g, h1 + 0.5)).toBe(false);
