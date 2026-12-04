@@ -173,7 +173,7 @@ Còn thiếu (để lượt sau, chưa làm):
   nhưng chưa ai thử bằng **ngón tay thật** trên điện thoại/tablet. Máy ảo chỉ giả lập cảm ứng được.
 - **Menu ẩn chỉ còn dịch chuyển nhanh** (lượt 63): không còn mục thử tính năng nào, nên muốn thử nhanh một tính năng mới
   thì phải viết probe trong `tools/probe/steps/` (xem `PLAYBOOK.md` §6.2). Nếu sau này cần mục thử thì thêm lại có chủ đích.
-- **Mã PIN menu ẩn `438291`** (lượt 64) là mã chọn ngẫu nhiên, **không mang ý nghĩa gì**. Muốn mã riêng (ngày kỷ niệm,
+- **Mã PIN menu ẩn `777123`** (lượt 64, đổi ở lượt 77) là mã chọn ngẫu nhiên, **không mang ý nghĩa gì**. Muốn mã riêng (ngày kỷ niệm,
   số nhà…) thì chỉ cần đổi `DEV_PIN` trong `src/game/devPoints.ts` + câu trong `README.md`; test canh theo hằng số đó.
 - **Đá viên tan chậm 3 lần** (lượt 62) mới áp cho `da`. Nếu thấy hợp lý thì có thể áp tương tự cho các món đông lạnh khác
   (hiện chỉ có đá), nhưng chưa có món nào khác trong bảng cần.

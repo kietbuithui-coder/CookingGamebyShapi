@@ -13,6 +13,8 @@ import { CHANGELOG } from '../src/data/changelog';
 const agents = readFileSync('AGENTS.md', 'utf8');
 const quick = readFileSync('SUA_NHANH.md', 'utf8');
 const playbook = readFileSync('PLAYBOOK.md', 'utf8');
+const readme = readFileSync('README.md', 'utf8');
+const todo = readFileSync('TODO.md', 'utf8');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> };
 
 describe('AGENTS.md — bản đồ dự án cho người/agent mới vào', () => {
@@ -33,6 +35,11 @@ describe('AGENTS.md — bản đồ dự án cho người/agent mới vào', () 
     // Bảng tra nhanh cũng phải khớp — đây đúng là chỗ từng ghi sai PIN.
     expect(quick).toContain(`PIN \`${DEV_PIN}\``);
     expect(quick).toContain(`bấm ${DEV_TAPS} lần`);
+    // Người chơi đọc README, người sửa đọc PLAYBOOK/TODO — cả ba phải cùng một mã.
+    // (DESIGN và PLAN còn giữ `438291` trong các bảng “trước/sau” của lượt 64: đó là lịch sử, đừng sửa.)
+    for (const [name, doc] of [['README.md', readme], ['PLAYBOOK.md', playbook], ['TODO.md', todo]] as const) {
+      expect(doc, `${name} phải ghi đúng PIN hiện tại`).toContain(`\`${DEV_PIN}\``);
+    }
   });
 
   it('nhắc đúng trần nhật ký trong game (8 bản)', () => {

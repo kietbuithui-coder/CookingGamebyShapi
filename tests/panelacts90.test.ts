@@ -27,7 +27,9 @@ const special = new Set([...src.matchAll(/closest\('\[data-a="([A-Za-z0-9_]+)"\]
 
 /** Object literal `const acts: Record<…> = { … }` — các khoá khai ở đây thấy được từ MỌI bảng. */
 const baseFrom = lines.findIndex((l: string) => l.includes('const acts: Record<string'));
-const baseTo = lines.findIndex((l: string, i: number) => i > baseFrom && l === '  };');
+// `trimEnd()` vì Git trên Windows (core.autocrlf) để lại `\r` cuối dòng — so khớp cứng là
+// `baseTo` thành -1, mọi khoá trong object literal không được tính, test báo “nút chết” oan.
+const baseTo = lines.findIndex((l: string, i: number) => i > baseFrom && l.trimEnd() === '  };');
 
 /**
  * Chỗ đăng ký `acts.<tên> = …` (hoặc khoá trong object literal) → dòng + thụt lề.

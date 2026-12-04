@@ -112,8 +112,8 @@ xác định luật + dữ liệu (sim/data)
 | `MAP` | x −96…96, z −96…108 | `world/layout.ts:8` |
 | `BLOCK / DEPTH / SIDEWALK / ROAD_HALF` | 46 / 11 / 3 / 3.5 | `world/layout.ts:5` |
 | Khoá localStorage | `ganhhang.save.v1`, `ganhhang.settings.v1` | `game/ctx.ts:59` |
-| `DEV_BUILD_TAG` | chuỗi phiên bản + danh sách mục trong menu ẩn (bấm 8 lần chữ “Cài đặt”, nhập PIN **`438291`**) | `game/devPoints.ts` |
-| `DEV_PIN` | `'438291'` — mã 6 số của menu ẩn (không phải bảo mật; `devKey()` xử lý phím: số / `del` / `clear`, chỉ so khi đủ 6 số, sai 5 lần thì khoá 30 giây) | `game/devPoints.ts` |
+| `DEV_BUILD_TAG` | chuỗi phiên bản + danh sách mục trong menu ẩn (bấm 8 lần chữ “Cài đặt”, nhập PIN **`777123`**) | `game/devPoints.ts` |
+| `DEV_PIN` | `'777123'` — mã 6 số của menu ẩn (không phải bảo mật; `devKey()` xử lý phím: số / `del` / `clear`, chỉ so khi đủ 6 số, sai 5 lần thì khoá 30 giây) | `game/devPoints.ts` |
 | `staminaRegenMul` | hệ số hồi thanh thể lực = `clamp(hpMul · (0,6 + 0,4·pinMul), 0,28, 1)`; máu 20 ⇒ 0,5 | `sim/rules.ts` |
 | `staminaDrain` | 0,1/giây khi chạy, nhân tới 1,6 lần khi máu thấp/pin cạn | `sim/rules.ts` |
 | `staminaAfter(now, cap, amount)` | cộng `amount` (thang 0–1) vào thanh thể lực, kẹp theo trần — dùng cho lon Shapi (`eat.st = 0,3`) | `sim/rules.ts` |

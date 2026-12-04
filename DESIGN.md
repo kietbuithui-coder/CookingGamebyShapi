@@ -801,7 +801,7 @@ dòng "Cửa hàng" trong danh sách; **console sạch**.
 ### 4.35 Menu ẩn: bấm nhiều lần + mã PIN (lượt 52; mã & nội dung đổi ở lượt 64, 67 — xem §4.47, §4.49)
 
 Bấm **8 lần** (`DEV_TAPS`) chữ “Cài đặt” mới hiện **bàn phím số 0–9** với sáu chấm tròn báo số đã nhập; gõ đúng
-**`438291`** (`DEV_PIN`) mới vào menu ẩn. Bảy lần đầu không có gì xảy ra — đủ khó để không bấm nhầm khi đang chỉnh
+**`777123`** (`DEV_PIN`, lượt 77 đổi mã lần nữa) mới vào menu ẩn. Bảy lần đầu không có gì xảy ra — đủ khó để không bấm nhầm khi đang chỉnh
 đồ hoạ.
 
 - `devKey(entered, digit)` là hàm thuần dùng chung cho UI và test: chỉ phán đúng/sai khi đã gõ **đủ 6 số**, sai thì
