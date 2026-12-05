@@ -14,7 +14,7 @@ import * as GANGSIM from '../sim/gang';
 import { advice, destOpen, nowText } from '../sim/advice';
 import { LANDMARK_BY_ID } from '../data/landmarks';
 import { CHANGELOG } from '../data/changelog';
-import { FIGHTS, FIGHT_ESCALATE, GANG_JOBS, GANG_JOB_LIST, GANG_CUTS } from '../data/gang';
+import { FIGHTS, FIGHT_ESCALATE, GANG_JOBS, GANG_JOB_LIST, GANG_CUTS, GANG_EVENT_FX, GANG_DUES_CASH } from '../data/gang';
 import { DAYS_PER_MONTH } from '../data/gear';
 import { RECIPES, RECIPE_LIST } from '../data/recipes';
 import { INGS } from '../data/ingredients';
@@ -246,6 +246,24 @@ function latestSteps(): DevStep[] {
   const v = CHANGELOG[0]?.v ?? '';
   const g = () => ctx.g;
   const all: DevStep[] = [
+    {
+      since: 'Lượt 94', id: 'mx_npc_tan_ca', anchor: 'v_hot_toc', tone: 'green',
+      label: '① Người đã tan ca không bán nữa: ghế cắt tóc, bàn trà đá, tiệm quần áo',
+      sub: 'Chú Bảy Kéo 7h–19h · Cô Thắm 5h30–22h · Cô Ngọc 7h30–20h. Ngoài giờ, chạm vào chỉ thấy nhãn “(ngoài giờ)” và một câu nhắc, không mở thoại với người vô hình, không trừ tiền',
+      run: () => {
+        if (!standAt('v_hot_toc', 1.9, 'Ghế cắt tóc Chú Bảy Kéo — thử lúc sau 19h, nhãn sẽ ghi “(ngoài giờ)”.')) return toast('Không thấy tiệm cắt tóc Chú Bảy Kéo.', 'warn');
+        toast('Cắt tóc 7h–19h · trà đá 5h30–22h · quần áo 7h30–20h. Ngoài giờ quầy chỉ nhắc, không bán — trước đây 20h30 vẫn cắt được tóc.', 'info', 'clock', true);
+      },
+    },
+    {
+      since: 'Lượt 94', id: 'mx_bang_that', anchor: 'v_shark', tone: 'red',
+      label: '② Ba tin băng có hậu quả thật — đàn em tới quầy, không còn báo suông',
+      sub: `Băng gọi chuyến gấp: đi nhận ${money(GANG_EVENT_FX.bang_goi.go.cash)}, đổi lại bị để ý +${GANG_EVENT_FX.bang_goi.go.heat} và mệt · Băng đòi phần: nộp ${money(GANG_DUES_CASH)}, khất −${Math.abs(GANG_EVENT_FX.bang_doi.owe.respect)} uy tín · Băng đối thủ đập sạp: cãi thắng nhờ uy tín phố, thua mất đồ làm sẵn + quầy hư ${Math.abs(GANG_EVENT_FX.bang_dap.standLose.cond)}%`,
+      run: () => {
+        if (!standAt('v_shark', 1.9, 'Đại ca Hùng Sẹo — ba tin băng giờ có người thật tới quầy và có hậu quả.')) return toast('Không thấy đại ca băng Hẻm Công Nhân.', 'warn');
+        toast('Đặt quầy rồi chờ tin: đàn em băng mình tới cho bang_goi/bang_doi, đàn em băng đối thủ tới cho bang_dap. Mỗi lựa chọn đổi tiền, uy tín, máu hoặc độ bền quầy.', 'info', 'skull', true);
+      },
+    },
     {
       since: 'Lượt 93', id: 'mx_dua_15h', tone: 'green',
       label: '① Chỗ đua xe đạp — chủ nhật 15 giờ',

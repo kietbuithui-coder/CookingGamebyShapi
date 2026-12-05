@@ -374,6 +374,75 @@ export const GANG_TROUBLE: GangTrouble[] = [
   },
 ];
 
+// ─────────────────── HẬU QUẢ BA TIN BĂNG (lượt 94) ───────────────────
+/**
+ * Ba tin `bang_goi` / `bang_doi` / `bang_dap` trước đây chỉ có một dòng thông báo rồi thôi: đàn em “chạy tới”
+ * mà không ai tới, băng “đòi phần” mà không ai đòi, “đập sạp” mà sạp chẳng suy suyển. Lượt 94 nối chúng vào
+ * hậu quả thật.
+ *
+ * Bảng này chỉ giữ **con số và câu chữ**; luật áp dụng nằm ở `sim/gang.ts` (`gangEvent`) để test đọc được,
+ * còn lớp game (`game/stall.ts`) chỉ mở hộp thoại rồi gọi hàm đó.
+ */
+export interface GangEventFx {
+  /** Tiền mặt thay đổi: dương = được nhận, âm = phải trả. */
+  cash: number;
+  /** Uy tín trong băng. */
+  respect: number;
+  /** Mức bị công an để ý. */
+  heat: number;
+  /** Uy tín ngoài phố. */
+  rep: number;
+  /** Tinh thần. */
+  mood: number;
+  /** Máu: âm = mất. */
+  health: number;
+  /** Độ bền quầy: âm = hư hại. */
+  cond: number;
+  /** Dọn sạch đồ làm sẵn trên khay (mất hàng, ghi vào sổ lỗ). */
+  wipe?: boolean;
+  /** Thời gian trôi trong game (phút) — lớp game gọi `R.advance` với con số này. */
+  mins: number;
+  /** Câu kể lại chuyện vừa xảy ra, hiện sau khi chọn. */
+  line: string;
+}
+
+/** Phần “nộp phần tháng” lấy đúng con số của tình huống `nop_phan` để hai chỗ không lệch nhau. */
+const PHAN_THANG = GANG_TROUBLE.find((t) => t.id === 'nop_phan')!.cash;
+/** Tiền mặt phải nộp cho tin “băng đòi phần” — dùng chung cho hộp thoại và luật. */
+export const GANG_DUES_CASH = PHAN_THANG;
+/** Uy tín ngoài phố từ mức này trở lên thì đứng ra cãi băng đối thủ mới thắng. */
+export const GANG_RAID_STAND_REP = 35;
+
+export const GANG_EVENT_FX: Record<string, Record<string, GangEventFx>> = {
+  // Băng gọi đi chuyến gấp: đi thì có tiền, đổi lại bị để ý và mệt; không đi thì băng coi là nhát.
+  bang_goi: {
+    go: { cash: 150000, respect: 8, heat: 6, rep: 0, mood: -6, health: -5, cond: 0, mins: 180,
+      line: 'Chuyến hàng chạy tới khuya. Tiền công gấp đôi, mà công an để ý thêm, người mệt rã.' },
+    skip: { cash: 0, respect: -10, heat: 0, rep: 0, mood: 0, health: 0, cond: 0, mins: 10,
+      line: 'Mày lắc đầu. Đàn em không nói gì, chỉ ghi một gạch vào sổ — băng nhớ mặt.' },
+  },
+  // Băng đòi phần tháng: nộp thì xong, khất thì nợ thêm, cãi thì mất uy tín nặng.
+  bang_doi: {
+    pay: { cash: -PHAN_THANG, respect: 6, heat: 0, rep: 0, mood: 0, health: 0, cond: 0, mins: 15,
+      line: `Nộp đủ ${Math.round(PHAN_THANG / 1000)}.000₫. Người cầm sổ gạch một nét, băng ghi công.` },
+    owe: { cash: 0, respect: -20, heat: 0, rep: -2, mood: -4, health: 0, cond: 0, mins: 15,
+      line: 'Xin khất tới cuối tháng. Băng gật đầu, mà uy tín tụt một khúc — lần sau tới sẽ khó nói hơn.' },
+    refuse: { cash: 0, respect: -40, heat: 4, rep: -6, mood: -8, health: 0, cond: 0, mins: 15,
+      line: 'Mày đuổi người cầm sổ về. Cả xóm nghe chuyện, băng ghi tên, và công an cũng để ý.' },
+  },
+  // Băng đối thủ dằn mặt quầy: đưa tiền, đứng ra cãi (theo uy tín ngoài phố), hoặc dẹp quầy trốn.
+  bang_dap: {
+    bribe: { cash: -120000, respect: 0, heat: 0, rep: 0, mood: -4, health: 0, cond: 0, mins: 10,
+      line: 'Đưa 120.000₫ cho chúng rồi chúng bỏ đi. Quầy còn nguyên, mà trong bụng biết mình vừa chịu nhục.' },
+    stand: { cash: 0, respect: 10, heat: 6, rep: 2, mood: -4, health: -8, cond: 0, mins: 20,
+      line: 'Mày đứng ra cãi. Bên kia thấy dân quanh đây nhìn nên rút, băng mình ghi công — mà mày ăn một cái vào vai.' },
+    standLose: { cash: 0, respect: -6, heat: 4, rep: -3, mood: -12, health: -14, cond: -35, wipe: true, mins: 20,
+      line: 'Một mình không lại ba đứa. Chúng hất đổ khay, đập quầy rồi bỏ đi — đồ làm sẵn mất sạch.' },
+    hide: { cash: 0, respect: -8, heat: 0, rep: -2, mood: -4, health: 0, cond: 0, mins: 10,
+      line: 'Mày dẹp quầy, tắt đèn, đứng trong bóng tối nhìn chúng đi ngang. Quầy còn, mà băng mình coi là nhát.' },
+  },
+};
+
 // ─────────────────── BĂNG ĐỐI DIỆN LẤY TIỀN NGÂN HÀNG (lượt 78) ───────────────────
 /**
  * Người chơi dặn: *“làm tb trừ tiền người chơi nếu người chơi đang ở 1 trong 2 băng — trừ 1 lần duy nhất 30%

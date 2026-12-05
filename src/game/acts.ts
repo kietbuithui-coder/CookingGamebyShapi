@@ -488,6 +488,8 @@ export class Acts {
   /** Mua một lựa chọn ngoại hình: trừ tiền, ghi vào bản lưu, dựng lại nhân vật ngay. */
   private buyLook(n: Npc, key: 'hairStyle' | 'hair' | 'shirt' | 'pants' | 'shoe' | 'face' | 'beard' | 'shape', val: number, price: number, what: string, line: string) {
     const g = this.g;
+    // Lượt 94: cửa đóng thì không bán ngoại hình. Đây là chốt thứ hai — hộp thoại có thể còn mở qua giờ đóng.
+    if (n.fixedId && !placeOpen(n.fixedId)) { toast('Ngoài giờ bán rồi, quay lại nghen.', 'info', 'clock'); return false; }
     if (price > 0 && !R.spend(g, price, 'other')) { toast('Không đủ tiền.', 'bad', 'cash'); return false; }
     // 'shape' đổi cả bề ngang lẫn chiều cao nên phải ghi hai trường.
     if (key === 'shape') { const sh = SHAPES[val]; g.look.fat = sh.fat; g.look.h = sh.h; if (g.look.fem) g.look.fat *= 0.94; }
@@ -537,6 +539,8 @@ export class Acts {
   }
   /** Ngồi vào ghế của Chú Bảy (neo `hot_toc_ghe`): chào một câu rồi mở bảng kiểu tóc. */
   barberChair(n: Npc) {
+    // Lượt 94: ngoài 7h–19h Chú Bảy đã về, ghế không bán gì được nữa.
+    if (!placeOpen('hot_toc')) { toast('Chú Bảy đóng cửa rồi (7h–19h). Quay lại nghen.', 'info', 'clock'); return; }
     this.D(who(n), n, 'Ngồi đi con, ghế này là để cắt tóc đó. Muốn kiểu nào?', [
       { t: 'Cắt kiểu mới', fn: () => this.barberStyles(n) },
       { t: 'Nhuộm tóc', fn: () => this.barberColors(n) },
@@ -585,10 +589,13 @@ export class Acts {
   private sideOpts(n: Npc, id: string): Opt[] {
     const g = this.g, h = hourOf(g), say = (t: string) => ctx.npcs.say(n, t, 2.8, 1);
     switch (id) {
-      case 'tra_da': return [
-        { t: 'Mua một ly trà đá — 3.000₫', sub: `Khát ${Math.round(Math.max(0, (1 - g.st.thirst / STAT_MAX) * 100))}%`, off: g.cash < 3000,
+      case 'tra_da': {
+        // Lượt 94: bàn trà đá đóng lúc 22h — trước đây 23h vẫn mua được một ly trong khi Cô Thắm đã về.
+        const open = placeOpen('tra_da');
+        return [
+        { t: open ? 'Mua một ly trà đá — 3.000₫' : 'Ngoài giờ (5h30–22h)', sub: open ? `Khát ${Math.round(Math.max(0, (1 - g.st.thirst / STAT_MAX) * 100))}%` : 'Cô Thắm đã dọn bàn', off: !open || g.cash < 3000,
           fn: () => { if (!R.spend(g, 3000, 'food')) return; R.consume(g, { t: 18, m: 3 }); sfx('drink'); say('Ly này cô thêm đá cho mát. Ngồi chơi chút đi con.'); ctx.anim.startIcedTea(n); } },
-        { t: 'Phụ bưng trà đá một buổi — 40 phút', sub: h >= 6 && h < 21 ? 'Công 12.000₫, hơi mệt' : 'Ngoài giờ cô bán', off: !(h >= 6 && h < 21) || g.st.energy < 18,
+        { t: 'Phụ bưng trà đá một buổi — 40 phút', sub: h >= 6 && h < 21 ? 'Công 12.000₫, hơi mệt' : 'Ngoài giờ cô bán', off: !open || !(h >= 6 && h < 21) || g.st.energy < 18,
           fn: () => {
             // Lượt 80 sửa 9: công trả khi bưng ĐỦ BA bàn; bấm “Kết thúc ca” giữa chừng thì không có gì.
             try {
@@ -602,7 +609,8 @@ export class Acts {
               toast(`Không mở được buổi bưng trà — chưa mất gì. (${err instanceof Error ? err.message : String(err)})`, 'warn', 'clock', true);
             }
           } },
-      ];
+        ];
+      }
       case 'rap': return [
         { t: 'Nhảy thử một bài theo nhịp', sub: g.st.energy < 12 ? 'Đang mệt quá' : 'Vui thì vui, hơi tốn sức', off: g.st.energy < 12,
           fn: () => { R.advance(g, 12, this.act()); R.consume(g, { e: -6, m: 9 }); sfx('yay'); say('Ờ được đó! Chân trái chưa đều, mà có khiếu. Mai ghé tập chung.'); ctx.anim.startRap(n); } },
@@ -632,6 +640,8 @@ export class Acts {
         { t: 'Hỏi thăm sức khoẻ ông', fn: () => this.D(who(n), n, 'Ông Tư xoa đầu gối: “Lưng còn đau, mà ngồi đây có người nói chuyện là khoẻ hơn thuốc. Con lo làm ăn đi, đừng lo cho tui.”', [{ t: 'Ông giữ sức nghen.' }]) },
       ];
       case 'hot_toc': {
+        // Lượt 94: sau 19h Chú Bảy đã về, bảng chỉ hiện một dòng “ngoài giờ”, không bán gì.
+        if (!placeOpen('hot_toc')) return [{ t: 'Ngoài giờ (7h–19h)', sub: 'Chú Bảy đã đóng cửa, quay lại nghen', off: true }];
         // Bảng chọn tự nói giá và tình trạng hiện tại; chỉ chỗ cần cảnh báo mới có chữ nhỏ.
         const cur = g.look.hairStyle, beard = g.look.beard;
         return [
@@ -641,7 +651,10 @@ export class Acts {
           { t: ctx.set.cam3 ? 'Đang nhìn mình' : 'Soi gương', off: ctx.set.cam3, fn: () => { ctx.ui.switchView(); } },
         ];
       }
-      case 'thoi_trang': return [
+      case 'thoi_trang': {
+        // Lượt 94: tiệm đóng lúc 20h — trước đây 21h vẫn mua áo quần, kính, giày như thường.
+        if (!placeOpen('thoi_trang')) return [{ t: 'Ngoài giờ (7h30–20h)', sub: 'Cô Ngọc đã đóng cửa, quay lại nghen', off: true }];
+        return [
         { t: 'Áo — 25.000–30.000₫', fn: () => this.shopColors(n, 'shirt', SHIRT_COLORS, 'cái áo') },
         { t: 'Quần — 18.000–24.000₫', fn: () => this.shopColors(n, 'pants', PANTS_COLORS, 'cái quần') },
         { t: 'Giày dép — 12.000–45.000₫', fn: () => this.shopColors(n, 'shoe', SHOE_COLORS, 'đôi giày') },
@@ -649,7 +662,8 @@ export class Acts {
         { t: 'Dáng người — 15.000–18.000₫', sub: SHAPES[R.bodyType(g)].name, fn: () => this.shopShape(n) },
         { t: 'Nón — 20.000–55.000₫', fn: () => this.shopHats(n) },
         { t: ctx.set.cam3 ? 'Đang nhìn mình' : 'Soi gương', off: ctx.set.cam3, fn: () => { ctx.ui.switchView(); } },
-      ];
+        ];
+      }
       case 'danh_giay': return [
         { t: 'Đánh giày — 5.000₫', sub: `Vệ sinh hiện tại ${Math.round(g.st.hygiene)}/${STAT_MAX}`, off: g.cash < 5000,
           fn: () => { if (!R.spend(g, 5000, 'other')) return; R.consume(g, { hy: 14, m: 3 }); sfx('fix'); say('Bóng chưa? Con đánh hai lớp đó nghen. Cảm ơn anh/chị!'); ctx.anim.startShoeshine(n); } },
@@ -1789,9 +1803,9 @@ export class Acts {
     if (!RC.isRaceDay(g)) opts.push({ t: 'Hôm nay không phải chủ nhật', sub: 'Tụi tao đua chủ nhật hằng tuần, 15 giờ', off: true });
     else if (!RC.raceOpen(g, h)) opts.push({ t: 'Chưa tới giờ đăng ký', sub: 'Chủ nhật 15h–17h30, đua xong thì nghỉ', off: true });
     else if (RC.racedToday(g)) opts.push({ t: 'Hôm nay đua rồi', sub: 'Tuần sau ghé lại nghen', off: true });
-    else opts.push({ t: 'Đăng ký đua ba vòng', sub: `5 phút · cần ${RC.ENTRY_ENERGY}% sức · thắng ${money(RC.PRIZE)}`, off: g.st.energy < RC.ENTRY_ENERGY, fn: () => this.startRace() });
+    else opts.push({ t: 'Đăng ký đua ba vòng', sub: `${RC.ENTRY_MINS} phút ghi tên + ${RC.RACE_MINS} phút đua · cần ${RC.ENTRY_ENERGY}% sức · thắng ${money(RC.PRIZE)}`, off: g.st.energy < RC.ENTRY_ENERGY, fn: () => this.startRace() });
     const talk = (a: string) => () => this.raceMenu(n, a);
-    opts.push({ t: 'Đua ở đâu, mấy giờ?', fn: talk('“Đua trên đường trước cổng công viên, ba vòng, chừng mười lăm phút. Chủ nhật ba giờ chiều tụi tao có mặt ở bàn đăng ký này. Xe thì tụi tao cho mượn, khỏi lo — mà đạp yếu là thua đó nghen.”') });
+    opts.push({ t: 'Đua ở đâu, mấy giờ?', fn: talk('“Đua trên đường trước cổng công viên, ba vòng, chừng ba chục phút, tính cả lúc ghi tên. Chủ nhật ba giờ chiều tụi tao có mặt ở bàn đăng ký này. Xe thì tụi tao cho mượn, khỏi lo — mà đạp yếu là thua đó nghen.”') });
     opts.push({ t: 'Thắng được gì?', fn: talk('“Tụi tao góp tiền, đứa thắng lấy bốn chục. Mà vui là chính, chớ tiền đó bữa sau cũng vô quán nước hết. Mày mà thắng là cả xóm biết mặt.”') });
     opts.push({ t: 'Sao tụi mày ham đua dữ vậy?', fn: talk('“Rảnh thì đua chớ sao. Hồi nhỏ tụi tao đua vòng quanh hồ, giờ lớn rồi mà còn ham. Má tao nói con gái con lứa gì mà chạy xe như giặc. Mà kệ, vui.”') });
     const intro = n?.fixedId === 'dua_mai'

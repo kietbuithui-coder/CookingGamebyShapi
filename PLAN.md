@@ -2740,3 +2740,66 @@ nghề). Đường “Về menu” cũng lưu đúng (321.000₫). Kết luận:
 Chưa thử trên điện thoại thật (khoá máy / vuốt tắt app) — probe chỉ giả lập sự kiện `pagehide` và tải lại
 trang. Trình duyệt bị **kill đột ngột** (hết pin, hệ điều hành dọn bộ nhớ) thì mất tối đa 45 giây chơi gần
 nhất — đó là giới hạn của `localStorage`, không phải lỗi.
+
+## Lượt 94 — sáu chỗ “nói một đằng làm một nẻo” (NPC tan ca · tin băng · Ông Bảy · câu đua)
+
+Người chơi đưa sáu mục, không phải một: (1) NPC đã tan ca mà quầy vẫn bán, (2) ba tin băng chỉ báo suông,
+không ai tới, (3) tin “băng đối thủ đập sạp” gọi nhầm đàn em Hùng Sẹo, (4) Ông Bảy chỉ người theo Băng Chợ Cá
+sang nhà Hùng Sẹo, (5) `need: 'rival'` trùng `'gang'` nên sự kiện bắn cả khi quầy còn trên vai, (6) câu đua ghi
+“mười lăm phút” trong khi thực tế 5 phút ghi tên + 25 phút đua. Sửa cả sáu trong một lượt.
+
+### ① Người đã tan ca không bán nữa
+
+`npcs.fixed.get(id)` lúc nào cũng trả NPC, kể cả sau giờ đóng cửa — `hidden` mới là cờ “đang tan ca”. Vì vậy
+nhánh “chưa có ai” trong `interact.ts` là mã chết, và menu vẫn mở thoại với người vô hình rồi trừ tiền. Nay:
+
+- `interact.ts`: thêm `fixedAt(x, z)` (bỏ qua `n.hidden`) và `fixedNpc(id)`; `spotOf` đổi nhãn thành
+  “(ngoài giờ)” + “Người bán đã tan ca”; áp cho ghế cắt tóc, sàn nhảy, chỗ phụ hồ, hai quầy nước mía.
+- `acts.ts`: menu `tra_da` (5h30–22h), `hot_toc` (7h–19h), `thoi_trang` (7h30–20h) trả một dòng “Ngoài giờ”
+  khoá nút; `barberChair` và `buyLook` là chốt thứ hai — hộp thoại còn mở qua giờ đóng cũng không bán.
+
+### ② Ba tin băng có hậu quả thật
+
+Số liệu nằm ở `data/gang.ts` (`GANG_EVENT_FX`, `GANG_DUES_CASH`, `GANG_RAID_STAND_REP`), luật thuần nằm ở
+`sim/gang.ts` (`gangEvent`), lớp game chỉ mở hộp thoại rồi gọi hàm. Ba tin:
+
+- `bang_goi`: đi nhận 150.000₫, đổi lại bị để ý +6, mệt và mất máu; khất thì −10 uy tín băng.
+- `bang_doi`: nộp đúng 180.000₫ (lấy chung `GANG_TROUBLE.nop_phan.cash`); khất −20 uy tín; cãi −40 uy tín, −6 uy tín phố, +4 bị để ý.
+- `bang_dap`: đưa 120.000₫; đứng ra cãi — uy tín phố ≥ 35 thì thắng (+10 uy tín băng, −8 máu), dưới ngưỡng thì
+  thua (mất sạch đồ làm sẵn, quầy hư 35 %, −14 máu); tắt đèn trốn −8 uy tín băng.
+
+`gangEvent` tự áp tiền/uy tín/máu/độ bền và trả `mins`; lớp game gọi `advance` với đúng số phút đó. `data/world.ts`
+gắn `actor: 'gang'` cho `bang_goi`/`bang_doi`; `sim/rules.ts` bắt cả `need: 'gang'` lẫn `'rival'` phải có
+`s.where === 'placed'`, nên không còn cảnh báo suông khi quầy còn trên vai.
+
+### ③ Đúng người đúng băng
+
+`stall.ts` nhớ mã sự kiện đã đưa người tới (`actorEvent`, rồi `n.actorEv`). `bang_goi`/`bang_doi` gọi
+“Đàn em <băng mình>”; `bang_dap` gọi “Đàn em <băng đối thủ>” — trước đây cả ba đều là đàn em Hùng Sẹo và dùng
+chung bài thu phí bảo kê. Ba hộp thoại riêng: `rushTalk`, `duesTalk`, `raidTalk`; `gangFx` kể lại hậu quả
+thành một dòng (tiền, uy tín, máu, đồ mất, quầy hư).
+
+### ④ Ông Bảy chỉ đúng đại ca
+
+`advice.ts` thêm `bossPlace(g)`: lấy `GANGS[g.gang.id].boss` và chỉ dùng khi đại ca đó có mốc trên bản đồ.
+`data/landmarks.ts` thêm `ba_nam` (sạp cá Chợ Xóm Chiều, neo `v_ba_nam`). Người theo Băng Chợ Cá nay được chỉ
+về Bà Nam, không sang nhà Hùng Sẹo.
+
+### ⑤ Câu đua đọc đúng 30 phút
+
+Dòng đăng ký dùng `RC.ENTRY_MINS` + `RC.RACE_MINS` (5 + 25), câu thoại đổi “mười lăm phút” thành “ba chục
+phút, tính cả lúc ghi tên”.
+
+### Kiểm chứng
+
+`npm test` **1095/1095 (96 tệp)** · `tsc` sạch · `build` sạch. Bài mới `tests/sukien94.test.ts` canh từng con
+số của ba tin băng, điều kiện bắn sự kiện, đích đại ca, và soi mã nguồn cho cổng giờ + câu đua. Probe
+`steps/sukien94.mjs` báo `errors: none`: 20h30 ghế cắt tóc ghi “(ngoài giờ)”, 23h trà đá và 21h tiệm quần áo
+chỉ còn dòng “Ngoài giờ”, ba tin băng đủ điều kiện khi quầy đặt thật và tắt khi quầy trên vai, ba tin gọi
+đúng “Đàn em Băng Hẻm Công Nhân” / “Đàn em Băng Chợ Cá”, bảng đua ghi “5 phút ghi tên + 25 phút đua”.
+
+### Chưa kiểm được ở môi trường này
+
+Chưa thử bằng ngón tay thật trên điện thoại; probe chỉ đo bố cục và luồng chuột. Ba tin băng dựa vào nhịp
+sự kiện ngẫu nhiên nên muốn thấy tận mắt phải đặt quầy đúng giờ và chờ — test luật đã khoá con số, còn cảm
+giác “chờ lâu hay mau” thì cần người chơi thật.

@@ -15,7 +15,7 @@ const W = +(process.env.W || 844), H = +(process.env.H || 390), DPR = +(process.
 const file = process.argv[2];
 let steps = file.endsWith('.json') ? JSON.parse(fs.readFileSync(file, 'utf8')) : (await import(pathToFileURL(path.resolve(file)).href)).default;
 if (typeof steps === 'function') steps = await steps();
-const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell',
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || await chromium.executablePath(), headless: 'shell',
   args: [...chromium.args, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   defaultViewport: { width: W, height: H, deviceScaleFactor: DPR, isMobile: process.env.DESKTOP ? false : true, hasTouch: process.env.DESKTOP ? false : true } });
 const page = await browser.newPage();
