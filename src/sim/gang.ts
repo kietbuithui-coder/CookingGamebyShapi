@@ -716,3 +716,51 @@ export function jobSkillBonus(pay: number, good: number, total: number): { bonus
   const heat = r < 0.4 ? 6 : 0;
   return { bonus, respect, heat };
 }
+
+// ─────────────────── HẬU QUẢ BA TIN BĂNG (lượt 94) ───────────────────
+/** Ba tin băng có hậu quả thật; số liệu nằm ở `data/gang.ts` (`GANG_EVENT_FX`). */
+export type GangEventId = 'bang_goi' | 'bang_doi' | 'bang_dap';
+export type GangEventChoice = 'go' | 'skip' | 'pay' | 'owe' | 'refuse' | 'bribe' | 'stand' | 'hide';
+export interface GangEventResult extends G.GangEventFx {
+  /** Lựa chọn đã áp dụng — `stand` có thể thành `standLose` tuỳ uy tín ngoài phố. */
+  choice: string;
+  /** Số đồ làm sẵn bị mất (đồng) khi quầy bị đập. */
+  lost: number;
+  /** Chỉ có ở nhánh “đứng ra cãi”: thắng hay thua. */
+  won?: boolean;
+}
+
+/**
+ * Áp hậu quả của một tin băng. Trả `null` khi không đủ tiền mặt cho lựa chọn đó (hộp thoại đã khoá nút,
+ * đây là chốt thứ hai) hoặc khi người chơi không còn trong băng.
+ *
+ * Hàm thuần (không DOM, không Three.js) nên `tests/sukien94.test.ts` kiểm được từng con số:
+ * tiền, uy tín băng, mức bị để ý, uy tín phố, tinh thần, máu, độ bền quầy và đồ làm sẵn bị mất.
+ */
+export function gangEvent(g: Game, ev: GangEventId, choice: GangEventChoice): GangEventResult | null {
+  if (!g.gang) return null;
+  // “Đứng ra cãi” không phải lúc nào cũng thắng: uy tín ngoài phố quyết định dân quanh đây có đứng về mình không.
+  const key = ev === 'bang_dap' && choice === 'stand'
+    ? (g.rep >= G.GANG_RAID_STAND_REP ? 'stand' : 'standLose')
+    : choice;
+  const fx = G.GANG_EVENT_FX[ev]?.[key];
+  if (!fx) return null;
+  if (fx.cash < 0 && g.cash < -fx.cash) return null;
+
+  if (fx.cash > 0) R.earn(g, fx.cash, 'side');
+  else if (fx.cash < 0) R.spend(g, -fx.cash, 'other');
+  if (fx.respect) addRespect(g, fx.respect);
+  if (fx.heat) g.wanted = clamp(g.wanted + fx.heat, 0, 100);
+  if (fx.rep) g.rep = clamp(g.rep + fx.rep, 0, 100);
+  if (fx.mood) g.st.mood = clamp(g.st.mood + fx.mood, 0, R.STAT_MAX);
+  if (fx.health) g.st.health = clamp(g.st.health + fx.health, 1, R.STAT_MAX);
+  if (fx.cond) g.stall.cond = clamp(g.stall.cond + fx.cond, 0, 100);
+
+  let lost = 0;
+  if (fx.wipe) {
+    lost = Math.round(g.stall.ready.reduce((a, x) => a + x.n * x.cost, 0));
+    g.stall.ready = [];
+    g.led.loss += lost;
+  }
+  return { ...fx, choice: key, lost, won: key === 'stand' ? true : key === 'standLose' ? false : undefined };
+}

@@ -13,6 +13,8 @@ import { RECIPE_LIST } from '../data/recipes';
 import { HOUSING } from '../data/gear';
 import { WEATHER, hourCurve, EVENTS, EventDef } from '../data/world';
 import { LANDMARK_BY_ID, HOME_LANDMARK } from '../data/landmarks';
+import { GANGS } from '../data/gang';
+import type { GangId } from '../data/gang';
 import { District, spotById } from '../world/layout';
 import { money, dist } from '../core/util';
 import * as R from './rules';
@@ -106,6 +108,16 @@ interface EventRule {
 }
 /** Chỗ quầy đang đứng, viết thành đích đến trên bản đồ (dùng cho câu “đang làm ăn thì…”). */
 const stallSpot = (g: Game): string | null => (g.stall.where === 'placed' && g.stall.spot ? 'spot_' + g.stall.spot : null);
+/**
+ * Đại ca của băng người chơi đang theo — Ông Bảy chỉ đúng chỗ của **băng mình**, không chỉ sang băng đối thủ.
+ * Lượt 94: trước đây cả hai tin băng đều ghim cứng về Hùng Sẹo, nên người theo Băng Chợ Cá bị chỉ sang nhà
+ * đối thủ. Nay lấy mã đại ca từ `GANGS`, và chỉ dùng khi đại ca đó có đích thật trên bản đồ.
+ */
+function bossPlace(g: Game): string {
+  const id = g.gang?.id as GangId | undefined;
+  const boss = id ? GANGS[id]?.boss : undefined;
+  return boss && LANDMARK_BY_ID[boss] ? boss : 'shark';
+}
 /** Giờ kết thúc sự kiện còn lại, viết cho người đọc: “còn 2 tiếng nữa”. */
 function evLeft(g: Game, id: string): string {
   const a = g.ev.active.find((x) => x.id === id);
@@ -164,9 +176,9 @@ function eventRule(g: Game, e: EventDef): EventRule | null {
       return selling && s.open ? { id, place: spot!, urgent: 60, text: `Một người khách quen đang kẹt tiền, muốn ăn chịu${left}. Cho chịu thì được lòng, mà nhớ ghi sổ — trong sổ nợ có mục theo dõi.` } : null;
     // ── Lượt 71: ba sự kiện của băng đảng (chỉ có khi người chơi đang theo băng) ──
     case 'bang_goi':
-      return { id, place: 'shark', urgent: 68, text: `Đàn em băng chạy tới kêu${left}: “Ra kho, có chuyến gấp, tiền gấp đôi.” Đi thì có tiền mà dễ bị hỏi thăm, không đi thì mất uy tín trong băng.` };
+      return { id, place: bossPlace(g), urgent: 68, text: `Đàn em băng chạy tới kêu${left}: “Ra kho, có chuyến gấp, tiền gấp đôi.” Đi thì có tiền mà dễ bị hỏi thăm, không đi thì mất uy tín trong băng.` };
     case 'bang_doi':
-      return { id, place: 'shark', urgent: 62, text: `Băng cho người lại nhắc phần${left} — tháng này con chưa nộp. Trả cho xong, đừng để tới lúc bị siết.` };
+      return { id, place: bossPlace(g), urgent: 62, text: `Băng cho người lại nhắc phần${left} — tháng này con chưa nộp. Trả cho xong, đừng để tới lúc bị siết.` };
     case 'bang_dap':
       return spot ? { id, place: spot, urgent: 88, text: `Băng bên kia cho đàn em qua dằn mặt quầy con${left}. Về quầy mà coi, hoặc tính dời đi — một mình đừng đứng ra cãi.` } : null;
     case 'bao_ke':

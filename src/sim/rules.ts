@@ -924,12 +924,19 @@ function eligible(g: Game, e: EventDef): boolean {
     case 'poor': return HOUSING[g.housing].safety < 0.5 && (g.home.length > 0 || s.where === 'home');
     case 'home': return g.housing !== 'gamcau';
     // Lượt 71: ba sự kiện băng đảng chỉ dành cho người đang theo băng (hoặc có băng đối thủ để ý).
-    case 'gang': return !!g.gang;
-    case 'rival': return !!g.gang;
+    // Lượt 94: đàn em chỉ tìm tới được khi quầy đã đặt thật — trước đây tin vẫn bắn mà không có ai tới,
+    // người chơi chỉ thấy một dòng thông báo rồi thôi (đúng lỗi “hứa suông”).
+    case 'gang': return !!g.gang && s.where === 'placed';
+    case 'rival': return !!g.gang && s.where === 'placed';
   }
   if (e.weather && (g.weather.now === 'bao')) return false;
   if (e.festive && activeEvents(g).some((x) => x.festive)) return false;
   return true;
+}
+/** Bản mở cho test: sự kiện này có đủ điều kiện bắn vào lúc này không (dùng cho luật `need`). */
+export function eventEligible(g: Game, id: string): boolean {
+  const e = EVENTS[id];
+  return !!e && eligible(g, e);
 }
 export function startEvent(g: Game, id: string, R: RNG = rnd): boolean {
   const e = EVENTS[id]; if (!e || eventOn(g, id)) return false;
