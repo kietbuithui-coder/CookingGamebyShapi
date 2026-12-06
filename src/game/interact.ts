@@ -143,8 +143,9 @@ export class Interact {
         if (k === 'giuong_giam') return mk('Nằm giường buồng tạm giữ', () => A.prisonRest(), 'Chờ hết hạn · hồi sức một chút');
         if (k === 'lao_dong') return mk('Đập đá một giờ', () => A.prisonLabour(), 'Bớt thêm một giờ tạm giữ · mất sức');
         if (k === 'hot_toc_ghe') {
-          const b = ctx.npcs.fixed.get('hot_toc');
-          return b ? mk('Ngồi vào ghế cắt tóc', () => { ctx.player.face(b.x, b.z); A.barberChair(b); }, `Chú Bảy Kéo · từ ${money(12000)}`) : mk('Ghế cắt tóc (chưa mở)', () => toast('Chú Bảy mở tiệm 7–19h, quay lại nghen.', 'info'));
+          // Lượt 94: `fixed.get()` lúc nào cũng trả NPC kể cả sau giờ đóng cửa — phải hỏi `hidden` mới biết tan ca.
+          const b = this.fixedNpc('hot_toc');
+          return b ? mk('Ngồi vào ghế cắt tóc', () => { ctx.player.face(b.x, b.z); A.barberChair(b); }, `Chú Bảy Kéo · từ ${money(12000)}`) : mk('Ghế cắt tóc (ngoài giờ)', () => toast('Chú Bảy mở tiệm 7–19h, quay lại nghen.', 'info', 'clock'));
         }
         if (k === 'sink') return j?.kind === 'dishes' ? mk('Rửa chồng đĩa', () => A.dishes()) : null;
         if (k === 'v_temple') return mk('Cổng chùa Phước An', () => A.funMenu('v_temple'), 'Cơm chay 11h–13h · thắp nhang cầu an');
@@ -165,15 +166,15 @@ export class Interact {
         if (k === 'tra_ban') return this.spotOf('v_tra_da', 'Bàn trà đá Cô Thắm', '3.000₫/ly · ngồi nghỉ, nghe chuyện trong xóm');
         // Sàn nhảy của Bin dưới gầm cầu: đứng lên nhảy thử (chưa quen thì vẫn được, chỉ tốn sức).
         if (k === 'rap_floor') {
-          const bin = ctx.npcs.fixed.get('rap');
+          const bin = this.fixedNpc('rap');
           return bin ? mk('Đứng lên sàn nhảy thử', () => { ctx.player.face(bin.x, bin.z); A.talk(bin); }, `Bin đứng ngay đó · ${Math.round(g.st.energy)}/${STAT_MAX} sức`)
-            : mk('Sàn nhảy (chưa có ai)', () => toast('Chiều tối Bin mới ra đây tập, 14h30–23h.', 'info'));
+            : mk('Sàn nhảy (chưa có ai)', () => toast('Chiều tối Bin mới ra đây tập, 14h30–23h.', 'info', 'clock'));
         }
         // Chỗ khách đứng lựa đồ trong tiệm quần áo Cô Ngọc.
         if (k === 'thoi_trang_gia') return this.spotOf('v_thoi_trang', 'Lựa đồ ở tiệm Cô Ngọc', 'Áo · quần · giày · kính — 12.000₫ trở lên');
         // Chòi công trình: xin một ca phụ hồ.
         if (k === 'site_phu') {
-          const cai = ctx.npcs.fixed.get('site');
+          const cai = this.fixedNpc('site');
           const open = R.siteOpenAt(hourOf(g));
           return mk(open ? 'Chòi công trình — xin việc phụ hồ' : 'Chòi công trình (ngoài giờ)', () => {
             if (!cai) { toast('Cai công trình chưa tới.', 'info', 'clock'); sfx('nope'); return; }
@@ -184,8 +185,8 @@ export class Interact {
         if (k === 'mia_xe' || k === 'mia_quan') {
           const where = k === 'mia_xe' ? 'xe' : 'quan';
           const id = where === 'xe' ? 'mia_xe' : 'mia_quan';
-          const open = R.miaOpenAt(hourOf(g), where);
-          const seller = ctx.npcs.fixed.get(id);
+          const seller = this.fixedNpc(id);
+          const open = R.miaOpenAt(hourOf(g), where) && !!seller;
           return mk(open ? 'Xe nước mía — gọi một ly' : 'Quầy nước mía (đã đóng)', () => {
             if (!seller) { toast('Chưa tới giờ bán nước mía.', 'info', 'clock'); sfx('nope'); return; }
             ctx.player.face(seller.x, seller.z); A.talk(seller);
@@ -209,12 +210,29 @@ export class Interact {
    */
   private spotOf(anchor: string, label: string, sub?: string): Focus | null {
     const a = ctx.world.anchors[anchor]; if (!a) return null;
-    return { label, sub, x: a.x, y: a.y, z: a.z, act: () => {
-      let best: Npc | null = null, bd = 4.2 * 4.2;
-      for (const n of ctx.npcs.list) { if (n.state !== 'fixed') continue; const d = dist2(n.x, n.z, a.x, a.z); if (d < bd) { bd = d; best = n; } }
+    // Lượt 94: nhãn phải đọc trạng thái THẬT. Trước đây `npcs.fixed.get()` luôn trả về người, nên nhánh “chưa có ai”
+    // bên dưới là mã chết và quầy vẫn mời mua hàng lúc chủ đã tan ca.
+    const now = this.fixedAt(a.x, a.z);
+    return { label: now ? label : `${label} (ngoài giờ)`, sub: now ? sub : 'Người bán đã tan ca', x: a.x, y: a.y, z: a.z, act: () => {
+      const best = this.fixedAt(a.x, a.z);
       if (best) { ctx.player.face(best.x, best.z); ctx.acts.talk(best); }
       else { toast('Giờ này người bán không có ở đây.', 'info', 'clock'); sfx('nope'); }
     } };
+  }
+  /** NPC cố định gần một điểm, **bỏ qua người đã tan ca** (`hidden`) — thêm ở lượt 94. */
+  private fixedAt(x: number, z: number, maxD = 4.2): Npc | null {
+    let best: Npc | null = null, bd = maxD * maxD;
+    for (const n of ctx.npcs.list) {
+      if (n.state !== 'fixed' || n.hidden) continue;
+      const d = dist2(n.x, n.z, x, z);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+  /** NPC cố định theo mã, `null` nếu người đó đang tan ca (`hidden`). */
+  private fixedNpc(id: string): Npc | null {
+    const n = ctx.npcs.fixed.get(id);
+    return n && !n.hidden ? n : null;
   }
   /** Cửa của một căn (canho/nharieng/cuahang…) biết chủ nhà qua `lock` của DoorDef. */
   private doorHome(d: { lock?: string }) { return d.lock; }

@@ -7,7 +7,10 @@ import { takeawayBag, servingTray, Look } from '../gfx/people';
 import { SPOTS, Spot, spotById, groundY, NAV_BLOCK, CORNER, edgeKey } from '../world/layout';
 import { setRoadblock } from './roads';
 import { Game, Helper, Booking, STAT_MAX, absMin, hourOf, addStack } from '../sim/state';
-import { canDeliver, branchTick, errandWho, arrivalRate, has, tier, menuOf, available, decide, decideGroup, review, settleSale, lostCustomer, readyCount, finishPossible, spend, earn, stove, changeRel, meet, wx, eventOn, Persona, addXp, canSell, missingFor, hasPrep, stallRoom, stallQueueCap, isNight, level, stallRent, payStallRent, helperGate, hireHelper, fireHelper, helperCandidate, helperPatience, sousCandidate, sousWork, createBooking, dueBooking, reservedSeats, expireBookings, staffReports, lowStockCount, autoBookOn, seatCount, dineIn, isRestaurant, secondOrder, periodName, PATIENCE_RANGE, onShift } from '../sim/rules';
+import { canDeliver, branchTick, errandWho, arrivalRate, advance, has, tier, menuOf, available, decide, decideGroup, review, settleSale, lostCustomer, readyCount, finishPossible, spend, earn, stove, changeRel, meet, wx, eventOn, Persona, addXp, canSell, missingFor, hasPrep, stallRoom, stallQueueCap, isNight, level, stallRent, payStallRent, helperGate, hireHelper, fireHelper, helperCandidate, helperPatience, sousCandidate, sousWork, createBooking, dueBooking, reservedSeats, expireBookings, staffReports, lowStockCount, autoBookOn, seatCount, dineIn, isRestaurant, secondOrder, periodName, PATIENCE_RANGE, onShift } from '../sim/rules';
+import { gangEvent } from '../sim/gang';
+import type { GangEventId, GangEventChoice } from '../sim/gang';
+import { GANGS, GANG_DUES_CASH, GANG_RAID_STAND_REP, GANG_EVENT_FX } from '../data/gang';
 import { RECIPES, RecipeDef } from '../data/recipes';
 import { INGS } from '../data/ingredients';
 import { ARCH, HelperDef, LINES, REGULARS, RegularDef } from '../data/people';
@@ -34,7 +37,7 @@ export class StallSys {
    *  chơi mua đèn xong vẫn thấy quầy tối om (“mua đèn cho quán mà chưa sáng”). */
   private lamps: { light: THREE.PointLight; glow: THREE.Mesh }[] = [];
   customers: Npc[] = []; private acc = 0; private builtKey = ''; private stockKey = ''; private stockT = 0; private cols: (Box2 | Circ)[] = [];
-  private actorT = 0; private actorId = ''; private actorTries = 0; busy: Npc | null = null; rowdy = 0; private signAtlas = new SignAtlas(512); private signMat: THREE.Material;
+  private actorT = 0; private actorId = ''; private actorTries = 0; private actorEvent = ''; busy: Npc | null = null; rowdy = 0; private signAtlas = new SignAtlas(512); private signMat: THREE.Material;
   private marks: THREE.Mesh[] = []; private regT = 30;
   /** Người phụ việc đang đứng quầy + nhân vật tới xin việc + nhịp nói chuyện/lau quầy. */
   helper: Npc | null = null; helper2: Npc | null = null; private farWarnT = 0; private openGrace = 0; private wasOpen = false; private offerNpc: Npc | null = null; private offerT = 45; private offerWalkT = 0; private helperChat = 40; private helper2Chat = 55; private helperWipe = 50; private helperRetry = 0; private helper2Retry = 0;
@@ -1487,18 +1490,27 @@ export class StallSys {
       for (const k of ks) on ? NAV_BLOCK.add(k) : NAV_BLOCK.delete(k); ctx.city.roadblock.visible = on;
       setRoadblock(on);   // xe cộ cũng phải quay đầu trước rào, không chỉ người đi bộ đi vòng
     }
-    if (on && e.actor && this.s.where === 'placed') { this.actorId = e.actor; this.actorT = rnd.range(6, 18); this.actorTries = 0; }
+    if (on && e.actor && this.s.where === 'placed') { this.actorId = e.actor; this.actorEvent = id; this.actorT = rnd.range(6, 18); this.actorTries = 0; }
   }
   private spawnActor() {
-    const s = this.s, id = this.actorId, N = ctx.npcs; this.actorId = '';
+    const s = this.s, id = this.actorId, ev = this.actorEvent, N = ctx.npcs; this.actorId = '';
     if (s.where !== 'placed') return;
     const defs: Record<string, [keyof typeof ARCH, string]> = { inspector: ['congan', 'Thanh tra Vệ sinh'], critic: ['phebinh', 'Nhà phê bình ẩm thực'], gang: ['giangho', 'Đàn em Hùng Sẹo'], rowdy: ['taixe', 'Ông khách say xỉn'], vip: ['nhagiau', 'Vị khách sang trọng'], credit: ['congnhan', 'Khách quen'] };
     const d = defs[id]; if (!d) return;
+    // Lượt 94: cùng actor `gang` nhưng ba tin khác nhau phải ra ba người khác nhau — tin nào tới thì tên người ấy.
+    // `bang_goi`/`bang_doi` là đàn em băng mình; `bang_dap` là băng đối thủ; `bao_ke` giữ nguyên Hùng Sẹo.
+    const own = ctx.g.gang ? GANGS[ctx.g.gang.id as keyof typeof GANGS] : null;
+    let nm = d[1];
+    if (own && (ev === 'bang_goi' || ev === 'bang_doi')) nm = `Đàn em ${own.name}`;
+    else if (own && ev === 'bang_dap') nm = `Đàn em ${GANGS[own.rival].name}`;
     let n: Npc | null;
     if (id === 'credit') { const cand = REGULARS.filter((r) => (ctx.g.rel[r.id]?.n ?? 0) > 0); const reg = rnd.pick(cand.length ? cand : REGULARS); n = N.spawnActor(reg.arch, reg.name, id, s.x, s.z, reg.fem); if (n) n.regular = reg; }
-    else n = N.spawnActor(d[0], d[1], id, s.x, s.z);
+    else n = N.spawnActor(d[0], nm, id, s.x, s.z);
     // Chưa tìm được chỗ xuất hiện khuất tầm mắt → lát nữa thử lại, đừng để sự kiện trôi qua mà không ai tới.
     if (!n) { if (++this.actorTries < 30) { this.actorId = id; this.actorT = 1.5; } return; }
+    // Chỉ xoá mã sự kiện khi đã dựng được người thật — thử lại vẫn nhớ tin nào.
+    this.actorEvent = '';
+    n.actorEv = ev || undefined;
     if (id === 'critic' || id === 'vip') { n.persona = { arch: n.arch, budget: 300000, noise: 1.1 }; }
     n.state = 'actor'; n.slot = this.freeSlot(); this.customers.push(n); if (id === 'rowdy' || id === 'gang') n.base = 4;
     N.gotoPath(n, this.entryWaypoints(n.slot, stallQueueCap(ctx.g), n.x, n.z), (c) => this.arrived(c));
@@ -1520,6 +1532,11 @@ export class StallSys {
         break;
       }
       case 'gang': {
+        // Lượt 94: ba tin băng có người thật tới quầy thì mỗi tin một câu chuyện, không còn dùng chung bài
+        // “thu phí bảo kê”. `bao_ke` (không có actorEv) vẫn là bài cũ của Hùng Sẹo.
+        if (n.actorEv === 'bang_goi') { this.rushTalk(n); break; }
+        if (n.actorEv === 'bang_doi') { this.duesTalk(n); break; }
+        if (n.actorEv === 'bang_dap') { this.raidTalk(n); break; }
         const fee = g.rep > 40 ? 60000 : 40000;
         ui.dialog({ who: who(n), npc: n, text: `Ê, bán ở khu này phải biết luật. Đại ca Hùng Sẹo thu ${money(fee)} "phí bảo kê". Đưa đây!`, opts: [
           { t: `Đưa ${money(fee)}`, off: g.cash < fee, fn: () => { spend(g, fee, 'fees'); g.flags.gangPaid = g.day + 2; N.say(n, 'Biết điều đó. Ba bữa nữa tụi tao ghé.', 3); toast('Đã nộp tiền bảo kê, yên thân được 3 ngày.', 'info', 'skull'); setTimeout(done, 1500); } },
@@ -1547,6 +1564,53 @@ export class StallSys {
       default: done();
     }
   }
+  // ───────── ba tin băng có hậu quả thật (lượt 94) ─────────
+  /** Tin “băng gọi đi chuyến gấp”: đi thì có tiền, ở lại thì mất uy tín. */
+  private rushTalk(n: Npc) {
+    const ui = ctx.ui;
+    ui.dialog({ who: who(n), npc: n, text: 'Đàn em chạy tới, thở không ra hơi: “Anh kêu mày ra kho, có chuyến gấp. Tiền gấp đôi, đi liền!”', opts: [
+      { t: 'Đi liền', sub: `Nhận ${money(150000)} · bị để ý và mệt`, fn: () => this.gangFx('bang_goi', 'go', n) },
+      { t: 'Khất, hôm nay mệt', sub: 'Băng trừ uy tín', fn: () => this.gangFx('bang_goi', 'skip', n) },
+    ] });
+  }
+  /** Tin “băng đòi phần”: nộp, khất, hay cãi — cách nào cũng để lại dấu. */
+  private duesTalk(n: Npc) {
+    const g = ctx.g, ui = ctx.ui;
+    ui.dialog({ who: who(n), npc: n, text: `Người cầm sổ gõ cây bút xuống bàn: “Tháng này mày chưa nộp phần. ${money(GANG_DUES_CASH)}. Nộp hay tính sao?”`, opts: [
+      { t: `Nộp ${money(GANG_DUES_CASH)}`, off: g.cash < GANG_DUES_CASH, fn: () => this.gangFx('bang_doi', 'pay', n) },
+      { t: 'Khất tới cuối tháng', sub: 'Mất uy tín, băng ghi sổ', fn: () => this.gangFx('bang_doi', 'owe', n) },
+      { t: 'Không nộp', sub: 'Mất uy tín nặng, bị để ý', fn: () => this.gangFx('bang_doi', 'refuse', n) },
+    ] });
+  }
+  /** Tin “băng đối thủ đập sạp”: đưa tiền, đứng ra cãi, hay tắt đèn trốn. */
+  private raidTalk(n: Npc) {
+    const g = ctx.g, ui = ctx.ui, bribe = -GANG_EVENT_FX.bang_dap.bribe.cash;
+    ui.dialog({ who: who(n), npc: n, text: 'Ba đứa băng bên kia dựng xe trước quầy, một đứa đá cái ghế nhựa: “Quầy này chưa nộp phí cho ai hết hả? Tính sao?”', opts: [
+      { t: `Đưa ${money(bribe)} cho qua`, off: g.cash < bribe, fn: () => this.gangFx('bang_dap', 'bribe', n) },
+      { t: 'Đứng ra cãi', sub: g.rep >= GANG_RAID_STAND_REP ? 'Dân quanh đây nể mày, khả năng cầm cự được' : 'Một mình khó lại, dễ mất đồ', fn: () => this.gangFx('bang_dap', 'stand', n) },
+      { t: 'Tắt đèn, đứng trong bóng tối', sub: 'Quầy còn, mà băng mình coi là nhát', fn: () => this.gangFx('bang_dap', 'hide', n) },
+    ] });
+  }
+  /** Áp hậu quả một tin băng rồi kể lại; mọi thay đổi tiền/uy tín/máu đều hiện thành một dòng. */
+  private gangFx(ev: GangEventId, choice: GangEventChoice, n: Npc) {
+    const g = ctx.g, N = ctx.npcs, r = gangEvent(g, ev, choice);
+    if (!r) { toast('Không đủ tiền mặt cho cách này.', 'warn', 'cash'); return; }
+    advance(g, r.mins, ctx.acts.act());
+    N.say(n, r.line, 3.6, r.choice === 'go' || r.choice === 'pay' || r.choice === 'stand' ? EXPR.smile : EXPR.sad);
+    const bits: string[] = [];
+    if (r.cash) bits.push(`${r.cash > 0 ? '+' : '−'}${money(Math.abs(r.cash))}`);
+    if (r.respect) bits.push(`uy tín băng ${r.respect > 0 ? '+' : '−'}${Math.abs(r.respect)}`);
+    if (r.heat) bits.push(`bị để ý +${r.heat}`);
+    if (r.rep) bits.push(`uy tín phố ${r.rep > 0 ? '+' : '−'}${Math.abs(r.rep)}`);
+    if (r.health) bits.push(`máu ${r.health > 0 ? '+' : '−'}${Math.abs(r.health)}`);
+    if (r.lost) bits.push(`mất ${money(r.lost)} đồ làm sẵn`);
+    if (r.cond) bits.push(`quầy hư ${Math.abs(r.cond)}%`);
+    const bad = r.respect < 0 || r.rep < 0 || r.health < 0 || r.lost > 0 || r.cond < 0;
+    toast(bits.length ? bits.join(' · ') : 'Xong chuyện, không ai mất gì.', bad ? 'bad' : 'info', 'skull', true);
+    if (r.cash > 0) sfx('coin'); else if (r.lost > 0 || r.cond < 0) sfx('crash');
+    setTimeout(() => this.dismiss(n, true), 1900);
+  }
+
   /** Lấy một phần ăn không tính tiền (cho/tặng). */
   private giveFree(r: RecipeDef): boolean {
     const g = ctx.g, s = g.stall, rd = s.ready.find((x) => x.rid === r.id);

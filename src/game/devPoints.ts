@@ -14,7 +14,7 @@ import * as GANGSIM from '../sim/gang';
 import { advice, destOpen, nowText } from '../sim/advice';
 import { LANDMARK_BY_ID } from '../data/landmarks';
 import { CHANGELOG } from '../data/changelog';
-import { FIGHTS, FIGHT_ESCALATE, GANG_JOBS, GANG_JOB_LIST, GANG_CUTS } from '../data/gang';
+import { FIGHTS, FIGHT_ESCALATE, GANG_JOBS, GANG_JOB_LIST, GANG_CUTS, GANG_EVENT_FX, GANG_DUES_CASH } from '../data/gang';
 import { DAYS_PER_MONTH } from '../data/gear';
 import { RECIPES, RECIPE_LIST } from '../data/recipes';
 import { INGS } from '../data/ingredients';
@@ -246,6 +246,75 @@ function latestSteps(): DevStep[] {
   const v = CHANGELOG[0]?.v ?? '';
   const g = () => ctx.g;
   const all: DevStep[] = [
+    {
+      since: 'Lượt 95', id: 'mx_bida_lo', anchor: 'bida_ban', tone: 'green',
+      label: '① Bida: lỗ giữa đã nằm trên hai băng dài',
+      sub: 'Mở thẳng một ván bida ở CLB Hạng Nhất — nhìn hai lỗ giữa: trước đây chúng nằm trên băng ngắn (giữa mặt bàn), nay nằm trên hai băng dài trái/phải đúng như bàn thật',
+      run: () => {
+        const a = ctx.world.anchors.bida_ban;
+        if (!a) { toast('Không thấy bàn bida số 1 trong CLB.', 'warn'); return; }
+        ctx.anim.startBida(a.x, a.z, null, () => {});
+        toast('Sáu lỗ: bốn góc + hai lỗ giữa trên băng dài. Bi rơi đúng lỗ vẽ là ăn bi — hình vẽ và vật lý dùng chung danh sách lỗ.', 'info', 'star', true);
+      },
+    },
+    {
+      since: 'Lượt 95', id: 'mx_nau_tra_lua', tone: 'yellow',
+      label: '② Nấu ăn: bỏ dở được trả lửa, rót xong dọn chén',
+      sub: 'Đứng ở quầy, mở Thực đơn nấu một món có bước đốt lửa rồi bấm “Bỏ dở”: than/gas chưa đốt được trả lại, có câu báo. Món có rót nước (phở, bún riêu, chè, cà phê sữa…) thì rót xong chén được dọn khỏi bàn',
+      run: () => {
+        tpSpot('cv', 'Cổng Công Viên');
+        toast('Bỏ dở giữa chừng: phần than/gas chưa đốt được trả lại (trước đây mất luôn). Rót nước xong: chén nước được dọn, không nằm lại trên bàn.', 'info', 'fire', true);
+      },
+    },
+    {
+      since: 'Lượt 95', id: 'mx_co_lui_luot', anchor: 'v_danh_co', tone: 'green',
+      label: '③ Cờ: nhãn lùi giờ ghi rõ “Lùi một lượt”',
+      sub: 'Mở ván cờ với Ông Tư, đánh vài nước rồi mở Lịch sử nước đi — nút lùi ghi “Lùi một lượt (cả nước máy)”, vì một mục là một lượt đã gồm nước máy đáp chứ không phải một ply',
+      run: () => {
+        tpNear('v_danh_co', 'Bàn cờ Ông Tư');
+        const n = ctx.npcs.fixed.get('danh_co');
+        if (!n) { toast('Ông Tư chưa ngồi ở bàn cờ — thử lại sau vài giây.', 'warn'); return; }
+        ctx.anim.startChess(n);
+        toast('Đánh vài nước rồi mở Lịch sử: nút lùi giờ ghi “Lùi một lượt (cả nước máy)”, không còn “Đi lại 1 nước”.', 'info', 'book', true);
+      },
+    },
+    {
+      since: 'Lượt 95', id: 'mx_chong_dia', anchor: 'sink', tone: 'green',
+      label: '④ Rửa chén: chồng đĩa bẩn vơi dần theo từng cái',
+      sub: 'Mở thẳng ca rửa 8 cái đĩa ở quán cơm Bà Tư — chồng đĩa bên cạnh bồn vơi một cái mỗi lần rửa sạch một cái (trước đây đứng yên cả ca)',
+      run: () => {
+        tpNear('sink', 'Bồn rửa chén Bà Tư');
+        ctx.acts.dishes();
+        toast('Rửa sạch một đĩa là chồng đĩa bẩn bên cạnh vơi đi một cái.', 'info', 'dish', true);
+      },
+    },
+    {
+      since: 'Lượt 95', id: 'mx_dua_khoa_luot', anchor: 'v_dua', tone: 'yellow',
+      label: '⑤ Đua xe: ghi tên là khoá lượt trong ngày',
+      sub: 'Tới bàn đăng ký ở cổng công viên, nói chuyện với nhóm con Lan (chủ nhật 15h–17h30). Đăng ký xong mà bỏ giữa chừng thì hết lượt đua hôm nay — trước đây bỏ ngang vẫn đua lại vô hạn và học thuộc vùng xanh',
+      run: () => {
+        tpNear('v_dua', 'Chỗ đua xe đạp');
+        toast('Ghi tên xong là tính một lượt của ngày, bỏ giữa chừng cũng không đua lại được. Trước đây bỏ ngang vẫn đăng ký lại vô hạn.', 'info', 'clock', true);
+      },
+    },
+    {
+      since: 'Lượt 94', id: 'mx_npc_tan_ca', anchor: 'v_hot_toc', tone: 'green',
+      label: '① Người đã tan ca không bán nữa: ghế cắt tóc, bàn trà đá, tiệm quần áo',
+      sub: 'Chú Bảy Kéo 7h–19h · Cô Thắm 5h30–22h · Cô Ngọc 7h30–20h. Ngoài giờ, chạm vào chỉ thấy nhãn “(ngoài giờ)” và một câu nhắc, không mở thoại với người vô hình, không trừ tiền',
+      run: () => {
+        if (!standAt('v_hot_toc', 1.9, 'Ghế cắt tóc Chú Bảy Kéo — thử lúc sau 19h, nhãn sẽ ghi “(ngoài giờ)”.')) return toast('Không thấy tiệm cắt tóc Chú Bảy Kéo.', 'warn');
+        toast('Cắt tóc 7h–19h · trà đá 5h30–22h · quần áo 7h30–20h. Ngoài giờ quầy chỉ nhắc, không bán — trước đây 20h30 vẫn cắt được tóc.', 'info', 'clock', true);
+      },
+    },
+    {
+      since: 'Lượt 94', id: 'mx_bang_that', anchor: 'v_shark', tone: 'red',
+      label: '② Ba tin băng có hậu quả thật — đàn em tới quầy, không còn báo suông',
+      sub: `Băng gọi chuyến gấp: đi nhận ${money(GANG_EVENT_FX.bang_goi.go.cash)}, đổi lại bị để ý +${GANG_EVENT_FX.bang_goi.go.heat} và mệt · Băng đòi phần: nộp ${money(GANG_DUES_CASH)}, khất −${Math.abs(GANG_EVENT_FX.bang_doi.owe.respect)} uy tín · Băng đối thủ đập sạp: cãi thắng nhờ uy tín phố, thua mất đồ làm sẵn + quầy hư ${Math.abs(GANG_EVENT_FX.bang_dap.standLose.cond)}%`,
+      run: () => {
+        if (!standAt('v_shark', 1.9, 'Đại ca Hùng Sẹo — ba tin băng giờ có người thật tới quầy và có hậu quả.')) return toast('Không thấy đại ca băng Hẻm Công Nhân.', 'warn');
+        toast('Đặt quầy rồi chờ tin: đàn em băng mình tới cho bang_goi/bang_doi, đàn em băng đối thủ tới cho bang_dap. Mỗi lựa chọn đổi tiền, uy tín, máu hoặc độ bền quầy.', 'info', 'skull', true);
+      },
+    },
     {
       since: 'Lượt 93', id: 'mx_dua_15h', tone: 'green',
       label: '① Chỗ đua xe đạp — chủ nhật 15 giờ',

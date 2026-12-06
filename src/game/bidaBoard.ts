@@ -13,10 +13,18 @@
 
 /** Bàn 8 feet: nửa bề ngang 0,78 m, nửa bề dài 1,46 m, bi bán kính 2,8 cm. */
 export const BIDA_HW = 0.78, BIDA_HL = 1.46, BIDA_R = 0.028;
-/** Sáu lỗ đúng như bàn thật: bốn góc + hai lỗ giữa hai băng DÀI (băng ngắn không có lỗ). */
+/**
+ * Sáu lỗ đúng như bàn thật: bốn góc + hai lỗ giữa hai băng DÀI.
+ *
+ * LƯỢT 95 — sửa lại toạ độ: bàn được VẼ DỌC trên màn hình (trục `v` là bề dài 2,92 m), nên hai
+ * băng dài chạy theo hai bên trái/phải (`u = ±BIDA_HW`), còn `v = ±BIDA_HL` là hai BĂNG NGẮN ở
+ * đầu/cuối bàn. Bản cũ đặt lỗ giữa ở `[0, ±BIDA_HL]` ⇒ mỗi đầu bàn có ba lỗ, còn hai băng dài
+ * không có lỗ giữa nào; vật lý `inPocket` cũng dùng chính mảng này nên bi rơi cả vào “lỗ ma”.
+ */
 export const BIDA_POCKETS: readonly [number, number][] = [
-  [-BIDA_HW, BIDA_HL], [0, BIDA_HL], [BIDA_HW, BIDA_HL],
-  [-BIDA_HW, -BIDA_HL], [0, -BIDA_HL], [BIDA_HW, -BIDA_HL],
+  [-BIDA_HW, -BIDA_HL], [BIDA_HW, -BIDA_HL],
+  [-BIDA_HW, 0], [BIDA_HW, 0],
+  [-BIDA_HW, BIDA_HL], [BIDA_HW, BIDA_HL],
 ];
 /** Bề dày băng gỗ vẽ ngoài mặt nỉ (mét, chỉ để vẽ). */
 export const BIDA_RAIL = 0.11;

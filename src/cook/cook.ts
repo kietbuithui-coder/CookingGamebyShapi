@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ctx } from '../game/ctx';
 import { RecipeDef, Step, STEP_NAME, RECIPES } from '../data/recipes';
 import { absMin, STAT_MAX } from '../sim/state';
-import { prepPossible, finishPossible, consumePrep, consumeFinish, dishQuality, useFuel, stove, missingTools, missingFor, hasPrep, cookEase, addXp, wx, has, recipeCost, fuelUnitCost } from '../sim/rules';
+import { prepPossible, finishPossible, consumePrep, consumeFinish, dishQuality, useFuel, fuelNeed, refundFuel, stove, missingTools, missingFor, hasPrep, cookEase, addXp, wx, has, recipeCost, fuelUnitCost } from '../sim/rules';
 import { GEAR } from '../data/gear';
 import { toast, sfx, bus } from '../core/bus';
 import { clamp } from '../core/util';
@@ -76,6 +76,8 @@ export class Cook implements PtrHandler {
   active = false; group = new THREE.Group(); stage = new THREE.Group(); props = props;
   private mini: Mini | null = null; private steps: Step[] = []; private idx = 0; private scores: number[] = []; private r!: RecipeDef; private phase: 'prep' | 'finish' | 'job' = 'prep';
   private portions = 1; private done: (() => void) | null = null; private gradeT = 0; private st!: Station; private ray = new THREE.Raycaster(); private ndc = new THREE.Vector2(); private v = new THREE.Vector3();
+  /** Lượt 95: nhiên liệu đã trừ trước cho cả chuỗi bước — bỏ dở thì trả lại phần chưa thành món. */
+  private fuelSpent: { kind: 'gas' | 'than'; amount: number } | null = null;
   private puffs: { s: THREE.Sprite; life: number; vy: number; vx: number }[] = []; private puffTex = softDot('rgba(255,255,255,.9)', 'rgba(255,255,255,0)', 64, 0.1);
   private light = new THREE.PointLight(0xffe2b0, 0, 4, 1.5); ease = 1; time = 0; private aspect = 0; private jobDone: ((score: number) => void) | null = null;
   constructor() {
@@ -110,6 +112,9 @@ export class Cook implements PtrHandler {
   get current(): Mini | null { return this.mini; }
   wash(st: Station, plates: number, done: (score: number) => void) {
     this.r = RECIPES.tra_da; this.phase = 'job'; this.steps = []; this.idx = 0; this.scores = []; this.jobDone = done; this.enter(st);
+    // Lượt 95: ca rửa chén không có nút riêng, nên dọn nút của ván trước (bida để lại “Xoay trái/ĐÁNH”)
+    // trước khi hiện tiêu đề mới — trước đây chúng nằm lại và bấm vào chẳng làm gì.
+    ctx.ui.cookButtons([]); ctx.ui.cookLabels([]); ctx.ui.cookCard(null); ctx.ui.cookSlider(null); ctx.ui.cookHeat(null);
     ctx.ui.cookShow('Rửa chén thuê — Quán cơm Bà Tư', ['Rửa chén'], 0); this.setMini(new WashGame(this, plates));
   }
   /** Điều kiện chung: quầy đã đặt, đủ dụng cụ. Không tiêu hao gì. */
@@ -123,9 +128,13 @@ export class Cook implements PtrHandler {
   private fuel(steps: Step[]): boolean {
     const g = ctx.g;
     const heats = steps.filter((x) => x.t !== 'cut' && x.t !== 'assemble' && x.t !== 'tron').length;
+    this.fuelSpent = null;
     if (heats) {
       if (wx(g).id === 'bao') { toast('Bão thế này không nhóm bếp nổi!', 'bad', 'storm'); return false; }
+      const kind: 'gas' | 'than' = stove(g) === 'bepgas' ? 'gas' : 'than';
+      const amount = fuelNeed(g, heats);
       if (!useFuel(g, heats)) { toast(stove(g) === 'bepgas' ? 'Hết gas! Mua bình gas mini ở tạp hoá Cô Ba.' : 'Hết than! Mua than ở tạp hoá Cô Ba hoặc vựa đầu mối.', 'warn', 'fire'); return false; }
+      this.fuelSpent = { kind, amount };
     }
     return true;
   }
@@ -213,6 +222,9 @@ export class Cook implements PtrHandler {
     if (this.phase === 'job') { const s = this.scores[0] ?? 0; this.exit(); this.jobDone?.(s); this.jobDone = null; return; }
     this.idx++;
     if (this.idx < this.steps.length) { this.next(); return; }
+    // Món đã xong cả chuỗi bước: nhiên liệu tiêu thật, không giữ lại để trả.
+    // (Đừng xoá sớm sau bước đầu — bỏ dở giữa chuỗi vẫn phải được trả phần chưa thành món.)
+    this.fuelSpent = null;
     // tổng kết: trừ nguyên liệu, tính chất lượng, cất thành phẩm
     const g = ctx.g, r = this.r, n = this.portions, score = this.scores.reduce((a, b) => a + b, 0) / Math.max(1, this.scores.length), now = absMin(g);
     const fuel = this.steps.filter((x) => x.t !== 'cut' && x.t !== 'assemble' && x.t !== 'tron').length * fuelUnitCost(g);
@@ -236,7 +248,15 @@ export class Cook implements PtrHandler {
     const g = ctx.g, d = GEAR[id]; if (!d?.wear || g.gear[id] === undefined) return;
     g.gear[id] -= d.wear * 0.5; if (g.gear[id] <= 1) { delete g.gear[id]; toast(`${d.name} đã hỏng hẳn vì dùng quá lâu! Phải mua cái mới ở tiệm Ba Tài.`, 'bad', 'tool', true); ctx.stall.refresh(); }
   }
-  abort() { if (!this.active) return; const d = this.done; if (this.phase === 'job') { this.exit(); this.jobDone?.(-1); this.jobDone = null; return; } toast('Bỏ dở giữa chừng.', 'warn'); this.exit(); d?.(); }
+  abort() {
+    if (!this.active) return;
+    const d = this.done;
+    if (this.phase === 'job') { this.exit(); this.jobDone?.(-1); this.jobDone = null; return; }
+    // Lượt 95: bỏ dở thì trả lại than/gas đã đốt trước — trước đây mất lửa mà chẳng có món nào.
+    const back = refundFuel(ctx.g, this.fuelSpent); this.fuelSpent = null;
+    toast(back > 0 ? 'Bỏ dở giữa chừng — phần than/gas chưa đốt được trả lại.' : 'Bỏ dở giữa chừng.', 'warn');
+    this.exit(); d?.();
+  }
   private exit() {
     this.clearStage(); this.mini = null; this.active = false; this.group.visible = false; this.gradeT = 0; this.done = null;
     if (ctx.player.actPose === 'work') ctx.player.actPose = null;

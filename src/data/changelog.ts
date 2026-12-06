@@ -13,6 +13,29 @@ export interface LogEntry {
 
 export const CHANGELOG: LogEntry[] = [
   {
+    v: 'Lượt 95',
+    tag: 'Sáu lỗi mini-game được dọn: lỗ bida nằm đúng băng dài, bỏ dở nấu được trả lửa, chén nước không nằm lại trên bàn, nhãn lùi lượt rõ nghĩa, chồng đĩa vơi dần và mỗi ngày chỉ một lượt đua',
+    items: [
+      'LỖ BIDA NẰM ĐÚNG BĂNG DÀI: bàn bida vẽ dọc trên màn hình nhưng hai lỗ giữa lại đặt trên băng ngắn, nên nhìn như lỗ nằm giữa mặt bàn và bi lăn tới đó thì rơi sai chỗ. Nay lỗ giữa nằm trên hai băng dài đúng như bàn thật, và vì hình vẽ với vật lý dùng chung một danh sách lỗ nên bi rơi đúng chỗ nào là ăn đúng chỗ đó.',
+      'BỎ DỞ NẤU ĐƯỢC TRẢ LẠI THAN/GAS: trước đây vừa nhóm bếp là trừ lửa, bấm “Bỏ dở” thì mất luôn phần than/gas ấy dù chưa ra được món nào. Nay phần chưa đốt được trả lại đúng số đã trừ, kèm câu báo; nấu xong món thì lửa mới tính là đã dùng.',
+      'CHÉN NƯỚC KHÔNG NẰM LẠI TRÊN BÀN: rót nước xong là chén được dọn đi ngay. Trước đây chén nước còn nằm chỏng chơ trên bàn suốt phần còn lại của phở bò, bún riêu, chè, cà phê sữa, trà sữa hay nước cam, nhìn như món chưa làm xong.',
+      'NHÃN LÙI LƯỢT RÕ NGHĨA: nút lùi trong bàn cờ đổi thành “Lùi một lượt (cả nước máy)”. Một mục lịch sử vốn là một lượt của người chơi đã gồm cả nước máy đáp, nên nhãn cũ “Đi lại 1 nước” dễ hiểu thành lùi một ply.',
+      'CHỒNG ĐĨA BẨN VƠI DẦN: mini-game rửa chén giờ bày một chồng đĩa bẩn bên cạnh, rửa xong cái nào thì chồng vơi đi cái đó. Trước đây chồng đĩa đứng yên cả ca, rửa bao nhiêu cũng thấy y nguyên; vào ca rửa chén còn thấy nút “Xoay trái/ĐÁNH” của ván bida cũ nằm lại, bấm chẳng làm gì — nay ca rửa chén tự dọn nút cũ.',
+      'MỖI NGÀY CHỈ MỘT LƯỢT ĐUA: ghi tên xong là tính một lượt của ngày, bỏ giữa chừng cũng không đua lại được. Trước đây bỏ ngang vẫn vào đăng ký lại vô hạn, mà cùng ngày thì vùng xanh y hệt nên có thể học thuộc để ăn điểm.',
+    ],
+  },
+  {
+    v: 'Lượt 94',
+    tag: 'Sáu chỗ “nói một đằng làm một nẻo” được vá: người đã tan ca không còn bán hàng, ba tin băng có hậu quả thật, Ông Bảy chỉ đúng đại ca của băng mình, câu đua đọc đúng 30 phút',
+    items: [
+      'QUẦY KHÔNG BÁN CHO NGƯỜI ĐÃ VỀ: sau giờ đóng cửa, ghế cắt tóc, bàn trà đá, tiệm quần áo, sàn nhảy và xe nước mía chỉ hiện “ngoài giờ” — trước đây chạm vào vẫn mở thoại với người vô hình và vẫn trừ tiền (cắt tóc lúc 20h30, mua trà đá lúc 23h, mua áo quần lúc 21h).',
+      'BA TIN BĂNG CÓ HẬU QUẢ THẬT: “băng gọi đi chuyến gấp” có đàn em tới hỏi, đi thì nhận 150.000₫ đổi lại bị để ý và mệt; “băng đòi phần” đòi đúng 180.000₫, nộp thì yên, khất hay cãi đều mất uy tín; “băng đối thủ đập sạp” cho đưa tiền, đứng ra cãi (đủ uy tín thì thắng) hay tắt đèn trốn — thua thì mất đồ làm sẵn và quầy hư 35%.',
+      'ĐÚNG NGƯỜI ĐÚNG BĂNG: tin “băng đối thủ đập sạp” trước đây gọi nhầm đàn em Hùng Sẹo tới đòi phí bảo kê của chính băng mình; nay là đàn em của băng bên kia. Tin băng chỉ tới khi quầy đã đặt thật, không còn cảnh báo suông khi quầy còn trên vai.',
+      'ÔNG BẢY CHỈ ĐÚNG ĐẠI CA: người theo Băng Chợ Cá được chỉ về sạp cá Bà Nam (mục mới trên bản đồ) thay vì sang nhà Hùng Sẹo — băng đối thủ.',
+      'CÂU ĐUA ĐỌC ĐÚNG THỜI LƯỢNG: “ba vòng, chừng ba chục phút, tính cả lúc ghi tên”, dòng đăng ký ghi rõ 5 phút ghi tên + 25 phút đua (trước đây nói mười lăm phút).',
+    ],
+  },
+  {
     v: 'Lượt 93',
     tag: 'Đua xe đạp dời sang đúng 3 giờ chiều chủ nhật, khớp với lời nhóm con Lan và tấm bảng ở công viên',
     items: [
@@ -66,33 +89,6 @@ export const CHANGELOG: LogEntry[] = [
       'GAME KHÔNG CÒN TỰ KHỞI ĐỘNG LẠI LIÊN TỤC: người chơi báo đang ở màn hình chính thì game tự mở lại hết lần này tới lần khác. Dò ra: cái cờ chống lặp chỉ là một ô nhớ “đã thử hay chưa”. Khi trang chạy trong khung xem trước (hoặc trình duyệt chặn ô nhớ đó), cờ mất, lần tải sau lại thấy “chưa thử” nên tự chữa tiếp — màn hình nhấp nháy như bị bật tắt. Nay game nhớ MỐC THỜI GIAN của lần tự chữa gần nhất và chỉ cho tự mở lại MỘT lần trong 60 giây; quá mức đó thì đứng yên ở bảng “Chưa mở được game”.',
       'HẾT CẢNH TRANG TỰ TẢI LẠI TRONG LÚC ĐANG SỬA GAME: trình dựng thử (Vite) theo dõi cả thư mục dự án, nên mỗi lần đóng gói ghi tệp vào `dist/`, `docs/`, `tools/probe/out/` là nó đá cả trang tải lại — người đang mở khung xem trước thấy game khởi động lại liên tục y như game hỏng. Nay ba thư mục ĐẦU RA đó được bỏ qua hẳn; khung xem trước còn được phục vụ bằng bản đóng gói tĩnh (không theo dõi tệp), nên chỉ đổi khi thật sự có bản mới.',
       'TỰ CHỮA VẪN CỨU ĐƯỢC MÁY GIỮ BẢN CŨ: gặp tệp game tải hỏng (bộ nhớ đệm còn trỏ vào tên tệp đã đổi sau lần cập nhật) thì game vẫn tự xoá đệm rồi mở lại một lần, không phải bấm gì. Chỉ khác là giờ có lời báo “Đang mở lại game…” thay vì màn hình nhấp nháy, và mở được rồi thì mốc được xoá sạch để lần hỏng sau vẫn được cứu.',
-    ],
-  },
-  {
-    v: 'Lượt 85',
-    tag: 'Soát lại cả game: thực đơn nhiều món mới có giá trị, trần sức hút nới lên 300 %, nhà hàng và chuỗi rẻ hơn, không còn món nào lãi dưới 45 %, giá “hợp lý” đổi theo buổi và thời tiết',
-    items: [
-      'THỰC ĐƠN NHIỀU MÓN MỚI ĐÁNG TIỀN: trước đây thang đa dạng kẹp ở 6 món, nên bày 20 món (nhà hàng) hay 30 món (chuỗi) chẳng hơn gì bày 6 món. Giờ thang chạy tới 12 món rồi cộng nhẹ tới 30 — đo ở bậc 7: 3 món ~53 khách/giờ, 6 món ~64, 12 món ~74, 30 món ~88 (trước đây từ 6 món trở lên đứng yên ~50).',
-      'TRẦN SỨC HÚT NÂNG TỪ 235 % LÊN 300 %: bậc 6–7 trước đây chạm trần chỉ với ba bốn món tiện nghi, nên tủ kính 1,15 triệu, quạt 1,85 triệu, máy lạnh 9,5 triệu mua về không kéo thêm một khách nào. Bảng “Độ thu hút” ở sổ quầy giờ ghi rõ “X % (trần 300 %)”, và ở tiệm Ba Tài món nào mua mà không thêm khách thì ghi thẳng “quầy đã chạm trần hấp dẫn”.',
-      'NHÀ HÀNG BÌNH DÂN RẺ CÒN 85 TRIỆU (trước 145 triệu), MỞ CHUỖI CÒN 180 TRIỆU (trước 320 triệu): đo lại thì bậc 6–7 phải cày 37 và 74 ngày mới hoàn vốn, gấp ba bốn lần các bậc trước — giờ còn khoảng 20 và 39 ngày, vẫn là mốc lớn nhưng không còn là bức tường.',
-      'HÀNG CHỜ DÙNG ĐÚNG SỐ CỦA BẬC: nhà hàng nhận 16 khách một lúc, chuỗi 18 (trước đây kẹp ở 10, nên hai con số 16–18 trong bảng bậc chưa bao giờ có tác dụng). Quán ăn nhỏ 9, quán có chỗ ngồi 12 — khách đứng chờ ngoài được, không cần đủ ghế.',
-      'KHÔNG CÒN MÓN NÀO LÃI DƯỚI 45 %: 25 món lãi mỏng được nâng giá bán cho đúng vốn — bánh bèo 16.000 → 20.000₫, bánh bèo chiên 18.000 → 21.000₫, gỏi xoai 22.000 → 28.000₫, bánh cuốn 20.000 → 24.000₫, nước mía 3.000 → 4.000₫ (trước lãi đúng 1.050₫ một ly), xôi đậu 18.000 → 22.000₫, phở bò 40.000 → 46.000₫, bánh mì thịt 22.000 → 25.000₫. Món lãi dày nhất (cá rán 72 %) vẫn giữ nguyên, nên chọn món vẫn có ý nghĩa — chỉ là không còn chênh tới 2,3 lần.',
-      'BỐN MÓN “CÂN NẶNG ẢO” ĐƯỢC CHỈNH LẠI: ốc luộc từ 70 g lên 210 g, phá lấu 92 g lên 180 g, xíu mại 108 g lên 178 g, canh chua cá 127 g lên 200 g — trước đây chúng nhẹ bất thường nên cứ bán là lãi gấp ba lần món khác trên mỗi ký hàng phải chở.',
-      'GIÁ “HỢP LÝ” GIỜ ĐỔI THEO BUỔI VÀ THỜI TIẾT: món đúng buổi (cơm trưa, cháo khuya) khách chịu trả thêm tới 9 %, trái buổi bị ép 9 %; trời nóng thì ly nước mát được giá +10 % còn món nóng bị ép 6 %; trời mưa khách ngại đi xa nên chịu giá quán gần +5 %. Nhờ vậy chỉnh giá mới có đất chơi, không còn “cứ để đúng giá thị trường là xong”.',
-      'MENU ẨN CÓ NHÓM “DỰNG QUÁN THẬT ĐỂ THỬ”: bấm 8 lần chữ Cài đặt rồi nhập mã, trong đó có bốn nút dựng thẳng Sạp cố định (bậc 3), Quán ăn nhỏ (bậc 4), Nhà hàng bình dân (bậc 6) và Chuỗi cửa hàng (bậc 7) — mỗi nút bày sẵn 6 khay (36 phần), nguyên liệu vài mẻ, mở bán ngay và đặt bạn đứng ngay quầy, để xem tận mắt hàng chờ 9/12/16/18, trần sức hút 300 % và thực đơn 26–30 món. Nhóm này không cộng đồng nào vào ví và không đổi giờ trong ngày.',
-      'SỔ QUẦY HIỆN LÃI MỖI KÝ: dưới mỗi món trong tab Thực đơn có thêm “~X/kg” — quầy bậc 1 chỉ chở 14 kg nên món nhẹ mà lãi mới là món đáng bày. Học món cũng đắt gấp đôi (40.000–520.000₫ thay vì 20.000–260.000₫), vì trước đây học cả 61 món chưa tới một ngày bán.',
-    ],
-  },
-  {
-    v: 'Lượt 84',
-    tag: 'Việc băng trả ít lại: một ngày hai ca còn khoảng 137–227 nghìn thay vì 295–508 nghìn, thưởng cảnh “làm tới” cũng hạ — băng vẫn hơn lương thiện, nhưng không còn gấp bốn',
-    items: [
-      'TIỀN CÔNG VIỆC BĂNG HẠ XUỐNG: canh kho 40.000 → 25.000₫ (45 phút), bốc hàng 70.000 → 42.000₫ (60 phút), chở hàng 120.000 → 68.000₫ (75 phút), giữ hàng qua đêm 90.000 → 52.000₫ (2 tiếng), thu nợ 150.000 → 84.000₫ (90 phút). Trước đây hai ca một ngày cộng thưởng ra 295.000–508.000₫, gấp ba bốn lần đi làm thuê.',
-      'THƯỞNG CẢNH “LÀM TỚI” CŨNG HẠ: canh kho 45.000 → 11.000₫, bốc hàng 60.000 → 18.000₫, chở hàng 90.000 → 30.000₫, giữ hàng 70.000 → 22.000₫, thu nợ 120.000 → 36.000₫. Phần thưởng này luôn NHỎ HƠN tiền công của chính ca đó, nên cảnh chỉ là “làm thêm”, không phải máy in tiền.',
-      'Thưởng tay nghề (mini-game GIỮ/NHẢ khéo) từ 25 % xuống 20 % tiền công — khéo tay vẫn đáng, mà một ca khéo không còn bằng nửa ngày lương thiện.',
-      'Để so: chạy bàn 3 ca = 132.000₫/180 phút, bốc cá 2 ca = 120.000₫/220 phút, phụ hồ 3 ca = 135.000₫/270 phút. Băng một ngày giờ ~137.000₫ (bậc 1) tới ~227.000₫ (bậc 4) trong 105–165 phút — vẫn hơn, nhưng chỉ còn khoảng 1,7 lần, và mỗi ca đẩy mức bị để ý +3…16 (bị bắt là phạt gấp ba chuyến).',
-      'Uy tín băng, mức bị để ý, số ca mỗi ngày và hàng cấm giữ hộ giữ nguyên — chỉ tiền công và thưởng cảnh đổi.',
-      'Menu ẩn có mục mới: xem lại sổ việc với giá mới, xem bảng thưởng cảnh, và so thẳng một ca băng với một ca chạy bàn.',
     ],
   },
 ];

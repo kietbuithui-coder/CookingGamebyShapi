@@ -53,6 +53,8 @@ export const LANDMARK_LIST: Landmark[] = [
   { id: 'temple', name: 'Chùa Phước An', anchor: 'v_temple', always: true },
   { id: 'wash_park', name: 'Nhà tắm công viên', anchor: 'wash_park', always: true },
   { id: 'shark', name: 'Hùng Sẹo (vay nóng)', anchor: 'v_shark' },
+  // Lượt 94: đại ca Băng Chợ Cá — Ông Bảy phải chỉ đúng sạp cá của bà, không chỉ sang Hùng Sẹo (băng đối thủ).
+  { id: 'ba_nam', name: 'Bà Nam (sạp cá Chợ Xóm Chiều)', anchor: 'v_ba_nam' },
   { id: 'camp', name: 'Gầm cầu (lều của bạn)', anchor: 'bed_gamcau', always: true },
   // ── Lượt 77: năm chỗ ở KHU CHỢ ĐÊM GẦM CẦU, ngay cạnh lều người chơi ──
   { id: 'buffet', name: 'Buffet Băng Chuyền 99K', anchor: 'v_buffet' },
