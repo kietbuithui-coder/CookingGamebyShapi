@@ -725,7 +725,9 @@ export class AnimSystem {
     }
     btns.push(
       {
-        label: 'Đi lại 1 nước',
+        // Lượt 95: một mục lịch sử là một LƯỢT của người chơi (đã gồm nước máy đáp), nên nhãn cũ
+        // "Đi lại 1 nước" dễ hiểu thành chỉ lùi một ply.
+        label: 'Lùi một lượt (cả nước máy)',
         hot: false,
         fn: () => {
           const prev = this.chessHistory.pop();

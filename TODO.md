@@ -10,16 +10,16 @@ chuỗi cửa hàng (chi nhánh thứ hai, người trông coi, sổ từng đi�
 
 ---
 
-## 0b. Rà lại ngày 2026-11-29 — sau lượt 93 (nhánh `arena/9f193f91-cookinggamebyshapi`)
+## 0b. Rà lại ngày 2026-12-06 — sau lượt 95 (nhánh `arena/f1481234-cookinggamebyshapi`)
 
-Trạng thái đo được: **1095 bài kiểm thử / 96 tệp xanh**, `tsc` sạch, `build` sạch,
-probe `luu93.mjs` (đua 15h + lưu khi thoát) + `mua92.mjs` (mua gas/than, mức mua, bếp trưởng nấu trước)
-báo `errors: none`.
+Trạng thái đo được: **1109 bài kiểm thử / 97 tệp xanh**, `tsc` sạch, `build` sạch,
+probe `minigame95.mjs` báo `errors: none` (các probe của lượt trước như `sukien94.mjs`, `mua92.mjs` vẫn giữ nguyên).
 
 ### Vừa xong sau lần rà trước (đừng làm lại)
 
 | Lượt | Việc | Kiểm bằng |
 |---|---|---|
+| 95 | **Sáu lỗi mini-game**: lỗ giữa bida về đúng băng dài (`BIDA_POCKETS = [±BIDA_HW, 0]`) · bỏ dở nấu được trả lại than/gas chưa đốt (`fuelNeed`/`refundFuel`, `fuelSpent`) · rót nước xong dọn chén (`pourBowl = -1`) · nhãn cờ rõ “Lùi một lượt (cả nước máy)” · chồng đĩa bẩn trong ca rửa chén vơi dần (`WashGame.stack`) · ghi tên đua là khoá lượt trong ngày (`beginRaceDay`) | `tests/minigame95.test.ts`, `tests/bida80.test.ts`, probe UI |
 | 94 | **Sáu lỗi “nói một đằng làm một nẻo”**: NPC tan ca không còn bán (cắt tóc/trà đá/thời trang/sàn nhảy/nước mía chỉ hiện “(ngoài giờ)”, `buyLook` là chốt thứ hai) · ba tin băng có hậu quả thật (`sim/gang.ts` `gangEvent`, `data/gang.ts` `GANG_EVENT_FX`) · `bang_dap` gọi đúng đàn em băng đối thủ, `bang_goi`/`bang_doi` gọi băng mình · tin băng chỉ bắn khi quầy đã đặt · Ông Bảy chỉ đúng đại ca (thêm mốc `ba_nam`) · câu đua đọc đúng 5 + 25 = 30 phút | `tests/sukien94.test.ts`, probe UI |
 | 84 | Hạ tiền công việc băng (canh kho 25k/45p … ), một ngày hai ca | `tests/bang84.test.ts` |
 | 85 | Soát cân bằng cả game: 30 món có giá trị, trần hấp dẫn 300 %, bậc 6–7 còn 85M/180M, biên ≥ 45 %, hàng chờ 16/18 dùng thật, học món ×2, `fairPrice` theo buổi/thời tiết, hiện lãi/kg | `tests/canbang85.test.ts` |

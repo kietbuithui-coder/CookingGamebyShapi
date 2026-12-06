@@ -58,3 +58,10 @@ export function verdict(g: Game, seed: number, mine: number): Result {
 }
 /** Đã đua hôm nay chưa (mỗi ngày một lượt). */
 export const racedToday = (g: Game) => g.flags.raceDay === g.day;
+/**
+ * LƯỢT 95 — ghi tên xong là tính MỘT lượt của ngày, không đợi về đích.
+ *
+ * Trước đây `abort()` không đặt `raceDay`, nên bỏ giữa chừng vẫn đua lại được vô hạn; cùng ngày
+ * thì hạt giống y hệt nên có thể học thuộc vùng xanh. Nay khoá ngay lúc bắt đầu.
+ */
+export function beginRaceDay(g: Game): void { g.flags.raceDay = g.day; }

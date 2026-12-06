@@ -336,7 +336,10 @@ export class AssembleGame implements Mini {
   private endPour() {
     const f = this.fill, s = f < 0.8 ? clamp(f / 0.8) : f <= 1.02 ? 1 : clamp(1 - (f - 1.02) * 4); this.pours.push(s);
     ctx.ui.floatAt(f < 0.75 ? 'Hơi ít' : f > 1.06 ? 'Tràn rồi!' : 'Vừa đẹp!', this.cook.world(0, 0.3, 0.1), s > 0.9 ? 'good' : 'warn');
-    this.y += this.V.H * Math.min(1, f) + 0.002; this.fill = 0; this.liq = null; this.pouring = false; this.stream.visible = false; ctx.sound.loop('pour', 0); this.nextLayer();
+    this.y += this.V.H * Math.min(1, f) + 0.002; this.fill = 0; this.liq = null; this.pouring = false; this.stream.visible = false; ctx.sound.loop('pour', 0);
+    // Lượt 95: rót xong thì dọn chén nước — trước đây `pourBowl` giữ nguyên nên chén nằm lại
+    // trên bàn suốt phần còn lại (phở bò, bún riêu, chè, cà phê sữa, trà sữa, nước cam).
+    this.pourBowl = -1; this.nextLayer();
   }
   private nextLayer() { this.cur++; if (this.cur >= this.step.layers.length) { this.doneT = 0.7; this.finishLook(); ctx.ui.cookLabels([]); ctx.ui.cookCard(this.step.layers.map((l) => ({ t: ingName(l.ing, l.name), state: 2 }))); ctx.ui.cookProg(null); } else this.refresh(); }
   private finishLook() {
@@ -661,14 +664,20 @@ export class TronGame implements Mini {
 // ───────────────────────── Việc làm thêm: RỬA CHÉN ─────────────────────────
 export class WashGame implements Mini {
   planeH = 0.03; frame: [number, number, number] = [0.92, 0.62, -0.04]; private plate = new THREE.Group(); private dirt: THREE.Mesh[] = []; private sponge!: THREE.Mesh; private n = 0; private t = 0; private slideT = 0; private held = false;
+  /** Lượt 95: chồng đĩa bẩn bên cạnh — vơi dần theo số đĩa đã rửa thay vì đứng yên cả ca. */
+  private stack: THREE.Mesh[] = [];
   constructor(private cook: Cook, private total: number) {}
   start() {
     const st = this.cook.stage; mk(GEO.box, 0x5f6f7a, 0.62, 0.02, 0.42, 0, -0.01, 0, st); mk(GEO.box, 0x8fc6e0, 0.58, 0.004, 0.38, 0, 0.004, 0, st).material = pm(0x8fc6e0, { opacity: 0.55 });
     mk(GEO.disc, 0xfbfaf5, 0.27, 0.012, 0.27, 0, 0.012, 0, this.plate); mk(GEO.disc, 0xf1efe8, 0.19, 0.002, 0.19, 0, 0.019, 0, this.plate); st.add(this.plate);
     this.sponge = mk(GEO.box, 0xf5c531, 0.07, 0.03, 0.05, 0.2, 0.04, 0.12, st); mk(GEO.box, 0x3f8a40, 1, 0.3, 1, 0, 0.6, 0, this.sponge);
-    for (let i = 0; i < 7; i++) mk(GEO.disc, 0xfbfaf5, 0.24, 0.01, 0.24, 0.33 + (i % 2) * 0.01, 0.008 + i * 0.011, -0.3, st);
+    // Một đĩa đang rửa trên bồn, phần còn lại xếp thành chồng bên cạnh.
+    for (let i = 0; i < Math.max(0, this.total - 1); i++) this.stack.push(mk(GEO.disc, 0xfbfaf5, 0.24, 0.01, 0.24, 0.33 + (i % 2) * 0.01, 0.008 + i * 0.011, -0.3, st));
+    this.refreshStack();
     this.newPlate(); ctx.ui.cookHint('Chà miếng rửa chén lên các vết bẩn cho tới khi đĩa sạch bong.'); ctx.ui.cookProg(0, 0, 0, `0/${this.total} cái`);
   }
+  /** Đĩa đã rửa xong thì lấy khỏi chồng (mỗi lần một cái). */
+  private refreshStack() { this.stack.forEach((m, i) => { m.visible = i < Math.max(0, this.total - 1 - this.n); }); }
   private newPlate() {
     for (const d of this.dirt) this.plate.remove(d); this.dirt = [];
     for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = Math.random() * 0.085, m = mk(GEO.sph, [0x8a5a2a, 0xa8552e, 0x6a7a3a, 0xc9a04a][i % 4], 0.05 + Math.random() * 0.03, 0.006, 0.04 + Math.random() * 0.03, Math.cos(a) * r, 0.022, Math.sin(a) * r, this.plate); m.userData.hp = 1; this.dirt.push(m); }
@@ -679,7 +688,7 @@ export class WashGame implements Mini {
     if (!this.held || this.slideT > 0) return; const px = clamp(p.x, -0.28, 0.28), pz = clamp(p.z, -0.18, 0.18), dx = px - this.sponge.position.x, dz = pz - this.sponge.position.z, moved = Math.hypot(dx, dz);
     this.sponge.position.x = px; this.sponge.position.z = pz;
     for (const d of this.dirt) if (d.visible && Math.hypot(d.position.x - px, d.position.z - pz) < 0.055) { d.userData.hp -= moved * 4.5; d.scale.multiplyScalar(Math.max(0.6, 1 - moved * 2)); if (Math.random() < 0.3) this.cook.puff(px, 0.05, pz, 0xffffff, 1, 0.05); if (d.userData.hp <= 0) { d.visible = false; sfx('skim'); } }
-    if (this.dirt.every((d) => !d.visible)) { this.n++; this.slideT = 0.45; sfx('ding'); ctx.ui.cookProg(this.n / this.total, 0, 0, `${this.n}/${this.total} cái`); }
+    if (this.dirt.every((d) => !d.visible)) { this.n++; this.refreshStack(); this.slideT = 0.45; sfx('ding'); ctx.ui.cookProg(this.n / this.total, 0, 0, `${this.n}/${this.total} cái`); }
   }
   update(dt: number) {
     this.t += dt;

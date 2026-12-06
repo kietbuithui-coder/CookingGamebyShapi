@@ -61,13 +61,14 @@ describe('ván bida thật (lượt 80)', () => {
     const block = board.slice(board.indexOf('BIDA_POCKETS'), board.indexOf('];', board.indexOf('BIDA_POCKETS')));
     // Bỏ phần khai kiểu `[number, number][]` để không đếm nhầm nó thành lỗ.
     const pairs = block.slice(block.indexOf('= [') + 3).match(/\[[^\[\]]*\]/g) ?? [];
-    // Bốn góc + hai lỗ giữa hai băng DÀI = 6 lỗ, đúng như bàn thật.
+    // Lượt 95: bàn vẽ dọc nên băng dài nằm ở hai bên (u = ±HW). Bốn góc + hai lỗ giữa băng dài = 6 lỗ.
     expect(pairs.length).toBe(6);
-    expect(pairs).toContain('[-BIDA_HW, BIDA_HL]');
-    expect(pairs).toContain('[0, BIDA_HL]');
+    expect(pairs).toContain('[-BIDA_HW, -BIDA_HL]');
     expect(pairs).toContain('[BIDA_HW, -BIDA_HL]');
-    // Băng ngắn không có lỗ ở giữa ⇒ không được khai [±HW, 0].
-    expect(block).not.toMatch(/\[-?BIDA_HW, 0\]/);
+    expect(pairs).toContain('[-BIDA_HW, 0]');
+    expect(pairs).toContain('[BIDA_HW, 0]');
+    // Băng ngắn (v = ±HL) chỉ có lỗ ở hai góc ⇒ không được khai lỗ giữa ở [0, ±HL].
+    expect(block).not.toMatch(/\[0, -?BIDA_HL\]/);
   });
 
   it('ba lượt, ngắm hướng, giữ nút lấy lực rồi buông — đủ ba thứ của một ván bida', () => {

@@ -47,6 +47,8 @@ export class RaceSystem {
     this.seed = (g.seed ?? 1) * 31 + g.day * 7 + (g.flags.raceWin || 0) * 13;
     this.beats = RC.makeBeats(this.seed);
     this.idx = 0; this.pos = 0; this.scores = []; this.t = 0; this.active = true;
+    // Lượt 95: khoá lượt đua ngay khi bắt đầu, không đợi về đích — bỏ giữa chừng cũng không đua lại được.
+    RC.beginRaceDay(g);
     ctx.player.place(X0, Z_ME, YAW, -0.06);
     // con nhỏ chạy với tốc độ cố định theo hạt giống: mạnh hay yếu thấy được bằng mắt
     this.rival.position.set(X0 - 1.2, 0, Z_RIVAL);
@@ -98,11 +100,11 @@ export class RaceSystem {
     this.rival.rotation.y = 0; this.rig.pose = 'ride'; this.rig.update(dt, 0, 0);
     if (this.pos >= 1 && b) { this.scores.push(0); this.next(); }   // trượt nhịp
   }
-  /** Bỏ dở: không mất gì thêm, chỉ mất năm phút đăng ký. */
+  /** Bỏ dở: mất năm phút đăng ký và luôn cả lượt đua hôm nay (đã khoá lúc bắt đầu). */
   abort() {
     if (!this.active) return;
     this.stop();
-    toast('Bỏ cuộc giữa chừng. Con Lan nhìn theo, cười.', 'info');
+    toast('Bỏ cuộc giữa chừng — hết lượt đua hôm nay. Con Lan nhìn theo, cười.', 'info');
     sfx('boo');
   }
   private stop() {

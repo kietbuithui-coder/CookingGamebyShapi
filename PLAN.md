@@ -2803,3 +2803,60 @@ chỉ còn dòng “Ngoài giờ”, ba tin băng đủ điều kiện khi quầ
 Chưa thử bằng ngón tay thật trên điện thoại; probe chỉ đo bố cục và luồng chuột. Ba tin băng dựa vào nhịp
 sự kiện ngẫu nhiên nên muốn thấy tận mắt phải đặt quầy đúng giờ và chờ — test luật đã khoá con số, còn cảm
 giác “chờ lâu hay mau” thì cần người chơi thật.
+
+## Lượt 95 — sáu lỗi mini-game (bida · bỏ dở nấu · chén nước · nhãn cờ · chồng đĩa · lượt đua)
+
+Soát lại sáu mini-game, gom được sáu chỗ: (1) bàn bida vẽ dọc mà hai lỗ giữa lại nằm trên băng ngắn, (2) bỏ
+dở nấu vẫn mất than/gas đã đốt dù chưa ra món, (3) rót nước xong chén còn nằm lại trên bàn, (4) nhãn “Đi lại
+1 nước” của cờ dễ hiểu thành lùi một ply, (5) chồng đĩa bẩn trong mini-game rửa chén đứng yên cả ca, (6) bỏ
+giữa chừng ván đua vẫn đăng ký lại được vô hạn trong ngày. Sửa cả sáu trong một lượt.
+
+### ① Bida: lỗ giữa về đúng băng dài
+
+`bidaBoard.ts` vẽ bàn theo chiều dọc (dài theo trục `v`), nhưng `BIDA_POCKETS` lại đặt hai lỗ giữa ở
+`[0, ±BIDA_HL]` — tức trên hai băng NGẮN, nhìn như lỗ nằm giữa mặt bàn. Nay là `[±BIDA_HW, 0]`. Vì `anim.ts`
+dùng chung `BIDA_POCKETS` cho cả hình vẽ lẫn `inPocket`, sửa một chỗ là bi rơi đúng lỗ vẽ. Bài
+`tests/bida80.test.ts` cũng đổi theo: đòi `[±BIDA_HW, 0]` và cấm `[0, ±BIDA_HL]`.
+
+### ② Bỏ dở nấu: trả lại than/gas chưa đốt
+
+`sim/rules.ts` tách `fuelNeed(g, units)` khỏi `useFuel` để lớp nấu biết CHÍNH XÁC đã trừ bao nhiêu (giữ luật
+bếp công nghiệp `bep_cn` chỉ tốn 65 % gas). `cook.ts` nhớ `fuelSpent: { kind, amount }` lúc nhóm bếp; `advance()`
+xoá ký ức đó khi món xong; `abort()` gọi `refundFuel` và báo “phần than/gas chưa đốt được trả lại”. `refundFuel`
+chỉ trả khi quầy vẫn đang giữ đúng loại nhiên liệu đã đốt — đổi bếp giữa chừng thì không trả nhầm.
+
+### ③ Rót xong dọn chén nước
+
+`AssembleGame.endPour()` đặt `pourBowl = -1` trước khi sang lớp kế. Trước đây chỉ số chén nước còn nguyên nên
+điều kiện `b.visible = … || this.pourBowl === index` giữ chén nằm trên bàn tới hết món (phở bò, bún riêu, chè,
+cà phê sữa, trà sữa, nước cam).
+
+### ④ Cờ: nhãn lùi một lượt
+
+Một mục lịch sử là một LƯỢT của người chơi, đã gồm nước máy đáp — không phải một ply. Nhãn đổi thành
+“Lùi một lượt (cả nước máy)” trong `anim.ts`.
+
+### ⑤ Rửa chén: chồng đĩa vơi dần
+
+`WashGame` dựng thêm `stack` gồm `total - 1` đĩa trang trí cạnh bồn. `refreshStack()` ẩn dần theo `n` (số đĩa
+đã rửa): `i < max(0, total - 1 - n)`. Rửa xong một cái là chồng vơi một cái, thay vì đứng yên cả ca. `Cook.wash`
+cũng dọn nút/labels/card của ván trước — trước đây vào ca rửa chén còn thấy nút “Xoay trái/ĐÁNH” của bida.
+
+### ⑥ Đua xe: ghi tên là khoá lượt trong ngày
+
+`sim/race.ts` thêm `beginRaceDay(g)` đặt `flags.raceDay = g.day`; `RaceSystem.start()` gọi ngay sau khi đăng
+ký, không đợi `finish()`. Bỏ giữa chừng cũng không đăng ký lại được trong ngày, đóng lỗ “học thuộc vùng xanh”
+(vì cùng ngày thì `makeBeats` cho cùng kết quả). Toast bỏ cuộc nói rõ “hết lượt đua hôm nay”.
+
+### Kiểm chứng
+
+`npm test` **1109/1109 (97 tệp)** · `tsc` sạch · `build` sạch. Bài mới `tests/minigame95.test.ts` canh toạ độ sáu lỗ bida,
+`fuelNeed`/`refundFuel` (cả nhánh 65 % gas và nhánh đổi loại nhiên liệu), chỗ `cook.abort()` gọi trả lửa,
+`pourBowl` được dọn, nhãn cờ, công thức ẩn đĩa, và `beginRaceDay`. Probe `steps/minigame95.mjs` báo
+`errors: none`: mở ván bida thấy lỗ giữa trên hai băng dài, mở ca rửa chén thấy chồng đĩa, mở ván cờ thấy
+nhãn mới, và chỗ đua nhắc khoá lượt.
+
+### Chưa kiểm được ở môi trường này
+
+Chưa nghe tiếng “tách” của đĩa rơi và tiếng cơ đập bi bằng tai thật; probe chỉ chụp hình và đọc chữ. Cảm giác
+“trả lửa có đáng không” cần người chơi thật nấu vài món rồi bỏ dở giữa chừng.

@@ -393,17 +393,41 @@ export function holdFactor(g: Game, r: RecipeDef, at: number): number {
   const over = (absMin(g) - at - r.hold) / r.hold;
   return over <= 0 ? 1 : clamp(1 - over * 0.5, 0.4, 1);
 }
+/**
+ * Số đơn vị nhiên liệu phải trả cho `units` bước đốt.
+ *
+ * LƯỢT 95: tách khỏi `useFuel` để lớp nấu biết CHÍNH XÁC đã đốt bao nhiêu mà còn trả lại khi
+ * người chơi bỏ dở giữa chừng. Bếp công nghiệp (`bep_cn`) chỉ tốn 65 % gas như luật cũ.
+ */
+export function fuelNeed(g: Game, units = 1): number {
+  const kind = stove(g); if (!kind) return 0;
+  const item = kind === 'bepgas' ? 'gas' : 'than';
+  return units * (has(g, 'bep_cn') && item === 'gas' ? 0.65 : 1);
+}
 /** Dùng nhiên liệu cho một lần đứng bếp. Trả về false nếu hết. */
 export function useFuel(g: Game, units = 1): boolean {
   const s = g.stall, kind = stove(g); if (!kind) return false;
   const item = kind === 'bepgas' ? 'gas' : 'than';
-  const need = units * (has(g, 'bep_cn') && item === 'gas' ? 0.65 : 1);
+  const need = fuelNeed(g, units);
   if (s.fuelKind !== item) { s.fuel = 0; s.fuelKind = item; }
   while (s.fuel < need) {
     const t = takeFrom(stores(g), item, 1); if (!t) return false;
     s.fuel += item === 'gas' ? 14 : 22;
   }
   s.fuel -= need; return true;
+}
+/**
+ * Trả lại nhiên liệu đã đốt trước khi món xong (người chơi bấm “Bỏ dở”).
+ *
+ * Chỉ trả khi quầy vẫn đang giữ đúng loại nhiên liệu đã đốt — đổi bếp giữa chừng thì số cũ
+ * không còn nghĩa. Trả về số đơn vị thực sự được cộng lại (0 nếu không trả được).
+ */
+export function refundFuel(g: Game, spent: { kind: 'gas' | 'than'; amount: number } | null): number {
+  if (!spent || spent.amount <= 0) return 0;
+  const s = g.stall;
+  if (s.fuelKind !== spent.kind) return 0;
+  s.fuel += spent.amount;
+  return spent.amount;
 }
 /** Tổng hợp chất lượng một mẻ: điểm thao tác + chất lượng nguyên liệu + tay nghề. */
 export function dishQuality(g: Game, r: RecipeDef, stepScore: number, ingQ: number, prepQ = 1): number {
